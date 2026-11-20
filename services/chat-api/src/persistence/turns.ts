@@ -13,6 +13,11 @@ export interface RunTurns {
   firstOutputAt: string;
 }
 
+export interface TurnIds {
+  userTurnId: string;
+  assistantTurnId: string;
+}
+
 type TransactionEntities = Parameters<
   Parameters<typeof service.transaction.write>[0]
 >[0];
@@ -27,6 +32,7 @@ export function userTurnCommits(
   {
     systemThreadId,
     runId,
+    turnId,
     messages,
     createdAt,
     now,
@@ -34,6 +40,7 @@ export function userTurnCommits(
   }: {
     systemThreadId: string;
     runId: string;
+    turnId: string;
     messages: UserTurnMessages;
     createdAt: string;
     now: Date;
@@ -41,7 +48,6 @@ export function userTurnCommits(
   },
 ) {
   const userMessages = UserTurnMessagesSchema.parse(messages);
-  const turnId = crypto.randomUUID();
 
   return [
     userTurn
@@ -73,6 +79,7 @@ export function assistantTurnCommit(
   {
     systemThreadId,
     runId,
+    turnId,
     messages,
     firstOutputAt,
     createdAt,
@@ -80,6 +87,7 @@ export function assistantTurnCommit(
   }: {
     systemThreadId: string;
     runId: string;
+    turnId: string;
     messages: AssistantTurnMessages;
     firstOutputAt: string;
     createdAt: string;
@@ -89,7 +97,7 @@ export function assistantTurnCommit(
   return assistantTurn
     .put({
       systemThreadId,
-      turnId: crypto.randomUUID(),
+      turnId,
       sender: 'assistant',
       runId,
       messages: AssistantTurnMessagesSchema.parse(messages),
