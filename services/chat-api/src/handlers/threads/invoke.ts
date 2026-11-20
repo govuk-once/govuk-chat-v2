@@ -29,6 +29,7 @@ import {
   type RunClaim,
   type RunKey,
 } from '../../persistence/runs.ts';
+import type { UserTurnMessages } from '../../schemas/turn-messages.ts';
 import { MessageAccumulator } from '../../streaming/message-accumulator.ts';
 import { relayAgentEventStream } from '../../streaming/agent-event-stream.ts';
 
@@ -94,8 +95,8 @@ async function invokeAgent(
     });
   }
 
-  // The claim means the thread's last run has finished, so a user message
-  // timed from here sorts after that run's assistant message.
+  // The claim means the thread's last run has finished, so a user turn
+  // timed from here sorts after that run's assistant turn.
   const userMessageCreatedAt = new Date().toISOString();
 
   const payload = {
@@ -135,6 +136,9 @@ async function invokeAgent(
       content: lastMessage.content,
       createdAt: userMessageCreatedAt,
     };
+    const userTurnMessages: UserTurnMessages = [
+      { id: lastMessage.id, role: 'user', content: lastMessage.content },
+    ];
 
     const accumulator = new MessageAccumulator();
     const agentEvents = relayAgentEventStream({
@@ -143,28 +147,29 @@ async function invokeAgent(
       systemThreadId,
       runId: body.runId,
       onRunFinished: async () => {
-        const assistantMessageId = accumulator.getLastMessageId();
-        if (!assistantMessageId) {
+        const assistantTurn = accumulator.getAssistantTurn();
+        if (!assistantTurn) {
           throw new Error('The agent finished the run without a message');
         }
-        const assistantContent = accumulator.getContent();
-
-        // The run's text messages are stored as one, under the id of the
-        // last, which is the one a client streaming several shows the answer
-        // in.
-        const messages = assistantContent
+        const [assistantMessage] = assistantTurn.messages;
+        const messages = assistantMessage.content
           ? [
               userMessage,
               {
-                messageId: assistantMessageId,
+                messageId: assistantMessage.id,
                 role: 'assistant',
-                content: assistantContent,
+                content: assistantMessage.content,
                 createdAt: new Date().toISOString(),
               },
             ]
           : [userMessage];
 
-        return finishRun(runKey, messages);
+        return finishRun(runKey, messages, {
+          userTurnMessages,
+          turnStartedAt: userMessageCreatedAt,
+          assistantTurnMessages: assistantTurn.messages,
+          firstOutputAt: assistantTurn.firstOutputAt,
+        });
       },
       onRunFailed: () => releaseRun(runKey),
       onEvent: (event) => accumulator.process(event),
