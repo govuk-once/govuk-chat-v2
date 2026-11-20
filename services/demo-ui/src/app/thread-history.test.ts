@@ -6,13 +6,11 @@ const MESSAGES = [
     id: crypto.randomUUID(),
     role: 'user',
     content: 'Tell me about SSP',
-    createdAt: '2026-09-30T12:00:00.000Z',
   },
   {
     id: crypto.randomUUID(),
     role: 'assistant',
     content: 'SSP is...',
-    createdAt: '2026-09-30T12:00:05.000Z',
   },
 ];
 
@@ -28,7 +26,7 @@ describe('load', () => {
 
     const repository = await threadHistory.load();
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/chat/messages');
+    expect(fetchMock).toHaveBeenCalledWith('/api/chat/turns');
     expect(repository.messages.map(({ message }) => message.id)).toEqual(
       MESSAGES.map(({ id }) => id),
     );

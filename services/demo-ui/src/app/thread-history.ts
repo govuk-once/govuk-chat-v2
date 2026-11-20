@@ -26,7 +26,7 @@ function withSubmittedFeedback(
 
 export const threadHistory: ThreadHistoryAdapter = {
   async load() {
-    const response = await fetch('/api/chat/messages');
+    const response = await fetch('/api/chat/turns');
     if (!response.ok) {
       throw new Error(`Messages request failed with status ${response.status}`);
     }
