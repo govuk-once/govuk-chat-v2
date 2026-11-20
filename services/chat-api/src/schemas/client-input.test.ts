@@ -7,6 +7,7 @@ import {
   ThreadMessagesPathParametersSchema,
   ThreadMessagesQuerySchema,
   MessageFeedbackPathParametersSchema,
+  TurnFeedbackPathParametersSchema,
   MessageFeedbackBodySchema,
 } from './client-input.ts';
 import { Cursor } from './message-cursor.ts';
@@ -335,6 +336,19 @@ describe('MessageFeedbackPathParametersSchema', () => {
       { threadId: crypto.randomUUID(), messageId: 'not-a-uuid' },
       { messageId: ['messageId must be a valid UUID'] },
     );
+  });
+});
+
+describe('TurnFeedbackPathParametersSchema', () => {
+  it('lower-cases the turnId, to match the stored turn ids', () => {
+    const turnId = crypto.randomUUID();
+
+    const result = TurnFeedbackPathParametersSchema.parse({
+      threadId: crypto.randomUUID(),
+      turnId: turnId.toUpperCase(),
+    });
+
+    expect(result.turnId).toBe(turnId);
   });
 });
 
