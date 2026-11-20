@@ -10,6 +10,7 @@ import {
   assistantTurnCommit,
   userTurnCommits,
   type RunTurns,
+  type TurnIds,
 } from './turns.ts';
 
 const leaseSeconds = Number(process.env.RUN_LOCK_LEASE_SECONDS);
@@ -102,10 +103,14 @@ export async function finishRun(
   key: RunKey,
   messages: MessageInput[],
   turns: RunTurns,
-): Promise<void> {
+): Promise<TurnIds> {
   const now = new Date();
   const expiresAt = chatRegularRetention(now);
   const { systemThreadId, runId } = key;
+  const turnIds = {
+    userTurnId: crypto.randomUUID(),
+    assistantTurnId: crypto.randomUUID(),
+  };
 
   const result = await service.transaction
     .write(({ runLock, run, message, ...turnEntities }) => [
@@ -135,6 +140,7 @@ export async function finishRun(
       ...userTurnCommits(turnEntities, {
         systemThreadId,
         runId,
+        turnId: turnIds.userTurnId,
         messages: turns.userTurnMessages,
         createdAt: turns.turnStartedAt,
         now,
@@ -143,6 +149,7 @@ export async function finishRun(
       assistantTurnCommit(turnEntities, {
         systemThreadId,
         runId,
+        turnId: turnIds.assistantTurnId,
         messages: turns.assistantTurnMessages,
         firstOutputAt: turns.firstOutputAt,
         createdAt: now.toISOString(),
@@ -153,7 +160,7 @@ export async function finishRun(
     .go();
 
   if (!result.canceled) {
-    return;
+    return turnIds;
   }
 
   const codes = cancellationCodes(result.data);

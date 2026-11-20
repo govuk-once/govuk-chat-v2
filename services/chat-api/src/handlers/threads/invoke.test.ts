@@ -4,7 +4,7 @@ import { EventType, type BaseEvent } from '@ag-ui/core';
 import { logger } from '../../logging/logger.ts';
 import type { ResolvedThread, ThreadKey } from '../../persistence/threads.ts';
 import type { MessageInput, RunClaim, RunKey } from '../../persistence/runs.ts';
-import type { RunTurns } from '../../persistence/turns.ts';
+import type { RunTurns, TurnIds } from '../../persistence/turns.ts';
 import {
   send,
   encoder,
@@ -34,7 +34,7 @@ beforeEach(() => {
   testEnv.responseStream = createResponseStream();
   resolveThread.mockResolvedValue({ systemThreadId: SYSTEM_THREAD_ID });
   beginRun.mockResolvedValue({ status: 'claimed' });
-  finishRun.mockResolvedValue();
+  finishRun.mockResolvedValue(TURN_IDS);
   releaseRun.mockResolvedValue();
 });
 
@@ -45,6 +45,10 @@ const SYSTEM_THREAD_ID = crypto.randomUUID();
 const END_USER_ID_HEADER = { 'end-user-id': VALID_USER_ID };
 const AGENT_RUNTIME_ARN =
   'arn:aws:bedrock-agentcore:eu-west-1:123456789012:runtime/test';
+const TURN_IDS = {
+  userTurnId: crypto.randomUUID(),
+  assistantTurnId: crypto.randomUUID(),
+};
 const VALID_MESSAGES = [
   { id: crypto.randomUUID(), role: 'user', content: 'Tell me about SSP' },
 ];
@@ -55,7 +59,7 @@ const resolveThread = vi
 const beginRun = vi.fn<(key: RunKey) => Promise<RunClaim>>();
 const finishRun =
   vi.fn<
-    (key: RunKey, messages: MessageInput[], turns: RunTurns) => Promise<void>
+    (key: RunKey, messages: MessageInput[], turns: RunTurns) => Promise<TurnIds>
   >();
 const releaseRun = vi.fn<(key: Omit<RunKey, 'messageId'>) => Promise<void>>();
 
@@ -283,8 +287,14 @@ describe('handler', () => {
         ),
       );
 
+      const relayed = eventsForThread(VALID_THREAD_ID);
+      const turnIdsEvent = {
+        type: EventType.CUSTOM,
+        name: 'turnIds',
+        value: TURN_IDS,
+      } as BaseEvent;
       expect(testEnv.responseStream.read()).toBe(
-        eventsForThread(VALID_THREAD_ID)
+        [...relayed.slice(0, -1), turnIdsEvent, ...relayed.slice(-1)]
           .map((event) => encoder.encode(event))
           .join(''),
       );

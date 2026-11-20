@@ -202,13 +202,17 @@ describe('finishRun', () => {
   it("gives each turn a new id, and points the user message's id at its turn", async () => {
     send.mockResolvedValueOnce({});
 
-    await testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS);
+    const turnIds = await testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS);
 
     const items = putItems();
     const userTurn = items.find((item) => item.sender === 'user');
     const assistantTurn = items.find((item) => item.sender === 'assistant');
     const pointer = items.find((item) => item.turnId && !item.sender);
     expect(userTurn?.turnId).not.toBe(assistantTurn?.turnId);
+    expect(turnIds).toEqual({
+      userTurnId: userTurn?.turnId,
+      assistantTurnId: assistantTurn?.turnId,
+    });
     expect(pointer).toMatchObject({
       messageId: KEY.messageId,
       turnId: userTurn?.turnId,
