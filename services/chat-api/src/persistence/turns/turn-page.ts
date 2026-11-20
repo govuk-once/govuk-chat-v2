@@ -1,5 +1,6 @@
 import type { CollectionItem } from 'electrodb';
 import { threadStore } from '../thread-store.ts';
+import { readTurnFeedback, type TurnFeedback } from '../feedback.ts';
 import { TurnCursor } from '../../schemas/turn-cursor.ts';
 import type {
   AssistantTurnMessages,
@@ -16,6 +17,7 @@ export type StoredTurn =
   | (TurnPosition & {
       sender: 'assistant';
       messages: AssistantTurnMessages;
+      feedback?: TurnFeedback;
     });
 
 export interface TurnPage {
@@ -161,12 +163,30 @@ function toTurnPage(
   };
 }
 
+async function withFeedback(
+  systemThreadId: string,
+  turns: StoredTurn[],
+): Promise<StoredTurn[]> {
+  const assistantTurnIds = turns
+    .filter(({ sender }) => sender === 'assistant')
+    .map(({ turnId }) => turnId);
+  const feedbackByTurnId = await readTurnFeedback(
+    systemThreadId,
+    assistantTurnIds,
+  );
+  return turns.map((turn) => {
+    const feedback = feedbackByTurnId.get(turn.turnId);
+    return feedback ? { ...turn, feedback } : turn;
+  });
+}
+
 export async function getTurnPage(
   systemThreadId: string,
   from?: TurnCursor,
 ): Promise<TurnPage> {
   const order = from?.direction === 'after' ? 'asc' : 'desc';
   const turns = await queryTurnsForPage(systemThreadId, from, order);
+  const page = toTurnPage(turns.toSorted(orderByTurnPosition(order)), from);
 
-  return toTurnPage(turns.toSorted(orderByTurnPosition(order)), from);
+  return { ...page, turns: await withFeedback(systemThreadId, page.turns) };
 }
