@@ -67,29 +67,31 @@ describe('MessageAccumulator', () => {
     expect(accumulator.getContent()).toBe('First\n\nSecond');
   });
 
-  it('keeps the id of the last message started', () => {
-    const accumulator = new MessageAccumulator();
-
-    accumulator.process({
-      type: EventType.TEXT_MESSAGE_START,
-      messageId: 'msg-1',
-      role: 'assistant',
-    });
-    accumulator.process({
-      type: EventType.TEXT_MESSAGE_START,
-      messageId: 'msg-2',
-      role: 'assistant',
-    });
-
-    expect(accumulator.getLastMessageId()).toBe('msg-2');
-  });
-
-  describe('getFirstOutputAt', () => {
+  describe('getAssistantTurn', () => {
     afterEach(() => {
       vi.useRealTimers();
     });
 
-    it('is when the first text message started', () => {
+    it('holds one message, under the id of the last message started', () => {
+      const accumulator = new MessageAccumulator();
+
+      accumulator.process({
+        type: EventType.TEXT_MESSAGE_START,
+        messageId: 'msg-1',
+        role: 'assistant',
+      });
+      accumulator.process({
+        type: EventType.TEXT_MESSAGE_START,
+        messageId: 'msg-2',
+        role: 'assistant',
+      });
+
+      expect(accumulator.getAssistantTurn()?.messages).toEqual([
+        expect.objectContaining({ id: 'msg-2', role: 'assistant' }),
+      ]);
+    });
+
+    it('is timed from when the first text message started', () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       const accumulator = new MessageAccumulator();
 
@@ -106,7 +108,9 @@ describe('MessageAccumulator', () => {
         role: 'assistant',
       });
 
-      expect(accumulator.getFirstOutputAt()).toBe('2026-11-09T10:00:01.000Z');
+      expect(accumulator.getAssistantTurn()?.firstOutputAt).toBe(
+        '2026-11-09T10:00:01.000Z',
+      );
     });
 
     it('is absent before a text message starts', () => {
@@ -118,7 +122,7 @@ describe('MessageAccumulator', () => {
         runId: 'run-1',
       });
 
-      expect(accumulator.getFirstOutputAt()).toBeUndefined();
+      expect(accumulator.getAssistantTurn()).toBeUndefined();
     });
   });
 });
