@@ -59,6 +59,14 @@ Of the events the agent sends, the stream carries only `RUN_STARTED`,
 `RUN_FINISHED`, `RUN_ERROR` and `TEXT_MESSAGE_*`. The API drops the rest,
 such as tool calls and `RAW` events, before it streams or stores anything.
 
+## Turns
+
+Each run is also stored as a user turn and an assistant turn.
+`GET /v1/threads/{threadId}/turns` returns a thread's turns, oldest first.
+Each has an `id`, a `sender` of `user` or `assistant`, a `createdAt` and
+its `messages`, as AG-UI message objects. A page holds up to 100 turns,
+with `earlierTurnsUrl` and `laterTurnsUrl` to reach the rest.
+
 ## Feedback
 
 An end user can react to an assistant message once, with
