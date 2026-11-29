@@ -278,6 +278,17 @@ export class ChatApiStack extends cdk.Stack {
 
     const turnsLambda = new apigateway.LambdaIntegration(turnsFunction);
 
+    const turnFeedbackFunction = this.lambdaHandler(
+      'threads/turn-feedback.ts',
+      { CHAT_API_TABLE_NAME: table.tableName },
+    );
+
+    table.grantReadWriteData(turnFeedbackFunction);
+
+    const turnFeedbackLambda = new apigateway.LambdaIntegration(
+      turnFeedbackFunction,
+    );
+
     const v1 = api.root.addResource('v1');
     const threads = v1.addResource('threads');
 
@@ -299,6 +310,10 @@ export class ChatApiStack extends cdk.Stack {
     // GET /v1/threads/{threadId}/turns
     const turns = threadById.addResource('turns');
     turns.addMethod('GET', turnsLambda);
+
+    // POST /v1/threads/{threadId}/turns/{turnId}/feedback
+    const turnFeedback = turns.addResource('{turnId}').addResource('feedback');
+    turnFeedback.addMethod('POST', turnFeedbackLambda);
 
     return api;
   }
