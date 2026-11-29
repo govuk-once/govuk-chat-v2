@@ -55,6 +55,14 @@ Nothing is recorded for a run that ends in an error. A run and its message
 are stored as the run finishes, just before `RUN_FINISHED` reaches the
 client, and expire alongside the thread.
 
+## Turns
+
+Each run is also stored as a user turn and an assistant turn.
+`GET /v1/threads/{threadId}/turns` returns a thread's turns, oldest first.
+Each has an `id`, a `sender` of `user` or `assistant`, a `createdAt` and
+its `messages`, as AG-UI message objects. A page holds up to 100 turns,
+with `earlierTurnsUrl` and `laterTurnsUrl` to reach the rest.
+
 ## Feedback
 
 An end user can react to an assistant message once, with
