@@ -6,8 +6,10 @@ streams the answer back. The server keeps the conversation's thread in a
 cookie, so refreshing the page carries on the same conversation. The page
 shows the conversation's earlier messages when it loads. The "New
 conversation" button starts a new one. Each finished answer has 👍 and 👎
-buttons for giving feedback on it once, and shows the reaction given. It
-also serves a `/api/health` route, a `/api/chat/messages` route that
+buttons for giving feedback on it once, and shows the reaction given. When
+the Chat API's guardrail blocks a message, the page shows the blocked
+message the Chat API sends in place of the answer that streamed. It also
+serves a `/api/health` route, a `/api/chat/messages` route that
 returns the conversation's messages, and a
 `/api/chat/threads/{threadId}/messages/{messageId}/feedback` route that
 gives feedback on one.
