@@ -7,7 +7,10 @@ import { z } from 'zod';
 export const BLOCKED_MESSAGE =
   'The generated response did not meet our quality standards, please rephrase and ask again.';
 
+export type BlockedRole = 'user' | 'assistant';
+
 export interface BlockedMessage {
+  blocked: BlockedRole;
   messageIds: string[];
   content: string;
 }
