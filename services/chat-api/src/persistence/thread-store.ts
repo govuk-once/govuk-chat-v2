@@ -200,26 +200,8 @@ const MessagePointer = new Entity({
   },
 });
 
-const Feedback = new Entity({
-  model: { service: 'chat-api', entity: 'feedback', version: '1' },
-  attributes: {
-    systemThreadId: { type: 'string', required: true },
-    messageId: { type: 'string', required: true },
-    reaction: { type: ['positive', 'negative'] as const, required: true },
-    createdAt: { type: 'string', required: true, readOnly: true },
-    expiresAt: { type: 'number', required: true },
-  },
-  indexes: {
-    primary: {
-      pk: { field: 'pk', composite: ['systemThreadId'] },
-      sk: { field: 'sk', composite: ['messageId'] },
-    },
-  },
-});
-
 // Version 2 keys a reaction by the assistant turn it's for, in place of a
 // message.
-// TODO: remove version 1 (Feedback) when feedback on messages is removed.
 const TurnFeedback = new Entity({
   model: { service: 'chat-api', entity: 'feedback', version: '2' },
   attributes: {
@@ -247,7 +229,6 @@ export const threadStore = new Service(
     userTurn: UserTurn,
     assistantTurn: AssistantTurn,
     messagePointer: MessagePointer,
-    feedback: Feedback,
     turnFeedback: TurnFeedback,
   },
   { table, client },

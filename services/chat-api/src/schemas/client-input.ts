@@ -44,10 +44,6 @@ export const ClientInputHeadersSchema = z.object({
 export type RunAgentInputBody = z.infer<typeof RunAgentInputSchema>;
 export type ClientInputHeaders = z.infer<typeof ClientInputHeadersSchema>;
 
-export const ThreadMessagesPathParametersSchema = z.object({
-  threadId: z.uuid({ message: 'threadId must be a valid UUID' }),
-});
-
 export const ThreadTurnsPathParametersSchema = z.object({
   threadId: z.uuid({ message: 'threadId must be a valid UUID' }),
 });
@@ -61,23 +57,6 @@ export const ThreadTurnsQuerySchema = z.object({
 });
 
 export type ThreadTurnsQuery = z.infer<typeof ThreadTurnsQuerySchema>;
-
-export const MessageFeedbackPathParametersSchema =
-  ThreadMessagesPathParametersSchema.extend({
-    messageId: z.uuid({ message: 'messageId must be a valid UUID' }),
-  });
-
-export type MessageFeedbackPathParameters = z.infer<
-  typeof MessageFeedbackPathParametersSchema
->;
-
-export const MessageFeedbackBodySchema = z
-  .object({
-    reaction: z.enum(['positive', 'negative']),
-  })
-  .strict();
-
-export type MessageFeedbackBody = z.infer<typeof MessageFeedbackBodySchema>;
 
 export const TurnFeedbackPathParametersSchema =
   ThreadTurnsPathParametersSchema.extend({
