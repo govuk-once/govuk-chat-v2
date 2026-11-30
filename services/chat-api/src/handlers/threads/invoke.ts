@@ -97,7 +97,7 @@ async function invokeAgent(
 
   // The claim means the thread's last run has finished, so a user turn
   // timed from here sorts after that run's assistant turn.
-  const userMessageCreatedAt = new Date().toISOString();
+  const userTurnCreatedAt = new Date().toISOString();
 
   const payload = {
     threadId: systemThreadId,
@@ -130,12 +130,6 @@ async function invokeAgent(
     }
 
     const lastMessage = body.messages.at(-1)!;
-    const userMessage = {
-      messageId: lastMessage.id,
-      role: lastMessage.role,
-      content: lastMessage.content,
-      createdAt: userMessageCreatedAt,
-    };
     const userTurnMessages: UserTurnMessages = [
       { id: lastMessage.id, role: 'user', content: lastMessage.content },
     ];
@@ -151,22 +145,9 @@ async function invokeAgent(
         if (!assistantTurn) {
           throw new Error('The agent finished the run without a message');
         }
-        const [assistantMessage] = assistantTurn.messages;
-        const messages = assistantMessage.content
-          ? [
-              userMessage,
-              {
-                messageId: assistantMessage.id,
-                role: 'assistant',
-                content: assistantMessage.content,
-                createdAt: new Date().toISOString(),
-              },
-            ]
-          : [userMessage];
-
-        return finishRun(runKey, messages, {
+        return finishRun(runKey, {
           userTurnMessages,
-          turnStartedAt: userMessageCreatedAt,
+          turnStartedAt: userTurnCreatedAt,
           assistantTurnMessages: assistantTurn.messages,
           firstOutputAt: assistantTurn.firstOutputAt,
         });

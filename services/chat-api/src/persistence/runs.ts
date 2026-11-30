@@ -24,13 +24,6 @@ export interface RunKey {
   messageId: string;
 }
 
-export interface MessageInput {
-  messageId: string;
-  role: string;
-  content: string;
-  createdAt: string;
-}
-
 export type RunClaim =
   | { status: 'claimed' }
   | { status: 'thread-busy' }
@@ -101,7 +94,6 @@ export async function beginRun(key: RunKey): Promise<RunClaim> {
 
 export async function finishRun(
   key: RunKey,
-  messages: MessageInput[],
   turns: RunTurns,
 ): Promise<TurnIds> {
   const now = new Date();
@@ -113,7 +105,7 @@ export async function finishRun(
   };
 
   const result = await service.transaction
-    .write(({ runLock, run, message, ...turnEntities }) => [
+    .write(({ runLock, run, ...turnEntities }) => [
       run
         .put({
           systemThreadId,
@@ -123,20 +115,6 @@ export async function finishRun(
         })
         .where(absentOrExpired(now))
         .commit(),
-      ...messages.map((input) =>
-        message
-          .put({
-            systemThreadId,
-            messageId: input.messageId,
-            role: input.role,
-            content: input.content,
-            runId,
-            createdAt: input.createdAt,
-            expiresAt,
-          })
-          .where(absentOrExpired(now))
-          .commit(),
-      ),
       ...userTurnCommits(turnEntities, {
         systemThreadId,
         runId,
