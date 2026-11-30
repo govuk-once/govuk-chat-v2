@@ -96,7 +96,7 @@ describe('beginRun', () => {
       status: 'claimed',
     });
 
-    const [lock, run, message] = transactItems();
+    const [lock, run, pointer] = transactItems();
     expect(lock.Put?.Item).toMatchObject({
       pk: THREAD_PK,
       sk: '$runlock_1',
@@ -107,12 +107,12 @@ describe('beginRun', () => {
       pk: THREAD_PK,
       sk: '$run_1#runid_run-1',
     });
-    expect(message.ConditionCheck?.Key).toEqual({
+    expect(pointer.ConditionCheck?.Key).toEqual({
       pk: THREAD_PK,
-      sk: '$message_1#messageid_message-1',
+      sk: '$messagepointer_1#messageid_message-1',
     });
 
-    for (const item of [lock.Put, run.ConditionCheck, message.ConditionCheck]) {
+    for (const item of [lock.Put, run.ConditionCheck, pointer.ConditionCheck]) {
       expect(item?.ConditionExpression).toMatch(
         /attribute_not_exists\(.+\) OR .+ <= /,
       );
