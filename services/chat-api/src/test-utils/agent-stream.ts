@@ -72,7 +72,7 @@ export function expectJsonHttpResponse(
   expect(JSON.parse(responseStream.read())).toEqual(body);
 }
 
-async function* asyncChunks(
+export async function* asyncChunks(
   chunks: Array<Uint8Array | string>,
 ): AsyncGenerator<Buffer> {
   for (const chunk of chunks) {
