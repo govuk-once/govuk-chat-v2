@@ -26,6 +26,10 @@ describe('a user message the guardrail blocks', () => {
     expect(events.at(-2)).toEqual({
       type: 'CUSTOM',
       name: 'guardrailTriggered',
+      value: expect.objectContaining({
+        blocked: 'user',
+        content: BLOCKED_USER_MESSAGE,
+      }),
     });
     expect(events.at(-1)).toEqual({ type: 'RUN_FINISHED' });
 
