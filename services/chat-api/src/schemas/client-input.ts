@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { CursorSchema } from './message-cursor.ts';
 import { TurnCursorSchema } from './turn-cursor.ts';
 
 // We may want to use JSON schema validaiton or use an OpenAPI spec
@@ -46,16 +45,6 @@ export type ClientInputHeaders = z.infer<typeof ClientInputHeadersSchema>;
 export const ThreadMessagesPathParametersSchema = z.object({
   threadId: z.uuid({ message: 'threadId must be a valid UUID' }),
 });
-
-export type ThreadMessagesPathParameters = z.infer<
-  typeof ThreadMessagesPathParametersSchema
->;
-
-export const ThreadMessagesQuerySchema = z.object({
-  cursor: CursorSchema.optional(),
-});
-
-export type ThreadMessagesQuery = z.infer<typeof ThreadMessagesQuerySchema>;
 
 export const ThreadTurnsPathParametersSchema = z.object({
   threadId: z.uuid({ message: 'threadId must be a valid UUID' }),
