@@ -38,7 +38,7 @@ const recordFeedback = vi
   .mockResolvedValue({ status: 'recorded' });
 
 beforeAll(async () => {
-  vi.doMock('../../persistence/messages.ts', () => ({ lookupThread }));
+  vi.doMock('../../persistence/threads.ts', () => ({ lookupThread }));
   vi.doMock('../../persistence/feedback.ts', () => ({ recordFeedback }));
   vi.stubEnv('CHAT_API_TABLE_NAME', 'test-chat-api');
 

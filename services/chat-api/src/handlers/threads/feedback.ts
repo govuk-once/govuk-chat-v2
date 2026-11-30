@@ -20,7 +20,7 @@ import {
 } from '../../http/errors.ts';
 import { endUserRequestHandler } from '../../http/end-user-request-handler.ts';
 import { logger } from '../../logging/logger.ts';
-import { lookupThread } from '../../persistence/messages.ts';
+import { lookupThread } from '../../persistence/threads.ts';
 import {
   recordFeedback,
   type FeedbackOutcome,

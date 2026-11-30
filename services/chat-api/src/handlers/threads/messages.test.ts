@@ -31,10 +31,8 @@ const getMessagePage = vi
   .mockResolvedValue({ messages: [] });
 
 beforeAll(async () => {
-  vi.doMock('../../persistence/messages.ts', () => ({
-    lookupThread,
-    getMessagePage,
-  }));
+  vi.doMock('../../persistence/threads.ts', () => ({ lookupThread }));
+  vi.doMock('../../persistence/messages.ts', () => ({ getMessagePage }));
   vi.stubEnv('CHAT_API_TABLE_NAME', 'test-chat-api');
 
   const messagesModule = await import('./messages.ts');
