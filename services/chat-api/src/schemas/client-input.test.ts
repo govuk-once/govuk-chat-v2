@@ -4,9 +4,6 @@ import {
   MessageSchema,
   RunAgentInputSchema,
   ClientInputHeadersSchema,
-  ThreadMessagesPathParametersSchema,
-  MessageFeedbackPathParametersSchema,
-  MessageFeedbackBodySchema,
 } from './client-input.ts';
 
 const VALID_THREAD_ID = crypto.randomUUID();
@@ -270,81 +267,5 @@ describe('RunAgentInputSchema', () => {
         { messages: ['content must not be empty'] },
       );
     });
-  });
-});
-
-describe('ThreadMessagesPathParametersSchema', () => {
-  it('accepts a valid UUID threadId', () => {
-    expectInputSuccess(ThreadMessagesPathParametersSchema, {
-      threadId: crypto.randomUUID(),
-    });
-  });
-
-  it('rejects a missing threadId', () => {
-    expectInputFailure(
-      ThreadMessagesPathParametersSchema,
-      {},
-      {
-        threadId: ['threadId must be a valid UUID'],
-      },
-    );
-  });
-
-  it('rejects a threadId that is not a UUID', () => {
-    expectInputFailure(
-      ThreadMessagesPathParametersSchema,
-      { threadId: 'not-a-uuid' },
-      { threadId: ['threadId must be a valid UUID'] },
-    );
-  });
-});
-
-describe('MessageFeedbackPathParametersSchema', () => {
-  it('accepts a UUID threadId and messageId', () => {
-    expectInputSuccess(MessageFeedbackPathParametersSchema, {
-      threadId: crypto.randomUUID(),
-      messageId: crypto.randomUUID(),
-    });
-  });
-
-  it('rejects a messageId that is not a UUID', () => {
-    expectInputFailure(
-      MessageFeedbackPathParametersSchema,
-      { threadId: crypto.randomUUID(), messageId: 'not-a-uuid' },
-      { messageId: ['messageId must be a valid UUID'] },
-    );
-  });
-});
-
-describe('MessageFeedbackBodySchema', () => {
-  it.each(['positive', 'negative'])('accepts a %s reaction', (reaction) => {
-    expectInputSuccess(MessageFeedbackBodySchema, { reaction });
-  });
-
-  it('rejects a missing reaction', () => {
-    const result = MessageFeedbackBodySchema.safeParse({});
-    const error = z.flattenError(result.error!);
-
-    expect(result.success).toBe(false);
-    expect(error.fieldErrors).toMatchObject({ reaction: [/Invalid option/] });
-  });
-
-  it('rejects an unrecognised reaction', () => {
-    const result = MessageFeedbackBodySchema.safeParse({ reaction: 'neutral' });
-    const error = z.flattenError(result.error!);
-
-    expect(result.success).toBe(false);
-    expect(error.fieldErrors).toMatchObject({ reaction: [/Invalid option/] });
-  });
-
-  it('rejects any other field', () => {
-    const result = MessageFeedbackBodySchema.safeParse({
-      reaction: 'positive',
-      comment: 'Helpful',
-    });
-    const error = z.flattenError(result.error!);
-
-    expect(result.success).toBe(false);
-    expect(error.formErrors).toEqual(['Unrecognized key: "comment"']);
   });
 });
