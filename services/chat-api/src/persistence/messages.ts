@@ -1,5 +1,4 @@
-import { epochSeconds, threadStore } from './thread-store.ts';
-import type { ThreadKey, ResolvedThread } from './threads.ts';
+import { threadStore } from './thread-store.ts';
 import { readFeedback, type MessageFeedback } from './feedback.ts';
 import { Cursor } from '../schemas/message-cursor.ts';
 
@@ -15,18 +14,6 @@ export interface MessagePage {
   messages: StoredMessage[];
   earlier?: Cursor;
   later?: Cursor;
-}
-
-export async function lookupThread(
-  key: ThreadKey,
-): Promise<ResolvedThread | undefined> {
-  const { data: mapping } = await threadStore.entities.threadMapping
-    .get(key)
-    .go({ consistent: true });
-
-  return !mapping || mapping.expiresAt <= epochSeconds(new Date())
-    ? undefined
-    : { systemThreadId: mapping.systemThreadId };
 }
 
 function toStoredMessage(record: StoredMessage): StoredMessage {

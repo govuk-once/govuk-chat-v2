@@ -19,8 +19,8 @@ import {
 } from '../../http/errors.ts';
 import { endUserRequestHandler } from '../../http/end-user-request-handler.ts';
 import { logger } from '../../logging/logger.ts';
+import { lookupThread } from '../../persistence/threads.ts';
 import {
-  lookupThread,
   getMessagePage,
   type StoredMessage,
 } from '../../persistence/messages.ts';

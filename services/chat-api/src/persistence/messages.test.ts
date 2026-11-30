@@ -1,22 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { send, stubDynamoDBDocumentClient } from '../test-utils/dynamodb.ts';
 import { Cursor } from '../schemas/message-cursor.ts';
-import type { lookupThread, getMessagePage } from './messages.ts';
+import type { getMessagePage } from './messages.ts';
 
 const NOW = new Date('2026-09-03T12:00:00.000Z');
 const NOW_SECONDS = Math.floor(NOW.getTime() / 1000);
 
-const KEY = { endUserId: 'user-1', userThreadId: 'thread-1' };
-const MAPPING_KEY = {
-  pk: '$chat-api#enduserid_user-1',
-  sk: '$threadmapping_1#userthreadid_thread-1',
-};
 const SYSTEM_THREAD_ID = crypto.randomUUID();
 
-const testEnv = {} as {
-  lookupThread: typeof lookupThread;
-  getMessagePage: typeof getMessagePage;
-};
+const testEnv = {} as { getMessagePage: typeof getMessagePage };
 
 beforeAll(async () => {
   stubDynamoDBDocumentClient();
@@ -25,24 +17,12 @@ beforeAll(async () => {
   vi.setSystemTime(NOW);
 
   const messagesModule = await import('./messages.ts');
-  testEnv.lookupThread = messagesModule.lookupThread;
   testEnv.getMessagePage = messagesModule.getMessagePage;
 });
 
 afterAll(() => {
   vi.useRealTimers();
 });
-
-function storedMapping(expiresAt = NOW_SECONDS + 1) {
-  return {
-    ...MAPPING_KEY,
-    ...KEY,
-    systemThreadId: SYSTEM_THREAD_ID,
-    expiresAt,
-    __edb_e__: 'threadMapping',
-    __edb_v__: '1',
-  };
-}
 
 function storedMessage(
   messageId: string,
@@ -118,32 +98,6 @@ function sortKeyBound(operator: '<' | '>'): unknown {
     ) ?? expect.fail(`Expected a sort key condition using ${operator}`);
   return input.ExpressionAttributeValues[placeholder];
 }
-
-describe('lookupThread', () => {
-  it('returns the system thread id when the mapping exists and has not expired', async () => {
-    send.mockResolvedValueOnce({ Item: storedMapping() });
-
-    const result = await testEnv.lookupThread(KEY);
-
-    expect(result).toEqual({ systemThreadId: SYSTEM_THREAD_ID });
-  });
-
-  it('returns undefined when no mapping exists', async () => {
-    send.mockResolvedValueOnce({});
-
-    const result = await testEnv.lookupThread(KEY);
-
-    expect(result).toBeUndefined();
-  });
-
-  it('returns undefined when the mapping has expired', async () => {
-    send.mockResolvedValueOnce({ Item: storedMapping(NOW_SECONDS) });
-
-    const result = await testEnv.lookupThread(KEY);
-
-    expect(result).toBeUndefined();
-  });
-});
 
 describe('getMessagePage', () => {
   describe('without a start', () => {
