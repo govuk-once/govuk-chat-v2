@@ -219,7 +219,7 @@ const Feedback = new Entity({
 
 // Version 2 keys a reaction by the assistant turn it's for, in place of a
 // message.
-// TODO: remove version 1 (Feedback) when the messages endpoint is removed.
+// TODO: remove version 1 (Feedback) when feedback on messages is removed.
 const TurnFeedback = new Entity({
   model: { service: 'chat-api', entity: 'feedback', version: '2' },
   attributes: {

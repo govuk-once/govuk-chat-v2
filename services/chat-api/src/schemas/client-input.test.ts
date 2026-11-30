@@ -5,12 +5,10 @@ import {
   RunAgentInputSchema,
   ClientInputHeadersSchema,
   ThreadMessagesPathParametersSchema,
-  ThreadMessagesQuerySchema,
   MessageFeedbackPathParametersSchema,
   TurnFeedbackPathParametersSchema,
   MessageFeedbackBodySchema,
 } from './client-input.ts';
-import { Cursor } from './message-cursor.ts';
 
 const VALID_THREAD_ID = crypto.randomUUID();
 const VALID_RUN_ID = crypto.randomUUID();
@@ -294,26 +292,6 @@ describe('ThreadMessagesPathParametersSchema', () => {
       { threadId: 'not-a-uuid' },
       { threadId: ['threadId must be a valid UUID'] },
     );
-  });
-});
-
-describe('ThreadMessagesQuerySchema', () => {
-  it('accepts an empty object', () => {
-    const result = ThreadMessagesQuerySchema.safeParse({});
-    expect(result.success).toBe(true);
-    expect(result.data).toEqual({});
-  });
-
-  it('decodes an optional cursor', () => {
-    const cursor = Cursor.before({
-      createdAt: new Date().toISOString(),
-      messageId: crypto.randomUUID(),
-    });
-    const result = ThreadMessagesQuerySchema.safeParse({
-      cursor: cursor.toString(),
-    });
-    expect(result.success).toBe(true);
-    expect(result.data).toEqual({ cursor });
   });
 });
 

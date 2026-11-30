@@ -267,14 +267,6 @@ export class ChatApiStack extends cdk.Stack {
       },
     );
 
-    const messagesFunction = this.lambdaHandler('threads/messages.ts', {
-      CHAT_API_TABLE_NAME: table.tableName,
-    });
-
-    table.grantReadData(messagesFunction);
-
-    const messagesLambda = new apigateway.LambdaIntegration(messagesFunction);
-
     const feedbackFunction = this.lambdaHandler('threads/feedback.ts', {
       CHAT_API_TABLE_NAME: table.tableName,
     });
@@ -309,10 +301,8 @@ export class ChatApiStack extends cdk.Stack {
     const invoke = threads.addResource('invoke');
     invoke.addMethod('POST', agentStreamLambda);
 
-    // GET /v1/threads/{threadId}/messages
     const threadById = threads.addResource('{threadId}');
     const messages = threadById.addResource('messages');
-    messages.addMethod('GET', messagesLambda);
 
     // POST /v1/threads/{threadId}/messages/{messageId}/feedback
     const feedback = messages
