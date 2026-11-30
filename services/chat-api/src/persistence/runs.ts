@@ -57,7 +57,7 @@ export async function beginRun(key: RunKey): Promise<RunClaim> {
   const { systemThreadId, runId, messageId } = key;
 
   const result = await service.transaction
-    .write(({ runLock, run, message }) => [
+    .write(({ runLock, run, messagePointer }) => [
       runLock
         .put({
           systemThreadId,
@@ -70,7 +70,7 @@ export async function beginRun(key: RunKey): Promise<RunClaim> {
         )
         .commit(),
       run.check({ systemThreadId, runId }).where(absentOrExpired(now)).commit(),
-      message
+      messagePointer
         .check({ systemThreadId, messageId })
         .where(absentOrExpired(now))
         .commit(),

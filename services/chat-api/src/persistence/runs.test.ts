@@ -96,7 +96,7 @@ describe('beginRun', () => {
       status: 'claimed',
     });
 
-    const [lock, run, message] = transactItems();
+    const [lock, run, pointer] = transactItems();
     expect(lock.Put?.Item).toMatchObject({
       pk: THREAD_PK,
       sk: 'LOCK',
@@ -104,12 +104,12 @@ describe('beginRun', () => {
       expiresAt: NOW_SECONDS + LEASE_SECONDS,
     });
     expect(run.ConditionCheck?.Key).toEqual({ pk: THREAD_PK, sk: 'RUN#run-1' });
-    expect(message.ConditionCheck?.Key).toEqual({
-      pk: THREAD_PK,
-      sk: 'MESSAGE#message-1',
+    expect(pointer.ConditionCheck?.Key).toEqual({
+      pk: '$chat-api#systemthreadid_thread-1',
+      sk: '$messagepointer_1#messageid_message-1',
     });
 
-    for (const item of [lock.Put, run.ConditionCheck, message.ConditionCheck]) {
+    for (const item of [lock.Put, run.ConditionCheck, pointer.ConditionCheck]) {
       expect(item?.ConditionExpression).toMatch(
         /attribute_not_exists\(.+\) OR .+ <= /,
       );
