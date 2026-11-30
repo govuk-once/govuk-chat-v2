@@ -263,6 +263,28 @@ describe('relayAgentEventStream', () => {
     expect(onRunFinished).toHaveBeenCalledWith('user');
   });
 
+  it('records a blocked answer when the guardrail blocks the input after a tool has returned', async () => {
+    const sseStream = relayAgentEventStream(
+      relayParameters(
+        aguiEventStream([
+          {
+            type: EventType.TOOL_CALL_RESULT,
+            messageId: 'msg-1',
+            toolCallId: 'tool-1',
+            content: 'Search results',
+          } as BaseEvent,
+          userMessageBlockedTraceEvent,
+          agentStoppedByGuardrail,
+          runFinished,
+        ]),
+      ),
+    );
+
+    await collectStreamText(sseStream);
+
+    expect(onRunFinished).toHaveBeenCalledWith('assistant');
+  });
+
   it('tells the client the blocked message just before RUN_FINISHED', async () => {
     const blockedMessage: BlockedMessage = {
       blocked: 'assistant',

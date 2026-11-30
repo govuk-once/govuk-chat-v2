@@ -78,8 +78,9 @@ messages endpoint returns.
   `src/streaming/guardrail-triggered.ts` in place of both, with the same
   wording as the guardrail's message.
 
-A block with no trace counts as a blocked answer. Just before `RUN_FINISHED`,
-the stream has:
+Once a tool such as search has returned, the guardrail checks its result as the
+latest message, so a block after that counts as a blocked answer. So does a
+block with no trace. Just before `RUN_FINISHED`, the stream has:
 
 ```json
 {

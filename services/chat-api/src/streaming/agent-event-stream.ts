@@ -59,6 +59,7 @@ export async function* relayAgentEventStream({
   let isRunStarted = false;
   let isOutcomeReported = false;
   let lastGuardrailTrace: GuardrailTrace | undefined;
+  let hasToolResult = false;
   let guardrailBlocked: BlockedRole | undefined;
   // middy resets the logger's appended keys before it streams the body, so
   // anything logged from here has to carry its own context.
@@ -69,11 +70,16 @@ export async function* relayAgentEventStream({
     onEvent: (message: EventSourceMessage) => {
       const event = JSON.parse(message.data) as RelayedEvent;
       lastGuardrailTrace = guardrailTraceIn(event) ?? lastGuardrailTrace;
+      hasToolResult ||= event.type === EventType.TOOL_CALL_RESULT;
       if (isStoppedByGuardrail(event)) {
-        // Without a trace, it's treated as a blocked answer, so the
-        // streamed answer is never kept.
+        // Once a tool has returned, the guardrail checks its result as the
+        // latest message, so a block on the input after that isn't the
+        // user's message. Without a trace, it's treated as a blocked answer,
+        // so the streamed answer is never kept.
         guardrailBlocked =
-          lastGuardrailTrace && isUserMessageBlocked(lastGuardrailTrace)
+          !hasToolResult &&
+          lastGuardrailTrace &&
+          isUserMessageBlocked(lastGuardrailTrace)
             ? 'user'
             : 'assistant';
       }
