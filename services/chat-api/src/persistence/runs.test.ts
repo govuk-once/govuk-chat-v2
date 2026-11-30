@@ -148,14 +148,6 @@ describe('beginRun', () => {
 });
 
 describe('finishRun', () => {
-  const ASSISTANT_MESSAGES = [
-    {
-      messageId: 'message-2',
-      role: 'assistant',
-      content: 'Hi there',
-      createdAt: '2026-09-08T12:00:01.000Z',
-    },
-  ];
   const TURNS = {
     userTurnMessages: [{ id: KEY.messageId, role: 'user', content: 'Hi' }],
     turnStartedAt: '2026-09-08T11:59:58.000Z',
@@ -165,31 +157,18 @@ describe('finishRun', () => {
     firstOutputAt: '2026-09-08T11:59:59.000Z',
   } as const satisfies RunTurns;
 
-  it('records the run, assistant messages and releases the lock in one transaction', async () => {
+  it('records the run and releases the lock in one transaction', async () => {
     send.mockResolvedValueOnce({});
 
-    await testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS);
+    await testEnv.finishRun(KEY, TURNS);
 
-    const items = transactItems();
-    const [run, assistantMessage] = items;
-    const lock = items.at(-1)!;
-    expect(run.Put?.Item).toMatchObject({
-      pk: THREAD_PK,
-      sk: '$run_1#runid_run-1',
-      expiresAt: A_YEAR_AHEAD,
-    });
-    expect(assistantMessage.Put?.Item).toMatchObject({
-      pk: THREAD_PK,
-      sk: '$message_1#messageid_message-2',
-      role: 'assistant',
-      content: 'Hi there',
-      runId: KEY.runId,
-      expiresAt: A_YEAR_AHEAD,
-    });
-    expect(lock.Delete?.Key).toEqual({ pk: THREAD_PK, sk: '$runlock_1' });
-    expect(
-      Object.values(lock.Delete?.ExpressionAttributeValues ?? {}),
-    ).toContain(KEY.runId);
+    const run = putItems().find((item) => item.sk === '$run_1#runid_run-1');
+    const lock = transactItems().find((item) => item.Delete)?.Delete;
+    expect(run).toMatchObject({ pk: THREAD_PK, expiresAt: A_YEAR_AHEAD });
+    expect(lock?.Key).toEqual({ pk: THREAD_PK, sk: '$runlock_1' });
+    expect(Object.values(lock?.ExpressionAttributeValues ?? {})).toContain(
+      KEY.runId,
+    );
   });
 
   it('throws when the completion is cancelled', async () => {
@@ -197,15 +176,15 @@ describe('finishRun', () => {
       transactionCancelled(['None', 'None', 'ConditionalCheckFailed']),
     );
 
-    await expect(
-      testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS),
-    ).rejects.toThrow('Run completion was cancelled');
+    await expect(testEnv.finishRun(KEY, TURNS)).rejects.toThrow(
+      'Run completion was cancelled',
+    );
   });
 
   it("gives each turn a new id, and points the user message's id at its turn", async () => {
     send.mockResolvedValueOnce({});
 
-    const turnIds = await testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS);
+    const turnIds = await testEnv.finishRun(KEY, TURNS);
 
     const items = putItems();
     const userTurn = items.find((item) => item.sender === 'user');
@@ -225,7 +204,7 @@ describe('finishRun', () => {
   it('times the user turn from when the run started, and the assistant turn from when it finishes', async () => {
     send.mockResolvedValueOnce({});
 
-    await testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS);
+    await testEnv.finishRun(KEY, TURNS);
 
     const items = putItems();
     const userTurn = items.find((item) => item.sender === 'user');
@@ -255,9 +234,7 @@ describe('finishRun', () => {
       },
     ],
   ])('writes nothing when the %s turn fails its schema', async (_, turns) => {
-    await expect(
-      testEnv.finishRun(KEY, ASSISTANT_MESSAGES, turns as RunTurns),
-    ).rejects.toThrow();
+    await expect(testEnv.finishRun(KEY, turns as RunTurns)).rejects.toThrow();
 
     expect(send).not.toHaveBeenCalled();
   });
