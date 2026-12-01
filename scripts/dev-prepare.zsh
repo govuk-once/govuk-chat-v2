@@ -20,7 +20,7 @@ if test "$CURRENT_DIR" != "$ROOT_DIR"; then
     cd $ROOT_DIR
 fi
 
-echo "== Checking GitHub Authentication for CDK =="
+echo "== Checking GitHub access for CDK =="
 if [[ -z "${CDK_GITHUB_TOKEN}" ]]; then
     if command -v gh >/dev/null 2>&1; then
         if ! gh auth status >/dev/null 2>&1; then
@@ -28,15 +28,14 @@ if [[ -z "${CDK_GITHUB_TOKEN}" ]]; then
             echo "Run: gh auth login"
             return 1
          fi
-         echo "Setting CDK_GITHUB_TOKEN from GitHub CLI"
-         export CDK_GITHUB_TOKEN=$(gh auth token)
+         echo "gh authenticated, ready for use with CDK"
     else
         echo "Error: 'gh' (GitHub CLI) is not installed."
         echo "Install it via Homebrew: brew install gh"
         return 1
     fi
 else
-    echo "CDK_GITHUB_TOKEN already set, skipping export"
+    echo "CDK_GITHUB_TOKEN set, no need for gh"
 fi
 
 echo "== Checking gh is set up as credential helper =="
