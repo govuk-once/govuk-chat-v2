@@ -1,5 +1,5 @@
 {
-  "app": "GITHUB_TOKEN=${GITHUB_TOKEN:-$(gh auth token)} pnpm bin/app.ts",
+  "app": "CDK_GITHUB_TOKEN=${CDK_GITHUB_TOKEN:-$(gh auth token)} pnpm bin/app.ts",
   "context": {
     "@aws-cdk/core:defaultCrossStackReferences": "weak"
   }

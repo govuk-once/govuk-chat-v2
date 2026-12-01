@@ -59,7 +59,7 @@ jobs:
 
       - name: Deploy
         env:
-          GITHUB_TOKEN: ${{ steps.private-repo-token.outputs.token }}
+          CDK_GITHUB_TOKEN: ${{ steps.private-repo-token.outputs.token }}
         run: cloud-tests/scripts/deploy.sh --skip-credentials
 
       - name: Install Playwright Chromium

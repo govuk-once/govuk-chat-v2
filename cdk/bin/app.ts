@@ -11,10 +11,10 @@ import { ChatApiStack } from '../src/stacks/chat-api-stack.ts';
 import { DemoUiStack } from '../src/stacks/demo-ui-stack.ts';
 
 const app = new cdk.App();
-const githubToken = process.env.GITHUB_TOKEN;
+const githubToken = process.env.CDK_GITHUB_TOKEN;
 if (!githubToken) {
   throw new Error(
-    'GITHUB_TOKEN environment variable is required but was not found.',
+    'CDK_GITHUB_TOKEN environment variable is required but was not found.',
   );
 }
 
