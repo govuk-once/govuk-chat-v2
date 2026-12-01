@@ -14,12 +14,16 @@ import {
 } from '../test-utils/agent-stream.ts';
 import { logger } from '../logging/logger.ts';
 import { relayAgentEventStream } from './agent-event-stream.ts';
+import type { GuardrailTriggered } from './guardrail-triggered.ts';
 
 const USER_THREAD_ID = crypto.randomUUID();
 const SYSTEM_THREAD_ID = crypto.randomUUID();
 const RUN_ID = crypto.randomUUID();
 
-const onRunFinished = vi.fn<() => Promise<void>>();
+const onRunFinished =
+  vi.fn<
+    (guardrailTriggered: GuardrailTriggered | undefined) => Promise<void>
+  >();
 const onRunFailed = vi.fn<() => Promise<void>>();
 
 function eventsForThread(threadId: string): BaseEvent[] {
@@ -211,7 +215,54 @@ describe('relayAgentEventStream', () => {
     }
 
     expect(relayed).toEqual(['other', 'recorded', 'finished']);
+    expect(onRunFinished).toHaveBeenCalledWith(undefined);
     expect(onRunFailed).not.toHaveBeenCalled();
+  });
+
+  const runFinished: BaseEvent = {
+    type: EventType.RUN_FINISHED,
+    threadId: SYSTEM_THREAD_ID,
+    runId: RUN_ID,
+  };
+
+  it("records the run with the agent's guardrailTriggered event, without relaying it", async () => {
+    const guardrailTriggered: GuardrailTriggered = {
+      blocked: 'assistant',
+      content: 'Message blocked',
+    };
+    const guardrailTriggeredEvent: BaseEvent = {
+      type: EventType.CUSTOM,
+      name: 'guardrailTriggered',
+      value: guardrailTriggered,
+    };
+
+    const sseStream = relayAgentEventStream(
+      relayParameters(aguiEventStream([guardrailTriggeredEvent, runFinished])),
+    );
+
+    expect(await collectStreamText(sseStream)).toBe(
+      encoder.encode({ ...runFinished, threadId: USER_THREAD_ID }),
+    );
+    expect(onRunFinished).toHaveBeenCalledWith(guardrailTriggered);
+  });
+
+  it("ends the stream with RUN_ERROR, without recording the run, when the agent's guardrailTriggered event can't be read", async () => {
+    const sseStream = relayAgentEventStream(
+      relayParameters(
+        aguiEventStream([
+          {
+            type: EventType.CUSTOM,
+            name: 'guardrailTriggered',
+            value: { blocked: 'everyone' },
+          },
+          runFinished,
+        ]),
+      ),
+    );
+
+    expect(await collectStreamText(sseStream)).toContain('RUN_ERROR');
+    expect(onRunFinished).not.toHaveBeenCalled();
+    expect(onRunFailed).toHaveBeenCalled();
   });
 
   it('ends the stream with RUN_ERROR when the finished run cannot be recorded', async () => {
