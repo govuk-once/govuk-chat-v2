@@ -6,6 +6,12 @@ OpenSearch index, using the connection details in the
 `govuk-chat-v2-opensearch` secret. That secret is only in the dev account
 for now.
 
+Of ag-ui-strands' events, the agent sends only `RUN_STARTED`, `RUN_FINISHED`,
+`RUN_ERROR` and `TEXT_MESSAGE_*`, plus its own `guardrailTriggered` event. It
+drops the rest, such as tool calls, thinking and `RAW` events, which can carry
+the guardrail's trace or a tool's full result. So the inspector doesn't show
+searches either.
+
 A Bedrock guardrail, created by the agent's stack, checks each user message
 and each answer. When it steps in, ag-ui-strands sends an `AgentStopped` event
 with `stop_reason` set to `guardrail_intervened`. The agent sends a

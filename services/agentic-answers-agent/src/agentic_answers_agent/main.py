@@ -15,6 +15,7 @@ from strands.agent.conversation_manager import SlidingWindowConversationManager
 from strands.models import BedrockModel
 
 from agentic_answers_agent.guardrail_events import GuardrailEvents
+from agentic_answers_agent.relayed_events import is_relayed
 from agentic_answers_agent.tools.search_govuk import (
     chunked_content_retriever,
     search_govuk_content,
@@ -106,7 +107,8 @@ class AgenticAnswersStrandsAgent(StrandsAgent):
         async with aclosing(events):
             async for event in events:
                 for processed_event in guardrail_events.process(event):
-                    yield processed_event
+                    if is_relayed(processed_event):
+                        yield processed_event
 
 
 agentic_answers_agent = AgenticAnswersStrandsAgent(
