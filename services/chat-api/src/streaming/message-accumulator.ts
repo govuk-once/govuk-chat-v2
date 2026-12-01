@@ -30,8 +30,4 @@ export class MessageAccumulator {
   getLastMessageId(): string | undefined {
     return this.messageIds.at(-1);
   }
-
-  getMessageIds(): string[] {
-    return [...this.messageIds];
-  }
 }

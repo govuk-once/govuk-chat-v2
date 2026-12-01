@@ -8,20 +8,15 @@ import { EventEncoder } from '@ag-ui/encoder';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
 import { logger } from '../logging/logger.ts';
 import {
-  guardrailTraceIn,
-  guardrailTriggeredEvent,
-  isStoppedByGuardrail,
-  isUserMessageBlocked,
-  type BlockedMessage,
-  type BlockedRole,
-  type GuardrailTrace,
+  guardrailTriggeredIn,
+  type GuardrailTriggered,
 } from './guardrail-triggered.ts';
 
 const encoder = new EventEncoder();
 
-// Only these of the agent's events reach the client or storage. Others,
-// such as RAW and TOOL_CALL_RESULT, can carry the guardrail's trace or a
-// tool's full result.
+// Only these of the agent's events, and its guardrailTriggered event, reach
+// the client or storage. Others, such as RAW and TOOL_CALL_RESULT, can carry
+// the guardrail's trace or a tool's full result.
 //
 // TODO: Consider logging the events we drop
 const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
@@ -41,8 +36,8 @@ export interface RelayAgentEventStreamParameters {
   systemThreadId: string;
   runId: string;
   onRunFinished: (
-    guardrailBlocked: BlockedRole | undefined,
-  ) => Promise<BlockedMessage | undefined>;
+    guardrailTriggered: GuardrailTriggered | undefined,
+  ) => Promise<void>;
   onRunFailed: () => Promise<void>;
   onEvent?: (event: RelayedEvent) => void;
 }
@@ -58,9 +53,7 @@ export async function* relayAgentEventStream({
 }: RelayAgentEventStreamParameters): AsyncGenerator<string> {
   let isRunStarted = false;
   let isOutcomeReported = false;
-  let lastGuardrailTrace: GuardrailTrace | undefined;
-  let hasToolResult = false;
-  let guardrailBlocked: BlockedRole | undefined;
+  let guardrailTriggered: GuardrailTriggered | undefined;
   // middy resets the logger's appended keys before it streams the body, so
   // anything logged from here has to carry its own context.
   const logContext = { systemThreadId, userThreadId, runId };
@@ -69,21 +62,9 @@ export async function* relayAgentEventStream({
   const parser = createParser({
     onEvent: (message: EventSourceMessage) => {
       const event = JSON.parse(message.data) as RelayedEvent;
-      lastGuardrailTrace = guardrailTraceIn(event) ?? lastGuardrailTrace;
-      hasToolResult ||= event.type === EventType.TOOL_CALL_RESULT;
-      if (isStoppedByGuardrail(event)) {
-        // Once a tool has returned, the guardrail checks its result as the
-        // latest message, so a block on the input after that isn't the
-        // user's message. Without a trace, it's treated as a blocked answer,
-        // so the streamed answer is never kept.
-        guardrailBlocked =
-          !hasToolResult &&
-          lastGuardrailTrace &&
-          isUserMessageBlocked(lastGuardrailTrace)
-            ? 'user'
-            : 'assistant';
-      }
-      if (RELAYED_EVENT_TYPES.has(event.type)) {
+      const eventGuardrailTriggered = guardrailTriggeredIn(event);
+      guardrailTriggered ??= eventGuardrailTriggered;
+      if (eventGuardrailTriggered || RELAYED_EVENT_TYPES.has(event.type)) {
         parsedEvents.push(event);
       }
     },
@@ -124,11 +105,8 @@ export async function* relayAgentEventStream({
           event.threadId = userThreadId;
         }
         if (event.type === EventType.RUN_FINISHED) {
-          const blockedMessage = await onRunFinished(guardrailBlocked);
+          await onRunFinished(guardrailTriggered);
           isOutcomeReported = true;
-          if (blockedMessage) {
-            yield encoder.encodeSSE(guardrailTriggeredEvent(blockedMessage));
-          }
         }
         if (event.type === EventType.RUN_ERROR) {
           await releaseThread();

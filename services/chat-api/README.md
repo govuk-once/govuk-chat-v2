@@ -58,29 +58,12 @@ client, and expire alongside the thread.
 Of the events the agent sends, the stream carries only `RUN_STARTED`,
 `RUN_FINISHED`, `RUN_ERROR` and `TEXT_MESSAGE_*`. The API drops the rest,
 such as tool calls and `RAW` events, before it streams or stores anything.
-It adds one event of its own, `guardrailTriggered`, when the guardrail steps in.
+It also passes on the agent's `guardrailTriggered` event.
 
 ### When the guardrail steps in
 
-When the agent's guardrail blocks the user's message or the answer,
-ag-ui-strands sends a `CUSTOM` event named `AgentStopped`, with `stop_reason`
-set to `guardrail_intervened`. The API doesn't pass it on. Instead, it reads
-the last guardrail trace before it, from a `RAW` event, to tell which was
-blocked, and sets `guardrailTriggered: true` on that message, which the
-messages endpoint returns.
-
-- **A blocked user message.** Bedrock doesn't call the model, and streams the
-  guardrail's blocked input message as the answer. The API stores it as
-  streamed.
-- **A blocked answer.** With async checking, some or all of the answer has
-  already streamed, followed straight away by the guardrail's blocked output
-  message. The API stores `BLOCKED_MESSAGE` from
-  `src/streaming/guardrail-triggered.ts` in place of both, with the same
-  wording as the guardrail's message.
-
-Once a tool such as search has returned, the guardrail checks its result as the
-latest message, so a block after that counts as a blocked answer. So does a
-block with no trace. Just before `RUN_FINISHED`, the stream has:
+When the agent's guardrail blocks the user's message or the answer, the agent
+sends a `CUSTOM` event named `guardrailTriggered` just before `RUN_FINISHED`:
 
 ```json
 {
@@ -93,6 +76,14 @@ block with no trace. Just before `RUN_FINISHED`, the stream has:
   }
 }
 ```
+
+The API stores `content` as the answer, in place of what streamed, and sets
+`guardrailTriggered: true` on the blocked message, which the messages endpoint
+returns. It then passes the event on as it is. If the API can't read the
+event, it ends the stream with `RUN_ERROR` rather than store an answer the
+guardrail may have blocked. The
+[agent's README](../agentic-answers-agent/README.md) says how it tells which
+message was blocked.
 
 `blocked` is `user` or `assistant`. A client shows `content` in place of the
 messages it streamed. For a blocked user message, that's the text it already

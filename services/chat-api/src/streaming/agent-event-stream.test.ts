@@ -14,8 +14,7 @@ import {
 } from '../test-utils/agent-stream.ts';
 import { logger } from '../logging/logger.ts';
 import { relayAgentEventStream } from './agent-event-stream.ts';
-import type { BlockedMessage, BlockedRole } from './guardrail-triggered.ts';
-import { userMessageBlockedTraceEvent } from '../test-utils/guardrail-trace.ts';
+import type { GuardrailTriggered } from './guardrail-triggered.ts';
 
 const USER_THREAD_ID = crypto.randomUUID();
 const SYSTEM_THREAD_ID = crypto.randomUUID();
@@ -23,9 +22,7 @@ const RUN_ID = crypto.randomUUID();
 
 const onRunFinished =
   vi.fn<
-    (
-      guardrailBlocked: BlockedRole | undefined,
-    ) => Promise<BlockedMessage | undefined>
+    (guardrailTriggered: GuardrailTriggered | undefined) => Promise<void>
   >();
 const onRunFailed = vi.fn<() => Promise<void>>();
 
@@ -223,93 +220,52 @@ describe('relayAgentEventStream', () => {
     expect(onRunFailed).not.toHaveBeenCalled();
   });
 
-  const agentStoppedByGuardrail = {
-    type: EventType.CUSTOM,
-    name: 'AgentStopped',
-    value: { stop_reason: 'guardrail_intervened' },
-  } as BaseEvent;
   const runFinished: BaseEvent = {
     type: EventType.RUN_FINISHED,
     threadId: SYSTEM_THREAD_ID,
     runId: RUN_ID,
   };
 
-  it("records that the guardrail blocked the user's message from its last trace, without relaying the trace or AgentStopped", async () => {
-    const blockedMessage: BaseEvent = {
-      type: EventType.TEXT_MESSAGE_CONTENT,
-      messageId: 'msg-1',
-      delta: 'The message you sent contained banned content',
-    };
-
-    const sseStream = relayAgentEventStream(
-      relayParameters(
-        aguiEventStream([
-          blockedMessage,
-          userMessageBlockedTraceEvent,
-          {
-            type: EventType.RAW,
-            event: { event: { redactContent: {} } },
-          } as BaseEvent,
-          agentStoppedByGuardrail,
-          runFinished,
-        ]),
-      ),
-    );
-
-    expect(await collectStreamText(sseStream)).toBe(
-      encoder.encode(blockedMessage) +
-        encoder.encode({ ...runFinished, threadId: USER_THREAD_ID }),
-    );
-    expect(onRunFinished).toHaveBeenCalledWith('user');
-  });
-
-  it('records a blocked answer when the guardrail blocks the input after a tool has returned', async () => {
-    const sseStream = relayAgentEventStream(
-      relayParameters(
-        aguiEventStream([
-          {
-            type: EventType.TOOL_CALL_RESULT,
-            messageId: 'msg-1',
-            toolCallId: 'tool-1',
-            content: 'Search results',
-          } as BaseEvent,
-          userMessageBlockedTraceEvent,
-          agentStoppedByGuardrail,
-          runFinished,
-        ]),
-      ),
-    );
-
-    await collectStreamText(sseStream);
-
-    expect(onRunFinished).toHaveBeenCalledWith('assistant');
-  });
-
-  it('tells the client the blocked message just before RUN_FINISHED', async () => {
-    const blockedMessage: BlockedMessage = {
+  it("relays the agent's guardrailTriggered event, and records the run with it", async () => {
+    const guardrailTriggered: GuardrailTriggered = {
       blocked: 'assistant',
       messageIds: ['msg-1'],
-      content: 'Output blocked',
+      content: 'Answer blocked',
     };
-    onRunFinished.mockResolvedValueOnce(blockedMessage);
-    const runFinished: BaseEvent = {
-      type: EventType.RUN_FINISHED,
-      threadId: SYSTEM_THREAD_ID,
-      runId: RUN_ID,
-    };
+    const guardrailTriggeredEvent = {
+      type: EventType.CUSTOM,
+      name: 'guardrailTriggered',
+      value: guardrailTriggered,
+    } as BaseEvent;
 
     const sseStream = relayAgentEventStream(
-      relayParameters(aguiEventStream([runFinished])),
+      relayParameters(aguiEventStream([guardrailTriggeredEvent, runFinished])),
     );
 
     expect(await collectStreamText(sseStream)).toBe(
-      encoder.encode({
-        type: EventType.CUSTOM,
-        name: 'guardrailTriggered',
-        value: blockedMessage,
-      } as BaseEvent) +
+      encoder.encode(guardrailTriggeredEvent) +
         encoder.encode({ ...runFinished, threadId: USER_THREAD_ID }),
     );
+    expect(onRunFinished).toHaveBeenCalledWith(guardrailTriggered);
+  });
+
+  it("ends the stream with RUN_ERROR, without recording the run, when the agent's guardrailTriggered event can't be read", async () => {
+    const sseStream = relayAgentEventStream(
+      relayParameters(
+        aguiEventStream([
+          {
+            type: EventType.CUSTOM,
+            name: 'guardrailTriggered',
+            value: { blocked: 'everyone' },
+          } as BaseEvent,
+          runFinished,
+        ]),
+      ),
+    );
+
+    expect(await collectStreamText(sseStream)).toContain('RUN_ERROR');
+    expect(onRunFinished).not.toHaveBeenCalled();
+    expect(onRunFailed).toHaveBeenCalled();
   });
 
   it('ends the stream with RUN_ERROR when the finished run cannot be recorded', async () => {

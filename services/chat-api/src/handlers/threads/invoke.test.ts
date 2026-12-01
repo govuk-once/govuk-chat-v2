@@ -17,11 +17,7 @@ import {
   type ResponseStream,
 } from '../../test-utils/agent-stream.ts';
 import { apiGatewayProxyEventFixture } from '../../test-utils/api-gateway.ts';
-import { BLOCKED_MESSAGE } from '../../streaming/guardrail-triggered.ts';
-import {
-  answerBlockedTraceEvent,
-  userMessageBlockedTraceEvent,
-} from '../../test-utils/guardrail-trace.ts';
+import type { GuardrailTriggered } from '../../streaming/guardrail-triggered.ts';
 
 type StreamifiedHandler = (
   event: APIGatewayProxyEvent,
@@ -99,7 +95,10 @@ function fieldErrorResponse(fields: string[]): unknown {
   });
 }
 
-function guardrailBlockedRun(streamedText: string, traceEvent: BaseEvent) {
+function guardrailBlockedRun(
+  streamedText: string,
+  guardrailTriggered: GuardrailTriggered,
+) {
   return aguiEventStream([
     {
       type: EventType.RUN_STARTED,
@@ -116,13 +115,12 @@ function guardrailBlockedRun(streamedText: string, traceEvent: BaseEvent) {
       messageId: 'msg-1',
       delta: streamedText,
     },
-    traceEvent,
+    { type: EventType.TEXT_MESSAGE_END, messageId: 'msg-1' },
     {
       type: EventType.CUSTOM,
-      name: 'AgentStopped',
-      value: { stop_reason: 'guardrail_intervened' },
+      name: 'guardrailTriggered',
+      value: guardrailTriggered,
     } as BaseEvent,
-    { type: EventType.TEXT_MESSAGE_END, messageId: 'msg-1' },
     {
       type: EventType.RUN_FINISHED,
       threadId: SYSTEM_THREAD_ID,
@@ -420,12 +418,13 @@ describe('handler', () => {
       );
     });
 
-    it("stores the guardrail's blocked message in place of the answer when the guardrail blocks the answer", async () => {
+    it("stores the agent's blocked message in place of the answer when the guardrail blocks the answer", async () => {
       send.mockResolvedValueOnce({
-        response: guardrailBlockedRun(
-          'A harmful answer',
-          answerBlockedTraceEvent,
-        ),
+        response: guardrailBlockedRun('A harmful answer', {
+          blocked: 'assistant',
+          messageIds: ['msg-1'],
+          content: 'Answer blocked',
+        }),
       });
 
       await runHandler(
@@ -438,31 +437,21 @@ describe('handler', () => {
         expect.objectContaining({
           messageId: 'msg-1',
           role: 'assistant',
-          content: BLOCKED_MESSAGE,
+          content: 'Answer blocked',
           guardrailTriggered: true,
         }),
       );
-      expect(testEnv.responseStream.read()).toContain(
-        encoder.encode({
-          type: EventType.CUSTOM,
-          name: 'guardrailTriggered',
-          value: {
-            blocked: 'assistant',
-            messageIds: ['msg-1'],
-            content: BLOCKED_MESSAGE,
-          },
-        } as BaseEvent),
-      );
     });
 
-    it("keeps the guardrail's streamed message, and marks the user's message, when the guardrail blocks the user's message", async () => {
+    it("marks the user's message when the guardrail blocks the user's message", async () => {
       const guardrailInputMessage =
         'The message you sent contained banned content';
       send.mockResolvedValueOnce({
-        response: guardrailBlockedRun(
-          guardrailInputMessage,
-          userMessageBlockedTraceEvent,
-        ),
+        response: guardrailBlockedRun(guardrailInputMessage, {
+          blocked: 'user',
+          messageIds: ['msg-1'],
+          content: guardrailInputMessage,
+        }),
       });
 
       await runHandler(
@@ -484,55 +473,6 @@ describe('handler', () => {
         }),
       );
       expect(messages[1]).not.toHaveProperty('guardrailTriggered');
-      expect(testEnv.responseStream.read()).toContain(
-        encoder.encode({
-          type: EventType.CUSTOM,
-          name: 'guardrailTriggered',
-          value: {
-            blocked: 'user',
-            messageIds: ['msg-1'],
-            content: guardrailInputMessage,
-          },
-        } as BaseEvent),
-      );
-    });
-
-    it('tells the client the id the blocked message is stored under when the agent streamed no message', async () => {
-      send.mockResolvedValueOnce({
-        response: aguiEventStream([
-          {
-            type: EventType.RUN_STARTED,
-            threadId: SYSTEM_THREAD_ID,
-            runId: VALID_RUN_ID,
-          },
-          {
-            type: EventType.CUSTOM,
-            name: 'AgentStopped',
-            value: { stop_reason: 'guardrail_intervened' },
-          } as BaseEvent,
-          {
-            type: EventType.RUN_FINISHED,
-            threadId: SYSTEM_THREAD_ID,
-            runId: VALID_RUN_ID,
-          },
-        ]),
-      });
-
-      await runHandler(
-        apiGatewayProxyEventFixture(validRequest(), END_USER_ID_HEADER),
-      );
-
-      expect(testEnv.responseStream.read()).toContain(
-        encoder.encode({
-          type: EventType.CUSTOM,
-          name: 'guardrailTriggered',
-          value: {
-            blocked: 'assistant',
-            messageIds: [VALID_RUN_ID],
-            content: BLOCKED_MESSAGE,
-          },
-        } as BaseEvent),
-      );
     });
   });
 

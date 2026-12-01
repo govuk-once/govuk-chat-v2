@@ -31,7 +31,6 @@ import {
 } from '../../persistence/runs.ts';
 import { MessageAccumulator } from '../../streaming/message-accumulator.ts';
 import { relayAgentEventStream } from '../../streaming/agent-event-stream.ts';
-import { BLOCKED_MESSAGE } from '../../streaming/guardrail-triggered.ts';
 
 const agentRuntimeArn = process.env.AGENT_RUNTIME_ARN;
 if (!agentRuntimeArn) {
@@ -139,11 +138,10 @@ async function invokeAgent(
       userThreadId: body.threadId,
       systemThreadId,
       runId: body.runId,
-      onRunFinished: async (guardrailBlocked) => {
+      onRunFinished: async (guardrailTriggered) => {
+        const guardrailBlocked = guardrailTriggered?.blocked;
         const assistantContent =
-          guardrailBlocked === 'assistant'
-            ? BLOCKED_MESSAGE
-            : accumulator.getContent();
+          guardrailTriggered?.content ?? accumulator.getContent();
         const storedUserMessage =
           guardrailBlocked === 'user'
             ? { ...userMessage, guardrailTriggered: true }
@@ -169,19 +167,6 @@ async function invokeAgent(
           : [storedUserMessage];
 
         await finishRun(runKey, messages);
-
-        if (!guardrailBlocked) {
-          return;
-        }
-        const streamedMessageIds = accumulator.getMessageIds();
-        return {
-          blocked: guardrailBlocked,
-          messageIds:
-            streamedMessageIds.length > 0
-              ? streamedMessageIds
-              : [assistantMessageId],
-          content: assistantContent,
-        };
       },
       onRunFailed: () => releaseRun(runKey),
       onEvent: (event) => accumulator.process(event),
