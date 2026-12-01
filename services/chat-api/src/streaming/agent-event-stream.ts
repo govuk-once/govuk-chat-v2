@@ -15,11 +15,17 @@ import {
 
 const encoder = new EventEncoder();
 
-// Only these of the agent's events, and its guardrailTriggered event, reach
-// the client or storage. Others, such as RAW and TOOL_CALL_RESULT, can carry
-// the guardrail's trace or a tool's full result.
+// The agent already sends only these, and its guardrailTriggered event. The
+// API checks again, because others, such as RAW and TOOL_CALL_RESULT, can
+// carry the guardrail's trace or a tool's full result, so they must never
+// reach the client or storage.
 //
-// TODO: Consider logging the events we drop
+// Keep this in sync with BROADCAST_EVENTS in the agent's
+// src/agentic_answers_agent/agent_events.py. An event the agent sends that
+// isn't here is dropped and logged.
+//
+// TODO: Find a better way to keep the agent's and the API's events in sync.
+// See CHAT-1378.
 const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
   EventType.RUN_STARTED,
   EventType.RUN_FINISHED,
@@ -71,6 +77,11 @@ export async function* relayAgentEventStream({
         parsedEvents.push(guardrailTriggeredEvent(eventGuardrailTriggered));
       } else if (RELAYED_EVENT_TYPES.has(event.type)) {
         parsedEvents.push(event);
+      } else {
+        logger.warn('Dropped an event the agent should not have sent', {
+          eventType: event.type,
+          ...logContext,
+        });
       }
     },
   });

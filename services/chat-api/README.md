@@ -55,10 +55,11 @@ Nothing is recorded for a run that ends in an error. A run and its message
 are stored as the run finishes, just before `RUN_FINISHED` reaches the
 client, and expire alongside the thread.
 
-Of the events the agent sends, the stream carries only `RUN_STARTED`,
-`RUN_FINISHED`, `RUN_ERROR`, `TEXT_MESSAGE_*` and the agent's
-`guardrailTriggered` event. The API drops the rest, such as tool calls and
-`RAW` events, before it streams or stores anything.
+The stream carries only `RUN_STARTED`, `RUN_FINISHED`, `RUN_ERROR`,
+`TEXT_MESSAGE_*` and the agent's `guardrailTriggered` event. The agent already
+sends only these. The API checks each event's type again, and drops and logs
+the type of anything else, such as tool calls and `RAW` events, before it
+streams or stores anything.
 
 ### When the guardrail steps in
 
