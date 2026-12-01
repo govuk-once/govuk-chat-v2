@@ -225,7 +225,7 @@ describe('relayAgentEventStream', () => {
     runId: RUN_ID,
   };
 
-  it("records the run with the agent's guardrailTriggered event, without relaying it", async () => {
+  it("relays only the checked fields of the agent's guardrailTriggered event, and records the run with it", async () => {
     const guardrailTriggered: GuardrailTriggered = {
       blocked: 'assistant',
       content: 'Message blocked',
@@ -237,11 +237,21 @@ describe('relayAgentEventStream', () => {
     };
 
     const sseStream = relayAgentEventStream(
-      relayParameters(aguiEventStream([guardrailTriggeredEvent, runFinished])),
+      relayParameters(
+        aguiEventStream([
+          {
+            ...guardrailTriggeredEvent,
+            value: { ...guardrailTriggered, trace: { topics: ['Passports'] } },
+            rawEvent: { trace: {} },
+          },
+          runFinished,
+        ]),
+      ),
     );
 
     expect(await collectStreamText(sseStream)).toBe(
-      encoder.encode({ ...runFinished, threadId: USER_THREAD_ID }),
+      encoder.encode(guardrailTriggeredEvent) +
+        encoder.encode({ ...runFinished, threadId: USER_THREAD_ID }),
     );
     expect(onRunFinished).toHaveBeenCalledWith(guardrailTriggered);
   });

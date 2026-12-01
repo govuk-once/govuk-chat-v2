@@ -56,8 +56,9 @@ are stored as the run finishes, just before `RUN_FINISHED` reaches the
 client, and expire alongside the thread.
 
 Of the events the agent sends, the stream carries only `RUN_STARTED`,
-`RUN_FINISHED`, `RUN_ERROR` and `TEXT_MESSAGE_*`. The API drops the rest,
-such as tool calls and `RAW` events, before it streams or stores anything.
+`RUN_FINISHED`, `RUN_ERROR`, `TEXT_MESSAGE_*` and the agent's
+`guardrailTriggered` event. The API drops the rest, such as tool calls and
+`RAW` events, before it streams or stores anything.
 
 ### When the guardrail steps in
 
@@ -66,9 +67,11 @@ agent sends a `guardrailTriggered` event, which the
 [agent's README](../agentic-answers-agent/README.md#when-the-guardrail-steps-in)
 describes. The API stores the event's `content` as the assistant turn's
 message, in place of what streamed, and sets the assistant turn's
-`guardrailBlocked` to the event's `blocked`. If the API can't read the event,
-it ends the stream with `RUN_ERROR` rather than store an assistant message the
-guardrail may have blocked.
+`guardrailBlocked` to the event's `blocked`. It then passes the event on, with
+only the fields it has checked, so a client that's already streamed the
+assistant message can show `content` in its place. If the API can't read the
+event, it ends the stream with `RUN_ERROR` rather than store an assistant
+message the guardrail may have blocked.
 
 ## Turns
 

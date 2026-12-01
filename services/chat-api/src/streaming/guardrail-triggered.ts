@@ -1,4 +1,4 @@
-import { EventType, type BaseEvent } from '@ag-ui/core';
+import { EventType, type BaseEvent, type CustomEvent } from '@ag-ui/core';
 import { z } from 'zod';
 import { GUARDRAIL_BLOCKED } from '../schemas/guardrail-blocked.ts';
 
@@ -25,4 +25,15 @@ export function guardrailTriggeredIn(
   return guardrailTriggeredEvent.success
     ? GuardrailTriggeredSchema.parse(guardrailTriggeredEvent.data.value)
     : undefined;
+}
+
+export function guardrailTriggeredEvent({
+  blocked,
+  content,
+}: GuardrailTriggered): CustomEvent {
+  return {
+    type: EventType.CUSTOM,
+    name: 'guardrailTriggered',
+    value: { blocked, content },
+  };
 }

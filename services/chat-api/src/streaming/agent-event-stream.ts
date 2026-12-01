@@ -8,15 +8,16 @@ import { EventEncoder } from '@ag-ui/encoder';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
 import { logger } from '../logging/logger.ts';
 import {
+  guardrailTriggeredEvent,
   guardrailTriggeredIn,
   type GuardrailTriggered,
 } from './guardrail-triggered.ts';
 
 const encoder = new EventEncoder();
 
-// Only these of the agent's events reach the client or storage. Others,
-// such as RAW and TOOL_CALL_RESULT, can carry the guardrail's trace or a
-// tool's full result.
+// Only these of the agent's events, and its guardrailTriggered event, reach
+// the client or storage. Others, such as RAW and TOOL_CALL_RESULT, can carry
+// the guardrail's trace or a tool's full result.
 //
 // TODO: Consider logging the events we drop
 const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
@@ -62,8 +63,13 @@ export async function* relayAgentEventStream({
   const parser = createParser({
     onEvent: (message: EventSourceMessage) => {
       const event = JSON.parse(message.data) as RelayedEvent;
-      guardrailTriggered ??= guardrailTriggeredIn(event);
-      if (RELAYED_EVENT_TYPES.has(event.type)) {
+      const eventGuardrailTriggered = guardrailTriggeredIn(event);
+      guardrailTriggered ??= eventGuardrailTriggered;
+      if (eventGuardrailTriggered) {
+        // Rebuilt from the fields the API has checked, so nothing else the
+        // agent adds to the event reaches the client.
+        parsedEvents.push(guardrailTriggeredEvent(eventGuardrailTriggered));
+      } else if (RELAYED_EVENT_TYPES.has(event.type)) {
         parsedEvents.push(event);
       }
     },
