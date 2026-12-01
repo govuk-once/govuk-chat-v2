@@ -33,11 +33,8 @@ The Claude Code skills for this repository are listed in
 
 ### Installing dependencies
 
-This project uses Python and NodeJS
-
-For Python, install [uv](https://docs.astral.sh/uv/getting-started/installation/).
-
-For NodeJS, install [nvm](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating).
+This project uses Python and NodeJS, these are installed with
+[mise](https://mise.jdx.dev/getting-started.html).
 
 You'll need to authenticate with AWS, this uses the [GDS CLI](https://github.com/alphagov/gds-cli).
 

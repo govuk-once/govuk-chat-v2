@@ -1,7 +1,7 @@
 #!/usr/bin/env zsh
 
-# This script has to be run as source so it can operate with NVM and set env
-# vars for the current shell
+# This script has to be run as source so it can set up env vars for the
+# current shell
 #
 # The reason it has loads of `return 1` is so that if it hits an error it can
 # stop processing.
@@ -47,42 +47,22 @@ else
   gh auth setup-git
 fi
 
-echo "== Checking uv is installed =="
-if command -v uv >/dev/null 2>&1; then
-    uv --version || return 1
-else
-    echo "Error: 'uv' is not installed, go to https://docs.astral.sh/uv/getting-started/installation/ to install"
+echo "== Installing tools with mise =="
+if ! command -v mise >/dev/null 2>&1; then
+    echo "Error: 'mise' is not installed, go to https://mise.jdx.dev/getting-started.html to install"
     return 1
 fi
+mise trust "${ROOT_DIR}/mise.toml" || return 1
+mise install || return 1
 
-echo "== Checking uv python installation =="
-uv python install || return 1
+local mise_dir="${MISE_DATA_DIR:-$HOME/.local/share/mise}"
+if [[ ":$PATH:" != *":$mise_dir/"* ]]; then
+    echo "Error: Mise executables not in your PATH, go to https://mise.jdx.dev/getting-started.html for activation instructions"
+    return 1
+fi
 
 echo "== Installing uv python dependencies =="
 uv sync --all-packages --dev || return 1
-
-echo "== Checking nvm is installed =="
-if command -v nvm >/dev/null 2>&1; then
-    nvm --version || return 1
-else
-    echo "Error: 'nvm' is not installed, go to https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating to install"
-    return 1
-fi
-
-echo "== Selecting node version =="
-nvm use || nvm install || return 1
-
-echo "== Checking pnpm version =="
-if ! PNPM_PACKAGE="$(jq -er '.packageManager' "${ROOT_DIR}/package.json")"; then
-    echo "Error: could not read packageManager from ${ROOT_DIR}/package.json"
-    return 1
-fi
-if [[ "pnpm@$(pnpm --version 2>/dev/null)" == "${PNPM_PACKAGE}" ]]; then
-    echo "${PNPM_PACKAGE} is installed"
-else
-    echo "Installing ${PNPM_PACKAGE}"
-    npm install -g "${PNPM_PACKAGE}" || return 1
-fi
 
 echo "== Installing pnpm dependencies =="
 pnpm install || return 1
