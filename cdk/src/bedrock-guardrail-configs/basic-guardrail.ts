@@ -31,7 +31,14 @@ const promptAttackFilter: bedrock.CfnGuardrail.ContentFilterConfigProperty = {
 };
 
 export const basicGuardrailConfig: BedrockGuardrailConfig = {
-  blockedInputMessaging: 'The message you sent contained banned content',
+  // The agent shows its own copies of these in their place, as
+  // BLOCKED_INPUT_MESSAGE and BLOCKED_OUTPUT_MESSAGE in
+  // services/agentic-answers-agent/src/agentic_answers_agent/agent_events.py,
+  // so change both together.
+  //
+  // TODO: These are placeholders that content designers haven't reviewed. We
+  // could pass them to the agent as parameters, so there's only one copy.
+  blockedInputMessaging: 'The message you sent contained banned content.',
   blockedOutputsMessaging:
     'The generated response did not meet our quality standards, please rephrase and ask again.',
   contentPolicyConfig: {
