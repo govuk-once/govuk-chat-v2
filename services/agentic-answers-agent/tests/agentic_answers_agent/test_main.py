@@ -1,6 +1,7 @@
 import json
 
 from ag_ui.core import RunAgentInput
+from ag_ui_strands import StrandsAgent
 from fastapi.testclient import TestClient
 
 from agentic_answers_agent.main import (
@@ -87,3 +88,31 @@ def test_session_manager_provider_defaults_actor_id_when_missing(mocker):
         "session-123", "default-user"
     )
     assert result == mock_get_memory_session_manager.return_value
+
+
+def test_invocations_endpoint_replaces_agent_stopped_with_guardrail_triggered(mocker):
+    async def fake_run(_self, _input_data, *, invocation_state=None):
+        from ag_ui.core import CustomEvent, RunFinishedEvent, RunStartedEvent
+
+        yield RunStartedEvent(thread_id="session-123", run_id="run-456")
+        yield CustomEvent(
+            name="AgentStopped", value={"stop_reason": "guardrail_intervened"}
+        )
+        yield RunFinishedEvent(thread_id="session-123", run_id="run-456")
+
+    mocker.patch.object(StrandsAgent, "run", fake_run)
+
+    client = TestClient(app)
+    response = client.post("/invocations", json=input_data())
+
+    events = [
+        json.loads(line[len("data: ") :])
+        for line in response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+
+    assert [(event["type"], event.get("name")) for event in events] == [
+        ("RUN_STARTED", None),
+        ("CUSTOM", "guardrailTriggered"),
+        ("RUN_FINISHED", None),
+    ]

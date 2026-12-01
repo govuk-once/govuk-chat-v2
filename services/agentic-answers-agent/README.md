@@ -8,7 +8,24 @@ for now.
 
 A Bedrock guardrail, created by the agent's stack, checks each user message
 and each answer. When it steps in, ag-ui-strands sends an `AgentStopped` event
-with `stop_reason` set to `guardrail_intervened`.
+with `stop_reason` set to `guardrail_intervened`. The agent sends a
+`guardrailTriggered` event in its place, just before `RUN_FINISHED`, which the
+[Chat API's README](../chat-api/README.md#when-the-guardrail-steps-in)
+describes. To tell which message was blocked, it reads the guardrail's last
+trace, from a `RAW` event:
+
+- **A blocked user message.** Bedrock doesn't call the model, and streams the
+  guardrail's blocked input message as the answer. The event's `content` is
+  that message.
+- **A blocked answer.** With async checking, some or all of the answer has
+  already streamed, followed straight away by the guardrail's blocked output
+  message. The event's `content` is `BLOCKED_ANSWER_MESSAGE` from
+  `src/agentic_answers_agent/guardrail_events.py`, to show in place of both,
+  with the same wording as the guardrail's message.
+
+Once a tool such as search has returned, the guardrail checks its result as
+the latest message, so a block after that counts as a blocked answer. So does
+a block with no trace.
 
 ## Usage
 

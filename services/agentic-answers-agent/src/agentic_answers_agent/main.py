@@ -1,5 +1,9 @@
 import os
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
+from typing import Any
 
+from ag_ui.core import RunAgentInput
 from ag_ui_strands import StrandsAgent, StrandsAgentConfig, create_strands_app
 from bedrock_agentcore.memory.integrations.strands.config import AgentCoreMemoryConfig
 from bedrock_agentcore.memory.integrations.strands.session_manager import (
@@ -10,6 +14,7 @@ from strands import Agent
 from strands.agent.conversation_manager import SlidingWindowConversationManager
 from strands.models import BedrockModel
 
+from agentic_answers_agent.guardrail_events import GuardrailEvents
 from agentic_answers_agent.tools.search_govuk import (
     chunked_content_retriever,
     search_govuk_content,
@@ -84,7 +89,27 @@ agent = Agent(
     callback_handler=None,  # disable Strands' default callback handler which prints all events to stdout
 )
 
-agentic_answers_agent = StrandsAgent(
+
+class AgenticAnswersStrandsAgent(StrandsAgent):
+    async def run(
+        self,
+        input_data: RunAgentInput,
+        *,
+        invocation_state: dict[str, Any] | None = None,
+    ):
+        guardrail_events = GuardrailEvents()
+        events = super().run(input_data, invocation_state=invocation_state)
+        # run is typed as an AsyncIterator, but it's an async generator.
+        # Closing it as soon as this one closes, rather than leaving it to the
+        # garbage collector, frees the thread for its next run straight away.
+        assert isinstance(events, AsyncGenerator)
+        async with aclosing(events):
+            async for event in events:
+                for processed_event in guardrail_events.process(event):
+                    yield processed_event
+
+
+agentic_answers_agent = AgenticAnswersStrandsAgent(
     agent=agent,
     name="agentic-answers-agent",
     description="A helpful assistant",
