@@ -1,5 +1,9 @@
 import os
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
+from typing import Any
 
+from ag_ui.core import BaseEvent, RunAgentInput
 from ag_ui_strands import StrandsAgent, StrandsAgentConfig, create_strands_app
 from bedrock_agentcore.memory.integrations.strands.config import AgentCoreMemoryConfig
 from bedrock_agentcore.memory.integrations.strands.session_manager import (
@@ -10,6 +14,7 @@ from strands import Agent
 from strands.agent.conversation_manager import SlidingWindowConversationManager
 from strands.models import BedrockModel
 
+from agentic_answers_agent.agent_events import AgentEvents
 from agentic_answers_agent.tools.search_govuk import (
     chunked_content_retriever,
     search_govuk_content,
@@ -84,7 +89,34 @@ agent = Agent(
     callback_handler=None,  # disable Strands' default callback handler which prints all events to stdout
 )
 
-agentic_answers_agent = StrandsAgent(
+
+class AgenticAnswersStrandsAgent(StrandsAgent):
+    # Passes any other arguments straight on, such as the trusted_guidance
+    # that ag-ui-strands 1.1.0 adds, so an upgrade doesn't break the override.
+    async def run(
+        self, input_data: RunAgentInput, **kwargs: Any
+    ) -> AsyncGenerator[BaseEvent]:
+        agent_events = AgentEvents()
+        strands_events = super().run(input_data, **kwargs)
+        # run is typed as an AsyncIterator, but it's an async generator, which
+        # has the aclose we need. Closing it as soon as this one closes, rather
+        # than leaving it to the garbage collector, frees the thread for its
+        # next run straight away.
+        #
+        # TODO: Drop this check once ag-ui-strands types run as an
+        # AsyncGenerator.
+        # https://github.com/ag-ui-protocol/ag-ui/issues/3526
+        if not isinstance(strands_events, AsyncGenerator):
+            raise TypeError(
+                "ag-ui-strands' run did not return the expected async generator"
+            )
+        async with aclosing(strands_events):
+            async for strands_event in strands_events:
+                for event in agent_events.handle(strands_event):
+                    yield event
+
+
+agentic_answers_agent = AgenticAnswersStrandsAgent(
     agent=agent,
     name="agentic-answers-agent",
     description="A helpful assistant",
