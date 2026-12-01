@@ -94,11 +94,14 @@ def test_session_manager_provider_defaults_actor_id_when_missing(mocker):
     assert result == mock_get_memory_session_manager.return_value
 
 
-def test_invocations_endpoint_replaces_agent_stopped_with_guardrail_triggered(mocker):
+def test_invocations_endpoint_sends_guardrail_triggered_and_drops_other_events(
+    mocker,
+):
     async def fake_run(_self, _input_data, *, invocation_state=None):
-        from ag_ui.core import CustomEvent, RunFinishedEvent, RunStartedEvent
+        from ag_ui.core import CustomEvent, RawEvent, RunFinishedEvent, RunStartedEvent
 
         yield RunStartedEvent(thread_id="session-123", run_id="run-456")
+        yield RawEvent(event={"event": {"redactContent": {}}}, source="strands")
         yield CustomEvent(
             name="AgentStopped", value={"stop_reason": "guardrail_intervened"}
         )

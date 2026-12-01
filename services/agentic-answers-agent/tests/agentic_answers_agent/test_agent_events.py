@@ -148,7 +148,6 @@ class TestAgentEvents:
         ) == [
             run_started,
             *blocked_input_message,
-            user_message_blocked_trace_event,
             guardrail_triggered("user", BLOCKED_INPUT_MESSAGE),
             text_message_end("msg-1"),
             run_finished,
@@ -182,11 +181,14 @@ class TestAgentEvents:
             guardrail_triggered("assistant", BLOCKED_OUTPUT_MESSAGE)
         ]
 
-    def test_handle_passes_other_reasons_the_agent_stopped_through(self):
+    def test_handle_drops_events_that_are_not_broadcast(self):
         max_tokens = CustomEvent(
             type=EventType.CUSTOM,
             name="AgentStopped",
             value={"stop_reason": "max_tokens"},
         )
+        raw_event = RawEvent(type=EventType.RAW, event={}, source="strands")
 
-        assert handled([max_tokens, run_finished]) == [max_tokens, run_finished]
+        assert handled([raw_event, search_result, max_tokens, run_finished]) == [
+            run_finished
+        ]

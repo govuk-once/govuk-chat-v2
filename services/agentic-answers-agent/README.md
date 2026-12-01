@@ -35,6 +35,20 @@ what that needs and what else you can pass it.
 
 ## Events
 
+Of ag-ui-strands' events, the agent sends only the ones the Chat API and its
+clients need: `RUN_STARTED`, `RUN_FINISHED`, `RUN_ERROR`, `TEXT_MESSAGE_*`
+and its own `guardrailTriggered` event. It drops the rest, such as tool
+calls, thinking and `RAW` events, which can carry the guardrail's trace, a
+tool's full result or the model's thinking. So the inspector doesn't show
+searches either.
+
+The Chat API checks each event's type against its own list too, so a new
+event for clients needs adding in both places: to `BROADCAST_EVENTS` in
+`src/agentic_answers_agent/agent_events.py`, and to the Chat API's
+`src/streaming/agent-event-stream.ts`. List a `CUSTOM` event with its name,
+as `guardrailTriggered` is. `CUSTOM` on its own would let every `CUSTOM`
+event out, including `AgentStopped`.
+
 ### When the guardrail steps in
 
 When the guardrail blocks a user message or an assistant message,

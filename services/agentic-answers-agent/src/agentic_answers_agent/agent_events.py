@@ -18,12 +18,40 @@ BLOCKED_OUTPUT_MESSAGE = (
 
 type BlockedRole = Literal["user", "assistant"]
 
+type BroadcastEvent = tuple[EventType, frozenset[tuple[str, str]]]
+
+
+def _broadcast_event(event_type: EventType, **attributes: str) -> BroadcastEvent:
+    return event_type, frozenset(attributes.items())
+
+
+# Keep this in sync with RELAYED_EVENT_TYPES in the Chat API's
+# src/streaming/agent-event-stream.ts, which drops anything else.
+#
+# TODO: Find a better way to keep the agent's and the Chat API's events in
+# sync. See CHAT-1378.
+BROADCAST_EVENTS: frozenset[BroadcastEvent] = frozenset(
+    {
+        _broadcast_event(EventType.RUN_STARTED),
+        _broadcast_event(EventType.RUN_FINISHED),
+        _broadcast_event(EventType.RUN_ERROR),
+        _broadcast_event(EventType.TEXT_MESSAGE_START),
+        _broadcast_event(EventType.TEXT_MESSAGE_CONTENT),
+        _broadcast_event(EventType.TEXT_MESSAGE_END),
+        _broadcast_event(EventType.CUSTOM, name="guardrailTriggered"),
+    }
+)
+
 
 class AgentEvents:
     def __init__(self) -> None:
         self._last_guardrail_trace: dict[str, Any] | None = None
 
     def handle(self, strands_event: BaseEvent) -> list[BaseEvent]:
+        event = self._transform(strands_event)
+        return [event] if self._is_broadcast(event) else []
+
+    def _transform(self, strands_event: BaseEvent) -> BaseEvent:
         match strands_event:
             case RawEvent(
                 event={"event": {"metadata": {"trace": {"guardrail": dict(trace)}}}}
@@ -32,8 +60,15 @@ class AgentEvents:
             case CustomEvent(
                 name="AgentStopped", value={"stop_reason": "guardrail_intervened"}
             ):
-                return [self._guardrail_triggered(self._blocked_role())]
-        return [strands_event]
+                return self._guardrail_triggered(self._blocked_role())
+        return strands_event
+
+    def _is_broadcast(self, event: BaseEvent) -> bool:
+        return any(
+            event.type == event_type
+            and all(getattr(event, name, None) == value for name, value in attributes)
+            for event_type, attributes in BROADCAST_EVENTS
+        )
 
     # Bedrock can stop the agent with guardrail_intervened without sending a
     # trace, if tracing is turned off or the metadata chunk that carries it
