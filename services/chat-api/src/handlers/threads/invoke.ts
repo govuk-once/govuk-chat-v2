@@ -95,8 +95,8 @@ async function invokeAgent(
     });
   }
 
-  // The claim means the thread's last run has finished, so a question timed
-  // from here sorts after that run's answer.
+  // The claim means the thread's last run has finished, so a user turn
+  // timed from here sorts after that run's assistant turn.
   const userMessageCreatedAt = new Date().toISOString();
 
   const payload = {

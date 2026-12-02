@@ -38,7 +38,7 @@ export class MessageAccumulator {
   }
 
   // The run's text messages are stored as one, under the id of the last,
-  // which is the one a client streaming several shows the answer in.
+  // which is the one a client streaming several shows their text in.
   getAssistantTurn(): AccumulatedAssistantTurn | undefined {
     if (!this.lastMessageId || !this.firstOutputAt) {
       return undefined;
