@@ -1,0 +1,5 @@
+# Tool versions are read from .nvmrc, .python-version, package.json and
+# .tool-versions, rather than set here, so they stay the single source of truth
+# shared with CI.
+[settings]
+idiomatic_version_file_enable_tools = ["node", "pnpm", "python"]

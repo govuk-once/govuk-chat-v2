@@ -239,8 +239,9 @@ When an agent opens or edits a pull request, it should:
 
 #### TypeScript
 
-- Single Node version, managed by `nvm`. One version covers the whole project,
-  pinned in the root `.nvmrc` — change it there, don't add per-package versions.
+- Single Node version, installed by `mise`. One version covers the whole
+  project, pinned in the root `.nvmrc` — change it there, don't add per-package
+  versions.
 - `pnpm` for dependency management, in workspace mode. There is a single
   `pnpm-lock.yaml` for the whole project — **don't add per-package lockfiles**. A
   new package must be registered in `pnpm-workspace.yaml`.
