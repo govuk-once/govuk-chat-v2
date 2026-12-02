@@ -215,14 +215,15 @@ describe('finishRun', () => {
     });
   });
 
-  it('times the assistant turn from when the run finishes', async () => {
+  it('times the user turn from when the run started, and the assistant turn from when it finishes', async () => {
     send.mockResolvedValueOnce({});
 
     await testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS);
 
-    const assistantTurn = putItems().find(
-      (item) => item.sender === 'assistant',
-    );
+    const items = putItems();
+    const userTurn = items.find((item) => item.sender === 'user');
+    const assistantTurn = items.find((item) => item.sender === 'assistant');
+    expect(userTurn?.createdAt).toBe(TURNS.turnStartedAt);
     expect(assistantTurn).toMatchObject({
       createdAt: NOW.toISOString(),
       firstOutputAt: TURNS.firstOutputAt,
