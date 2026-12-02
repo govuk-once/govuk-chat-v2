@@ -70,9 +70,10 @@ infrastructure must be tagged separately from the other tests for that package.
 Tests of the system as a whole, which need a deployed environment, belong in
 `cloud-tests/`.
 
-`source scripts/dev-prepare.zsh` sets a developer up with the dependencies and
-credentials to run any of this project's scripts. Keep it up to date when you
-add new dependencies.
+`scripts/install-dependencies.sh` installs the project's dependencies; keep
+it up to date when installation needs a new command. `scripts/dev-prepare.sh`
+checks a developer has the CLI tools we expect, then runs
+`install-dependencies.sh`; add any new required CLI tool there.
 
 When writing development shell scripts:
 
