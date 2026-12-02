@@ -6,7 +6,11 @@ import {
   epochSeconds,
   service,
 } from './service.ts';
-import { turnWrites, type TurnInput } from './turns.ts';
+import {
+  assistantTurnCommit,
+  userTurnCommits,
+  type RunTurns,
+} from './turns.ts';
 
 const leaseSeconds = Number(process.env.RUN_LOCK_LEASE_SECONDS);
 if (!Number.isSafeInteger(leaseSeconds) || leaseSeconds <= 0) {
@@ -97,7 +101,7 @@ export async function beginRun(key: RunKey): Promise<RunClaim> {
 export async function finishRun(
   key: RunKey,
   messages: MessageInput[],
-  turns: TurnInput,
+  turns: RunTurns,
 ): Promise<void> {
   const now = new Date();
   const expiresAt = chatRegularRetention(now);
@@ -128,7 +132,22 @@ export async function finishRun(
           .where(absentOrExpired(now))
           .commit(),
       ),
-      ...turnWrites(turnEntities, key, turns, now, expiresAt),
+      ...userTurnCommits(turnEntities, {
+        systemThreadId,
+        runId,
+        messages: turns.userTurnMessages,
+        createdAt: turns.turnStartedAt,
+        now,
+        expiresAt,
+      }),
+      assistantTurnCommit(turnEntities, {
+        systemThreadId,
+        runId,
+        messages: turns.assistantTurnMessages,
+        firstOutputAt: turns.firstOutputAt,
+        createdAt: now.toISOString(),
+        expiresAt,
+      }),
       runLock.delete({ systemThreadId }).where(claimedBy(runId)).commit(),
     ])
     .go();

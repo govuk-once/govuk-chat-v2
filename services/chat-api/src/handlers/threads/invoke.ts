@@ -29,7 +29,7 @@ import {
   type RunClaim,
   type RunKey,
 } from '../../persistence/runs.ts';
-import type { TurnInput } from '../../persistence/turns.ts';
+import type { UserTurnMessages } from '../../schemas/turn-messages.ts';
 import { MessageAccumulator } from '../../streaming/message-accumulator.ts';
 import { relayAgentEventStream } from '../../streaming/agent-event-stream.ts';
 
@@ -136,12 +136,9 @@ async function invokeAgent(
       content: lastMessage.content,
       createdAt: userMessageCreatedAt,
     };
-    const userTurn: TurnInput['userTurn'] = {
-      createdAt: userMessageCreatedAt,
-      messages: [
-        { id: lastMessage.id, role: 'user', content: lastMessage.content },
-      ],
-    };
+    const userTurnMessages: UserTurnMessages = [
+      { id: lastMessage.id, role: 'user', content: lastMessage.content },
+    ];
 
     const accumulator = new MessageAccumulator();
     const agentEvents = relayAgentEventStream({
@@ -167,7 +164,12 @@ async function invokeAgent(
             ]
           : [userMessage];
 
-        return finishRun(runKey, messages, { userTurn, assistantTurn });
+        return finishRun(runKey, messages, {
+          userTurnMessages,
+          turnStartedAt: userMessageCreatedAt,
+          assistantTurnMessages: assistantTurn.messages,
+          firstOutputAt: assistantTurn.firstOutputAt,
+        });
       },
       onRunFailed: () => releaseRun(runKey),
       onEvent: (event) => accumulator.process(event),

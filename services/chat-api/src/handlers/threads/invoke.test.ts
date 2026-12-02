@@ -4,7 +4,7 @@ import { EventType, type BaseEvent } from '@ag-ui/core';
 import { logger } from '../../logging/logger.ts';
 import type { ResolvedThread, ThreadKey } from '../../persistence/threads.ts';
 import type { MessageInput, RunClaim, RunKey } from '../../persistence/runs.ts';
-import type { TurnInput } from '../../persistence/turns.ts';
+import type { RunTurns } from '../../persistence/turns.ts';
 import {
   send,
   encoder,
@@ -55,7 +55,7 @@ const resolveThread = vi
 const beginRun = vi.fn<(key: RunKey) => Promise<RunClaim>>();
 const finishRun =
   vi.fn<
-    (key: RunKey, messages: MessageInput[], turns: TurnInput) => Promise<void>
+    (key: RunKey, messages: MessageInput[], turns: RunTurns) => Promise<void>
   >();
 const releaseRun = vi.fn<(key: Omit<RunKey, 'messageId'>) => Promise<void>>();
 
@@ -374,26 +374,22 @@ describe('handler', () => {
           },
         ],
         {
-          userTurn: {
-            createdAt: expect.any(String),
-            messages: [
-              {
-                id: VALID_MESSAGES[0].id,
-                role: 'user',
-                content: 'Tell me about SSP',
-              },
-            ],
-          },
-          assistantTurn: {
-            firstOutputAt: expect.any(String),
-            messages: [
-              {
-                id: 'msg-2',
-                role: 'assistant',
-                content: 'Searching for SSP\n\nSSP is a weekly payment.',
-              },
-            ],
-          },
+          userTurnMessages: [
+            {
+              id: VALID_MESSAGES[0].id,
+              role: 'user',
+              content: 'Tell me about SSP',
+            },
+          ],
+          turnStartedAt: expect.any(String),
+          assistantTurnMessages: [
+            {
+              id: 'msg-2',
+              role: 'assistant',
+              content: 'Searching for SSP\n\nSSP is a weekly payment.',
+            },
+          ],
+          firstOutputAt: expect.any(String),
         },
       );
     });
@@ -443,9 +439,7 @@ describe('handler', () => {
           }),
         ]),
         expect.objectContaining({
-          userTurn: expect.objectContaining({
-            createdAt: claimedAt.toISOString(),
-          }),
+          turnStartedAt: claimedAt.toISOString(),
         }),
       );
     });

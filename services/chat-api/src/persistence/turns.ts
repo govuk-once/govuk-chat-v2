@@ -6,53 +6,52 @@ import {
 } from '../schemas/turn-messages.ts';
 import { absentOrExpired, type service } from './service.ts';
 
-export interface TurnInput {
-  userTurn: { createdAt: string; messages: UserTurnMessages };
-  assistantTurn: { firstOutputAt: string; messages: AssistantTurnMessages };
+export interface RunTurns {
+  userTurnMessages: UserTurnMessages;
+  turnStartedAt: string;
+  assistantTurnMessages: AssistantTurnMessages;
+  firstOutputAt: string;
 }
 
 type TransactionEntities = Parameters<
   Parameters<typeof service.transaction.write>[0]
 >[0];
-type TurnEntities = Pick<
-  TransactionEntities,
-  'userTurn' | 'assistantTurn' | 'messagePointer'
->;
 
-export function turnWrites(
-  { userTurn, assistantTurn, messagePointer }: TurnEntities,
-  { systemThreadId, runId }: { systemThreadId: string; runId: string },
-  turns: TurnInput,
-  now: Date,
-  expiresAt: number,
+// For use inside a service.transaction.write callback, passing the entities
+// it's given. ElectroDB only types commit() on those, not on service.entities.
+export function userTurnCommits(
+  {
+    userTurn,
+    messagePointer,
+  }: Pick<TransactionEntities, 'userTurn' | 'messagePointer'>,
+  {
+    systemThreadId,
+    runId,
+    messages,
+    createdAt,
+    now,
+    expiresAt,
+  }: {
+    systemThreadId: string;
+    runId: string;
+    messages: UserTurnMessages;
+    createdAt: string;
+    now: Date;
+    expiresAt: number;
+  },
 ) {
-  const userMessages = UserTurnMessagesSchema.parse(turns.userTurn.messages);
-  const assistantMessages = AssistantTurnMessagesSchema.parse(
-    turns.assistantTurn.messages,
-  );
-  const userTurnId = crypto.randomUUID();
+  const userMessages = UserTurnMessagesSchema.parse(messages);
+  const turnId = crypto.randomUUID();
 
   return [
     userTurn
       .put({
         systemThreadId,
-        turnId: userTurnId,
+        turnId,
         sender: 'user',
         runId,
         messages: userMessages,
-        createdAt: turns.userTurn.createdAt,
-        expiresAt,
-      })
-      .commit(),
-    assistantTurn
-      .put({
-        systemThreadId,
-        turnId: crypto.randomUUID(),
-        sender: 'assistant',
-        runId,
-        messages: assistantMessages,
-        createdAt: now.toISOString(),
-        firstOutputAt: turns.assistantTurn.firstOutputAt,
+        createdAt,
         expiresAt,
       })
       .commit(),
@@ -60,10 +59,43 @@ export function turnWrites(
       .put({
         systemThreadId,
         messageId: userMessages[0].id,
-        turnId: userTurnId,
+        turnId,
         expiresAt,
       })
       .where(absentOrExpired(now))
       .commit(),
   ];
+}
+
+// For use inside a service.transaction.write callback, as userTurnCommits is.
+export function assistantTurnCommit(
+  { assistantTurn }: Pick<TransactionEntities, 'assistantTurn'>,
+  {
+    systemThreadId,
+    runId,
+    messages,
+    firstOutputAt,
+    createdAt,
+    expiresAt,
+  }: {
+    systemThreadId: string;
+    runId: string;
+    messages: AssistantTurnMessages;
+    firstOutputAt: string;
+    createdAt: string;
+    expiresAt: number;
+  },
+) {
+  return assistantTurn
+    .put({
+      systemThreadId,
+      turnId: crypto.randomUUID(),
+      sender: 'assistant',
+      runId,
+      messages: AssistantTurnMessagesSchema.parse(messages),
+      createdAt,
+      firstOutputAt,
+      expiresAt,
+    })
+    .commit();
 }

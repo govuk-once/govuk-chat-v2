@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { send, stubDynamoDBDocumentClient } from '../test-utils/dynamodb.ts';
 import type { beginRun, finishRun, releaseRun } from './runs.ts';
-import type { TurnInput } from './turns.ts';
+import type { RunTurns } from './turns.ts';
 
 const NOW = new Date('2026-09-08T12:00:00.000Z');
 const NOW_SECONDS = Math.floor(NOW.getTime() / 1000);
@@ -154,15 +154,13 @@ describe('finishRun', () => {
     },
   ];
   const TURNS = {
-    userTurn: {
-      createdAt: '2026-09-08T11:59:58.000Z',
-      messages: [{ id: KEY.messageId, role: 'user', content: 'Hi' }],
-    },
-    assistantTurn: {
-      firstOutputAt: '2026-09-08T11:59:59.000Z',
-      messages: [{ id: 'message-2', role: 'assistant', content: 'Hi there' }],
-    },
-  } as const satisfies TurnInput;
+    userTurnMessages: [{ id: KEY.messageId, role: 'user', content: 'Hi' }],
+    turnStartedAt: '2026-09-08T11:59:58.000Z',
+    assistantTurnMessages: [
+      { id: 'message-2', role: 'assistant', content: 'Hi there' },
+    ],
+    firstOutputAt: '2026-09-08T11:59:59.000Z',
+  } as const satisfies RunTurns;
 
   it('records the run, assistant messages and releases the lock in one transaction', async () => {
     send.mockResolvedValueOnce({});
@@ -227,7 +225,7 @@ describe('finishRun', () => {
     );
     expect(assistantTurn).toMatchObject({
       createdAt: NOW.toISOString(),
-      firstOutputAt: TURNS.assistantTurn.firstOutputAt,
+      firstOutputAt: TURNS.firstOutputAt,
     });
   });
 
@@ -236,25 +234,21 @@ describe('finishRun', () => {
       'user',
       {
         ...TURNS,
-        userTurn: {
-          ...TURNS.userTurn,
-          messages: [{ ...TURNS.userTurn.messages[0], createdAt: 'x' }],
-        },
+        userTurnMessages: [{ ...TURNS.userTurnMessages[0], createdAt: 'x' }],
       },
     ],
     [
       'assistant',
       {
         ...TURNS,
-        assistantTurn: {
-          ...TURNS.assistantTurn,
-          messages: [{ ...TURNS.assistantTurn.messages[0], createdAt: 'x' }],
-        },
+        assistantTurnMessages: [
+          { ...TURNS.assistantTurnMessages[0], createdAt: 'x' },
+        ],
       },
     ],
   ])('writes nothing when the %s turn fails its schema', async (_, turns) => {
     await expect(
-      testEnv.finishRun(KEY, ASSISTANT_MESSAGES, turns as TurnInput),
+      testEnv.finishRun(KEY, ASSISTANT_MESSAGES, turns as RunTurns),
     ).rejects.toThrow();
 
     expect(send).not.toHaveBeenCalled();
