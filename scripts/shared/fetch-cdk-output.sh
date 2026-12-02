@@ -30,7 +30,7 @@ fi
 
 # Find the stack by the tags CDK gives it (see
 # cdk/src/constants/environment.ts). Running `cdk ls` instead would synthesise
-# the whole app, which is slow and needs a GITHUB_TOKEN.
+# the whole app, which is slow and needs a GitHub token.
 STACK_TAGS=$(node "$REPO_ROOT/cdk/bin/print-environment-tags.ts")
 IFS=$'\t' read -r ENVIRONMENT_NAME SERVICE_NAME <<< "$STACK_TAGS"
 

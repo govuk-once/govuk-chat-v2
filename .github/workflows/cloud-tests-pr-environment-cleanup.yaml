@@ -70,5 +70,5 @@ jobs:
       - name: Destroy
         if: steps.stacks.outputs.found == 'true'
         env:
-          GITHUB_TOKEN: ${{ steps.private-repo-token.outputs.token }}
+          CDK_GITHUB_TOKEN: ${{ steps.private-repo-token.outputs.token }}
         run: cloud-tests/scripts/destroy.sh --skip-credentials
