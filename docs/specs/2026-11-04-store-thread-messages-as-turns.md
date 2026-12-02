@@ -1,6 +1,6 @@
 # Store thread messages as turns
 
-**Date:** 2026-11-04 · **Status:** accepted
+**Date:** 2026-11-04 · **Status:** implemented
 
 **5-minute read.** The
 [build sheet](#build-sheet) is for whoever builds it, and the

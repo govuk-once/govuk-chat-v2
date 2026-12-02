@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { send, stubDynamoDBDocumentClient } from '../test-utils/dynamodb.ts';
-import type { resolveThread } from './threads.ts';
+import type { lookupThread, resolveThread } from './threads.ts';
 
 const NOW = new Date('2026-09-03T12:00:00.000Z');
 const NOW_SECONDS = Math.floor(NOW.getTime() / 1000);
@@ -10,7 +10,10 @@ const KEY = { endUserId: 'user-1', userThreadId: 'thread-1' };
 const MAPPING_KEY = { pk: 'USER#user-1', sk: 'THREAD#thread-1' };
 const STORED_SYSTEM_THREAD_ID = crypto.randomUUID();
 
-const testEnv = {} as { resolveThread: typeof resolveThread };
+const testEnv = {} as {
+  lookupThread: typeof lookupThread;
+  resolveThread: typeof resolveThread;
+};
 
 beforeAll(async () => {
   stubDynamoDBDocumentClient();
@@ -19,6 +22,7 @@ beforeAll(async () => {
   vi.setSystemTime(NOW);
 
   const threadsModule = await import('./threads.ts');
+  testEnv.lookupThread = threadsModule.lookupThread;
   testEnv.resolveThread = threadsModule.resolveThread;
 });
 
@@ -218,5 +222,31 @@ describe('resolveThread', () => {
       );
       expect(send).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe('lookupThread', () => {
+  it('returns the system thread id when the mapping exists and has not expired', async () => {
+    send.mockResolvedValueOnce({ Item: storedMapping() });
+
+    const result = await testEnv.lookupThread(KEY);
+
+    expect(result).toEqual({ systemThreadId: STORED_SYSTEM_THREAD_ID });
+  });
+
+  it('returns undefined when no mapping exists', async () => {
+    send.mockResolvedValueOnce({});
+
+    const result = await testEnv.lookupThread(KEY);
+
+    expect(result).toBeUndefined();
+  });
+
+  it('returns undefined when the mapping has expired', async () => {
+    send.mockResolvedValueOnce({ Item: storedMapping(NOW_SECONDS) });
+
+    const result = await testEnv.lookupThread(KEY);
+
+    expect(result).toBeUndefined();
   });
 });

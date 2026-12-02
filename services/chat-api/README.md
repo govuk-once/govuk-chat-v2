@@ -51,13 +51,13 @@ claim on a thread is released when the run ends, and leases for the
 lambda's timeout so an instance that dies without releasing cannot block
 the thread for longer than it could have been running.
 
-Nothing is recorded for a run that ends in an error. A run and its message
+Nothing is recorded for a run that ends in an error. A run and its turns
 are stored as the run finishes, just before `RUN_FINISHED` reaches the
 client, and expire alongside the thread.
 
 ## Turns
 
-Each run is also stored as a user turn and an assistant turn.
+Each run is stored as a user turn and an assistant turn.
 `GET /v1/threads/{threadId}/turns` returns a thread's turns, oldest first.
 Each has an `id`, a `sender` of `user` or `assistant`, a `createdAt` and
 its `messages`, as AG-UI message objects. A page holds up to 100 turns,
@@ -66,33 +66,28 @@ with `earlierTurnsUrl` and `laterTurnsUrl` to reach the rest.
 Just before `RUN_FINISHED`, the stream has a `CUSTOM` event named
 `turnIds`, with the run's `userTurnId` and `assistantTurnId`.
 
-An end user can react to an assistant turn once, with
-`POST /v1/threads/{threadId}/turns/{turnId}/feedback`. It takes the same
-body and gives the same responses as feedback on a message, below. In
-`/turns`, an assistant turn has `feedback` or `feedbackUrl` as an
-assistant message does in `/messages`.
-
 ## Feedback
 
-An end user can react to an assistant message once, with
-`POST /v1/threads/{threadId}/messages/{messageId}/feedback` and a body of
+An end user can react to an assistant turn once, with
+`POST /v1/threads/{threadId}/turns/{turnId}/feedback` and a body of
 `{ "reaction": "positive" }` or `{ "reaction": "negative" }`. The
-`messageId` is the message's `id` from `GET /v1/threads/{threadId}/messages`.
+`turnId` is the turn's `id` from `GET /v1/threads/{threadId}/turns`, or
+the `assistantTurnId` from the `turnIds` event.
 A recorded reaction returns `201` with `{}`.
 
-It returns `404` if the thread isn't the end user's, or the message isn't
-in it, has expired or is a user message. It returns `409` if the message
+It returns `404` if the thread isn't the end user's, or the turn isn't
+in it, has expired or is a user turn. It returns `409` if the turn
 already has a reaction, and `422` if the `end-user-id` header, `threadId`
-or `messageId` isn't a UUID, or the body has anything other than a
+or `turnId` isn't a UUID, or the body has anything other than a
 recognised reaction. A reaction can't be changed once given.
 
-A reaction expires a year after it is given, so it can outlive the message
+A reaction expires a year after it is given, so it can outlive the turn
 it is for.
 
-In `GET /v1/threads/{threadId}/messages`, an assistant message with a
+In `GET /v1/threads/{threadId}/turns`, an assistant turn with a
 reaction has `feedback`, with its `reaction` and `createdAt`. One without a
 reaction has a `feedbackUrl` instead, the relative path to give feedback on
-it. User messages have neither.
+it. User turns have neither.
 
 ## Rate limits
 
@@ -104,7 +99,7 @@ These limits apply at the API Gateway, before the lambda runs:
   client shares them.
 - Each end user, identified by the `end-user-id` header, can send 15
   `POST /v1/threads/invoke` requests a minute, and 180 other requests a
-  minute, such as listing messages or giving feedback. Each request counts
+  minute, such as listing turns or giving feedback. Each request counts
   towards exactly one of these, so other requests don't use up the
   allowance for invoking the agent.
 
