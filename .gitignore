@@ -9,6 +9,7 @@ wheels/
 # NodeJS files
 node_modules
 *.tsbuildinfo
+.pnpm-store
 
 # Playwright reports and traces
 cloud-tests/playwright-report/
