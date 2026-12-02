@@ -40,7 +40,7 @@ To set-up your environment run `scripts/dev-prepare.sh`.
 
 To authenticate with AWS for dev deployments you'll need
 [GDS CLI](https://github.com/alphagov/gds-cli) and an AWS role to assume. You
-can authenticate with `source scripts/refresh-dev-aws-credentials.zsh`.
+can authenticate with `source scripts/refresh-dev-aws-credentials.sh`.
 
 If you need to use a different AWS role than the default
 (`once-chat-development-admin`) you can export this as a variable

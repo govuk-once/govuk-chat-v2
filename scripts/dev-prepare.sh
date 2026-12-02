@@ -48,4 +48,4 @@ echo "== Install dependencies =="
 "${SCRIPTS_DIR}/install-dependencies.sh"
 
 echo "== Done =="
-echo "To authenticate with AWS, run: source ${SCRIPTS_DIR}/refresh-dev-aws-credentials.zsh"
+echo "To authenticate with AWS, run: source ${SCRIPTS_DIR}/refresh-dev-aws-credentials.sh"

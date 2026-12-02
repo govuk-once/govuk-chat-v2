@@ -26,7 +26,7 @@ the CLI's own `deploy` or `import` commands here.
 ## Prerequisites
 
 - `scripts/dev-prepare.sh` from the repository root, for dependencies, and
-  `source scripts/refresh-dev-aws-credentials.zsh` for AWS credentials.
+  `source scripts/refresh-dev-aws-credentials.sh` for AWS credentials.
   Agents call real AWS services (models, memory) even when they run locally.
 - Deploy the agent's stack with its `scripts/cdk-deploy.sh`. The deploy records
   the stack outputs the wrapper reads, so run it before your first local run,

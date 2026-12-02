@@ -49,7 +49,7 @@ services' `scripts/cdk-deploy.sh`, as you would to try it by hand.
 The UI tests use Playwright's Chromium, which `scripts/install-dependencies.sh`
 installs.
 
-With AWS credentials from `source scripts/refresh-dev-aws-credentials.zsh`:
+With AWS credentials from `source scripts/refresh-dev-aws-credentials.sh`:
 
 ```
 cloud-tests/scripts/test.sh                          # your own $USER stacks
