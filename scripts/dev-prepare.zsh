@@ -46,29 +46,6 @@ else
   gh auth setup-git
 fi
 
-echo "== Installing tools with mise =="
-if ! command -v mise >/dev/null 2>&1; then
-    echo "Error: 'mise' is not installed, go to https://mise.jdx.dev/getting-started.html to install"
-    return 1
-fi
-mise trust "${ROOT_DIR}/mise.toml" || return 1
-mise install || return 1
-
-local mise_dir="${MISE_DATA_DIR:-$HOME/.local/share/mise}"
-if [[ ":$PATH:" != *":$mise_dir/"* ]]; then
-    echo "Error: Mise executables not in your PATH, go to https://mise.jdx.dev/getting-started.html for activation instructions"
-    return 1
-fi
-
-echo "== Installing uv python dependencies =="
-uv sync --all-packages --dev || return 1
-
-echo "== Installing pnpm dependencies =="
-pnpm install || return 1
-
-echo "== Installing Playwright's Chromium =="
-pnpm --filter @govuk-chat-v2/cloud-tests exec playwright install chromium || return 1
-
 echo "== Checking Docker is installed =="
 if command -v docker >/dev/null 2>&1; then
     docker --version || return 1
@@ -84,6 +61,9 @@ else
     echo "Error: GDS CLI is not installed, go to https://github.com/alphagov/gds-cli to install"
     return 1
 fi
+
+echo "== Install dependencies =="
+"${ROOT_DIR}/scripts/install-dependencies.sh" || return 1
 
 if ! ${ROOT_DIR}/scripts/check-dev-aws-credentials.sh --no-suggestion; then
     source ${ROOT_DIR}/scripts/refresh-dev-aws-credentials.zsh
