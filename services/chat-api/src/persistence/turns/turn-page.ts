@@ -1,3 +1,4 @@
+import type { CollectionItem } from 'electrodb';
 import { service } from '../service.ts';
 import { TurnCursor } from '../../schemas/turn-cursor.ts';
 import type {
@@ -56,24 +57,11 @@ function orderByTurnPosition(order: Order) {
       compareStrings(a.turnId, b.turnId));
 }
 
-interface TurnBatch {
-  turns: StoredTurn[];
-  cursor: string | undefined;
-}
-
-async function readTurnBatch(
-  systemThreadId: string,
-  from: TurnCursor | undefined,
-  order: Order,
-  cursor: string | undefined,
-): Promise<TurnBatch> {
-  const response = await queryFrom(systemThreadId, from).go({
-    order,
-    limit: TURN_PAGE_SIZE + 1,
-    cursor,
-  });
-  const { userTurn, assistantTurn } = response.data;
-  const turns: StoredTurn[] = [
+function toStoredTurns({
+  userTurn,
+  assistantTurn,
+}: CollectionItem<typeof service, 'threadTurns'>): StoredTurn[] {
+  return [
     ...userTurn.map(({ turnId, createdAt, messages }) => ({
       turnId,
       createdAt,
@@ -87,6 +75,25 @@ async function readTurnBatch(
       messages,
     })),
   ];
+}
+
+interface TurnBatch {
+  turns: StoredTurn[];
+  cursor: string | undefined;
+}
+
+async function queryTurnBatch(
+  systemThreadId: string,
+  from: TurnCursor | undefined,
+  order: Order,
+  cursor: string | undefined,
+): Promise<TurnBatch> {
+  const response = await queryFrom(systemThreadId, from).go({
+    order,
+    limit: TURN_PAGE_SIZE + 1,
+    cursor,
+  });
+  const turns = toStoredTurns(response.data);
 
   // gt compares against the cursor's key, which stops short of the entity
   // suffix every stored key ends with, so a forward page reads the cursor's
@@ -105,8 +112,8 @@ async function readTurnBatch(
 // cursor's turn. ElectroDB 3.9.3 doesn't apply count to a collection query,
 // and passing it reads the whole thread. So this queries again until it has
 // one more turn than a page, or the thread runs out. Each response groups
-// its turns by entity, so they're merged back into order at the end.
-async function readTurns(
+// its turns by entity, so they come back out of order.
+async function queryTurnsForPage(
   systemThreadId: string,
   from: TurnCursor | undefined,
   order: Order,
@@ -115,27 +122,24 @@ async function readTurns(
   let cursor: string | undefined;
 
   do {
-    const batch = await readTurnBatch(systemThreadId, from, order, cursor);
+    const batch = await queryTurnBatch(systemThreadId, from, order, cursor);
     turns.push(...batch.turns);
     cursor = batch.cursor;
   } while (cursor !== undefined && turns.length <= TURN_PAGE_SIZE);
 
-  return turns.toSorted(orderByTurnPosition(order));
+  return turns;
 }
 
-export async function getTurnPage(
-  systemThreadId: string,
-  from?: TurnCursor,
-): Promise<TurnPage> {
+// Takes the turns in the order they were read, nearest the cursor first, so
+// the slice keeps the turns next to it. A backward page is then put back
+// oldest first.
+function toTurnPage(
+  turnsInReadOrder: StoredTurn[],
+  from: TurnCursor | undefined,
+): TurnPage {
   const isAscending = from?.direction === 'after';
-  const read = await readTurns(
-    systemThreadId,
-    from,
-    isAscending ? 'asc' : 'desc',
-  );
-
-  const hasMoreInPagedDirection = read.length > TURN_PAGE_SIZE;
-  const page = read.slice(0, TURN_PAGE_SIZE);
+  const hasMoreInPagedDirection = turnsInReadOrder.length > TURN_PAGE_SIZE;
+  const page = turnsInReadOrder.slice(0, TURN_PAGE_SIZE);
   const turns = isAscending ? page : page.toReversed();
 
   const oldest = turns.at(0);
@@ -155,4 +159,14 @@ export async function getTurnPage(
     ...(hasEarlier && { earlier: TurnCursor.before(oldest) }),
     ...(hasLater && { later: TurnCursor.after(newest) }),
   };
+}
+
+export async function getTurnPage(
+  systemThreadId: string,
+  from?: TurnCursor,
+): Promise<TurnPage> {
+  const order = from?.direction === 'after' ? 'asc' : 'desc';
+  const turns = await queryTurnsForPage(systemThreadId, from, order);
+
+  return toTurnPage(turns.toSorted(orderByTurnPosition(order)), from);
 }
