@@ -1,3 +1,4 @@
+import type { Message } from '@ag-ui/core';
 import { fetchClientSecret } from '#lib/cognito-client-secret.ts';
 import { requireEnv } from '#lib/env.ts';
 
@@ -45,6 +46,10 @@ export interface ThreadMessage {
   content: string;
   createdAt: string;
   feedback?: { reaction: Reaction; createdAt: string };
+}
+
+export interface Turn {
+  messages: Message[];
 }
 
 // A property rather than a top-level `let`, which unicorn's lint rules reject.
@@ -140,11 +145,9 @@ export async function invokeThread(
   });
 }
 
-export async function listThreadMessages(
-  input: ThreadInput,
-): Promise<Response> {
+export async function listThreadTurns(input: ThreadInput): Promise<Response> {
   return requestChatApi(
-    `/v1/threads/${input.threadId}/messages`,
+    `/v1/threads/${input.threadId}/turns`,
     input.endUserId,
     { signal: input.signal },
   );
