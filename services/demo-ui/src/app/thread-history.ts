@@ -4,45 +4,52 @@ import {
   type ThreadMessageLike,
 } from '@assistant-ui/react';
 import { fromAgUiMessages } from '@assistant-ui/react-ag-ui';
-import type { Reaction, ThreadMessage } from '#chat-api/client.ts';
+import type { Turn } from '#chat-api/client.ts';
+import { assistantTurnIdPart } from './assistant-turn-id.ts';
 
-interface MessagesBody {
-  messages: ThreadMessage[];
+interface TurnsBody {
+  turns: Turn[];
 }
 
-function withSubmittedFeedback(
+function withAssistantTurn(
   message: ThreadMessageLike,
-  reactions: ReadonlyMap<string, Reaction>,
+  { id, feedback }: Turn,
 ): ThreadMessageLike {
-  const reaction = message.id && reactions.get(message.id);
-  if (!reaction) {
-    return message;
-  }
+  const content =
+    typeof message.content === 'string'
+      ? [{ type: 'text' as const, text: message.content }]
+      : message.content;
   return {
     ...message,
-    metadata: { ...message.metadata, submittedFeedback: { type: reaction } },
+    content: [...content, assistantTurnIdPart(id)],
+    metadata: feedback
+      ? { ...message.metadata, submittedFeedback: { type: feedback.reaction } }
+      : message.metadata,
   };
+}
+
+// Feedback is given on a turn, so an answer stored as several messages
+// carries its turn on the last, as a streamed answer does.
+function toThreadMessages(turn: Turn): ThreadMessageLike[] {
+  const messages = fromAgUiMessages(turn.messages);
+  const lastMessage = messages.at(-1);
+  return !lastMessage || turn.sender === 'user'
+    ? messages
+    : [...messages.slice(0, -1), withAssistantTurn(lastMessage, turn)];
 }
 
 export const threadHistory: ThreadHistoryAdapter = {
   async load() {
     const response = await fetch('/api/chat/turns');
     if (!response.ok) {
-      throw new Error(`Messages request failed with status ${response.status}`);
+      throw new Error(`Turns request failed with status ${response.status}`);
     }
 
-    const { messages } = (await response.json()) as MessagesBody;
-    const reactions = new Map(
-      messages.flatMap(({ id, feedback }) =>
-        feedback ? [[id, feedback.reaction] as const] : [],
-      ),
-    );
+    const { turns } = (await response.json()) as TurnsBody;
     return ExportedMessageRepository.fromArray(
-      fromAgUiMessages(messages).map((message) =>
-        withSubmittedFeedback(message, reactions),
-      ),
+      turns.flatMap((turn) => toThreadMessages(turn)),
     );
   },
-  // The Chat API stores each message itself when a run finishes.
+  // The Chat API stores each turn itself when a run finishes.
   async append() {},
 };

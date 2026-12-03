@@ -1,18 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { findAssistantTurnId } from './assistant-turn-id.ts';
 import { threadHistory } from './thread-history.ts';
 
-const MESSAGES = [
-  {
-    id: crypto.randomUUID(),
-    role: 'user',
-    content: 'Tell me about SSP',
-  },
-  {
-    id: crypto.randomUUID(),
-    role: 'assistant',
-    content: 'SSP is...',
-  },
-];
+function message(role: 'user' | 'assistant') {
+  return { id: crypto.randomUUID(), role, content: 'Some text' };
+}
+
+const USER_TURN = {
+  id: crypto.randomUUID(),
+  sender: 'user',
+  messages: [message('user')],
+};
+const ASSISTANT_TURN = {
+  id: crypto.randomUUID(),
+  sender: 'assistant',
+  messages: [message('assistant'), message('assistant')],
+};
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -20,47 +23,52 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
 });
 
-describe('load', () => {
-  it('loads the messages from the messages route in order', async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ messages: MESSAGES }));
+async function loadMessages(turns: object[]) {
+  fetchMock.mockResolvedValueOnce(Response.json({ turns }));
+  const repository = await threadHistory.load();
+  return repository.messages.map(({ message }) => message);
+}
 
-    const repository = await threadHistory.load();
+describe('load', () => {
+  it("loads each turn's messages from the turns route in order", async () => {
+    const messages = await loadMessages([USER_TURN, ASSISTANT_TURN]);
 
     expect(fetchMock).toHaveBeenCalledWith('/api/chat/turns');
-    expect(repository.messages.map(({ message }) => message.id)).toEqual(
-      MESSAGES.map(({ id }) => id),
+    expect(messages.map(({ id }) => id)).toEqual(
+      [...USER_TURN.messages, ...ASSISTANT_TURN.messages].map(({ id }) => id),
     );
   });
 
-  it('marks the messages the end user has given feedback on with their reaction', async () => {
-    const [userMessage, assistantMessage] = MESSAGES;
-    const answeredMessage = {
-      ...assistantMessage,
-      id: crypto.randomUUID(),
+  it("gives the assistant turn's id to its last message only", async () => {
+    const messages = await loadMessages([USER_TURN, ASSISTANT_TURN]);
+
+    expect(messages.map(({ content }) => findAssistantTurnId(content))).toEqual(
+      [undefined, undefined, ASSISTANT_TURN.id],
+    );
+  });
+
+  it('marks the answer the end user has given feedback on with their reaction', async () => {
+    const answeredTurn = {
+      ...ASSISTANT_TURN,
       feedback: { reaction: 'negative', createdAt: '2026-09-30T12:01:00.000Z' },
     };
-    fetchMock.mockResolvedValueOnce(
-      Response.json({
-        messages: [userMessage, assistantMessage, answeredMessage],
-      }),
-    );
 
-    const repository = await threadHistory.load();
+    const messages = await loadMessages([USER_TURN, answeredTurn]);
 
-    expect(
-      repository.messages.map(
-        ({ message }) => message.metadata.submittedFeedback,
-      ),
-    ).toEqual([undefined, undefined, { type: 'negative' }]);
+    expect(messages.map(({ metadata }) => metadata.submittedFeedback)).toEqual([
+      undefined,
+      undefined,
+      { type: 'negative' },
+    ]);
   });
 
-  it('throws when the messages route fails', async () => {
+  it('throws when the turns route fails', async () => {
     fetchMock.mockResolvedValueOnce(
       Response.json({ error: 'Chat API request failed' }, { status: 500 }),
     );
 
     await expect(threadHistory.load()).rejects.toThrow(
-      'Messages request failed with status 500',
+      'Turns request failed with status 500',
     );
   });
 });
