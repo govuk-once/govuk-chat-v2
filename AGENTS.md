@@ -136,6 +136,9 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
 - Keep functions, classes and modules small and focused, and split them as they
   grow. High cyclomatic complexity in a function, such as deep nesting or long
   chains of branches, is a sign it needs splitting.
+- Keep the flow visible when you split. A reader should be able to see what a
+  function does from its body, so prefer composing small, named steps in one
+  place over a chain where each function calls the next.
 - Follow the SOLID principles where appropriate, single responsibility above
   all: each function, class or module should have one reason to change.
 - Name things for what they are or do. Module, file, function, class and
