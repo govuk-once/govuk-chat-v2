@@ -71,7 +71,7 @@ manage this:
 
 ## Status
 
-**proposed**
+**accepted**
 
 ## Consequences
 
