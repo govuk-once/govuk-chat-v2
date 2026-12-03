@@ -1,3 +1,4 @@
+from collections.abc import AsyncIterator
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -7,7 +8,13 @@ from ag_ui.core import (
     CustomEvent,
     EventType,
     RawEvent,
+    TextMessageContentEvent,
+    TextMessageEndEvent,
+    TextMessageStartEvent,
 )
+from ag_ui_strands import ToolResultContext
+
+from agentic_answers_agent.tools.out_of_scope import RESPONSES
 
 # Each has the same wording as the guardrail's own message, in
 # cdk/src/bedrock-guardrail-configs/basic-guardrail.ts, which Bedrock streams
@@ -49,6 +56,7 @@ BROADCAST_EVENTS: frozenset[BroadcastEvent] = frozenset(
         _broadcast_event(
             EventType.ACTIVITY_SNAPSHOT, activity_type="guardrailTriggered"
         ),
+        _broadcast_event(EventType.ACTIVITY_SNAPSHOT, activity_type="outOfScope"),
     }
 )
 
@@ -124,3 +132,36 @@ class AgentEvents:
             case list():
                 return any(self._has_blocked_policy(item) for item in assessment)
         return False
+
+
+# ag-ui-strands doesn't stream the canned response the out_of_scope tool ends the
+# turn with, so this sends it, followed by an outOfScope activity with its
+# category. ag-ui-strands also calls this when Strands rejects the tool's
+# input, such as an unknown category. The model then sees the error and
+# carries on, so this sends nothing.
+#
+# Each response gets a new message id, rather than the context's, because
+# ag-ui-strands gives every tool result in a batch the same one.
+async def out_of_scope_response(context: ToolResultContext) -> AsyncIterator[BaseEvent]:
+    match context.tool_input:
+        case {"category": str() as category} if category in RESPONSES:
+            message_id = str(uuid4())
+            yield TextMessageStartEvent(
+                type=EventType.TEXT_MESSAGE_START,
+                message_id=message_id,
+                role="assistant",
+            )
+            yield TextMessageContentEvent(
+                type=EventType.TEXT_MESSAGE_CONTENT,
+                message_id=message_id,
+                delta=RESPONSES[category],
+            )
+            yield TextMessageEndEvent(
+                type=EventType.TEXT_MESSAGE_END, message_id=message_id
+            )
+            yield ActivitySnapshotEvent(
+                type=EventType.ACTIVITY_SNAPSHOT,
+                message_id=str(uuid4()),
+                activity_type="outOfScope",
+                content={"category": category},
+            )
