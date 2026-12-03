@@ -5,6 +5,12 @@
 
 set -euo pipefail
 
+if [[ -n "${IS_SBX:-}" ]]; then
+    echo "This is a Docker SBX sandbox, which govuk-chat-v2-sbx-env has already"
+    echo "set up with the tools and dependencies this project needs."
+    exit 0
+fi
+
 SCRIPTS_DIR="$(dirname "${BASH_SOURCE[0]}")"
 
 echo "== Checking GitHub access for CDK =="
