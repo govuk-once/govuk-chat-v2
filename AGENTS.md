@@ -431,6 +431,10 @@ else already handles it and that the change introduced it or made it worse.
 For a bug or security problem, you should be able to say what input or state
 triggers it; for anything else, which rule it breaks. Drop anything that fails.
 
+If you can't confirm the triggering input or state happens, such as whether an
+external service ever sends it, don't suggest a fix. Ask the author whether
+the case is real instead.
+
 Don't raise:
 
 - anything the formatter, linter or type checker enforces — CI covers it
