@@ -230,6 +230,20 @@ describe('finishRun', () => {
     });
   });
 
+  it('stores which message the guardrail blocked on the assistant turn', async () => {
+    send.mockResolvedValueOnce({});
+
+    await testEnv.finishRun(KEY, ASSISTANT_MESSAGES, {
+      ...TURNS,
+      guardrailBlocked: 'user',
+    });
+
+    const assistantTurn = putItems().find(
+      (item) => item.sender === 'assistant',
+    );
+    expect(assistantTurn?.guardrailBlocked).toBe('user');
+  });
+
   it.each([
     [
       'user',

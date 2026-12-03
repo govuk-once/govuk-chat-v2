@@ -6,6 +6,7 @@ import {
   Service,
   type WhereAttributeSymbol,
 } from 'electrodb';
+import { GUARDRAIL_BLOCKED } from '../schemas/guardrail-blocked.ts';
 import type {
   AssistantTurnMessages,
   UserTurnMessages,
@@ -205,6 +206,7 @@ const AssistantTurn = new Entity({
     },
     createdAt: { type: 'string', required: true, readOnly: true },
     firstOutputAt: { type: 'string', required: true, readOnly: true },
+    guardrailBlocked: { type: GUARDRAIL_BLOCKED, readOnly: true },
     expiresAt: { type: 'number', required: true },
   },
   indexes: {

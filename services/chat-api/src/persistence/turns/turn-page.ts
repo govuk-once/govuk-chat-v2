@@ -1,5 +1,6 @@
 import type { CollectionItem } from 'electrodb';
 import { service } from '../service.ts';
+import type { GuardrailBlocked } from '../../schemas/guardrail-blocked.ts';
 import { TurnCursor } from '../../schemas/turn-cursor.ts';
 import type {
   AssistantTurnMessages,
@@ -16,6 +17,7 @@ export type StoredTurn =
   | (TurnPosition & {
       sender: 'assistant';
       messages: AssistantTurnMessages;
+      guardrailBlocked?: GuardrailBlocked;
     });
 
 export interface TurnPage {
@@ -68,12 +70,15 @@ function toStoredTurns({
       sender: 'user' as const,
       messages,
     })),
-    ...assistantTurn.map(({ turnId, createdAt, messages }) => ({
-      turnId,
-      createdAt,
-      sender: 'assistant' as const,
-      messages,
-    })),
+    ...assistantTurn.map(
+      ({ turnId, createdAt, messages, guardrailBlocked }) => ({
+        turnId,
+        createdAt,
+        sender: 'assistant' as const,
+        messages,
+        guardrailBlocked,
+      }),
+    ),
   ];
 }
 

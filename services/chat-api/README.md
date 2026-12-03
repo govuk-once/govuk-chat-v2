@@ -64,8 +64,10 @@ such as tool calls and `RAW` events, before it streams or stores anything.
 Each run is also stored as a user turn and an assistant turn.
 `GET /v1/threads/{threadId}/turns` returns a thread's turns, oldest first.
 Each has an `id`, a `sender` of `user` or `assistant`, a `createdAt` and
-its `messages`, as AG-UI message objects. A page holds up to 100 turns,
-with `earlierTurnsUrl` and `laterTurnsUrl` to reach the rest.
+its `messages`, as AG-UI message objects. If the guardrail stepped in, the
+run's assistant turn also has `guardrailBlocked`: `user` or `assistant`,
+for the message it blocked. A page holds up to 100 turns, with
+`earlierTurnsUrl` and `laterTurnsUrl` to reach the rest.
 
 ## Feedback
 

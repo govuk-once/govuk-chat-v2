@@ -38,6 +38,9 @@ function toResponseTurn(turn: StoredTurn) {
     id: turn.turnId,
     sender: turn.sender,
     createdAt: turn.createdAt,
+    ...(turn.sender === 'assistant' && {
+      guardrailBlocked: turn.guardrailBlocked,
+    }),
     messages: turn.messages,
   };
 }

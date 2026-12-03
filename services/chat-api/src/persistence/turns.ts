@@ -1,4 +1,5 @@
 import { absentOrExpired, type service } from './service.ts';
+import type { GuardrailBlocked } from '../schemas/guardrail-blocked.ts';
 import {
   AssistantTurnMessagesSchema,
   UserTurnMessagesSchema,
@@ -11,6 +12,7 @@ export interface RunTurns {
   turnStartedAt: string;
   assistantTurnMessages: AssistantTurnMessages;
   firstOutputAt: string;
+  guardrailBlocked?: GuardrailBlocked;
 }
 
 type TransactionEntities = Parameters<
@@ -75,6 +77,7 @@ export function assistantTurnCommit(
     runId,
     messages,
     firstOutputAt,
+    guardrailBlocked,
     createdAt,
     expiresAt,
   }: {
@@ -82,6 +85,7 @@ export function assistantTurnCommit(
     runId: string;
     messages: AssistantTurnMessages;
     firstOutputAt: string;
+    guardrailBlocked: GuardrailBlocked | undefined;
     createdAt: string;
     expiresAt: number;
   },
@@ -95,6 +99,7 @@ export function assistantTurnCommit(
       messages: AssistantTurnMessagesSchema.parse(messages),
       createdAt,
       firstOutputAt,
+      guardrailBlocked,
       expiresAt,
     })
     .commit();
