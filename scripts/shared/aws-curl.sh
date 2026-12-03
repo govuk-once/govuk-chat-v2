@@ -11,6 +11,13 @@ set -e
 # $ ./aws-curl.sh --show-headers https://12345.execute-api.eu-west-1.amazonaws.com/prod/
 # $ SERVICE=lambda ./aws-curl.sh https://123456.lambda-url.eu-west-1.on.aws/
 
+# Without credentials in env vars, as in a Docker SBX sandbox, take them from
+# the AWS CLI's configured profile
+if [ -z "$AWS_ACCESS_KEY_ID" ]; then
+  eval "$(aws configure export-credentials --format env)"
+fi
+AWS_REGION="${AWS_REGION:-$(aws configure get region)}"
+
 # Setting SERVICE=lambda or similar as an arg can override this, in the future
 # we could perhaps work this out automatically from the URL or provide a
 # --service argument
