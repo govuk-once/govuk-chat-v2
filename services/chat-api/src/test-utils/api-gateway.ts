@@ -1,7 +1,20 @@
 import type {
   APIGatewayProxyEvent,
   APIGatewayProxyEventHeaders,
+  APIGatewayProxyResult,
+  Context,
 } from 'aws-lambda';
+
+// How API Gateway calls a handler. Our handlers are typed for the event
+// their middleware produces, so tests cast them to this.
+export type StandardHandler = (
+  event: APIGatewayProxyEvent,
+  context: Context,
+) => Promise<APIGatewayProxyResult>;
+
+export function parsedBody(response: APIGatewayProxyResult): unknown {
+  return JSON.parse(response.body);
+}
 
 /*
 All values in this fixture are pulled from the AWS docs for API Gateway
