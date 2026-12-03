@@ -414,8 +414,11 @@ In priority order:
 6. **Tests.** Judge them by [Testing](#testing), not coverage numbers. A missing
    test for risky logic is a finding; so is over-testing (incidental
    assertions, re-testing collaborators, tests added beside outdated ones).
-7. **Design.** Code that breaks [Code design](#code-design). Suggest how it
-   could be improved to better follow it.
+7. **Design.** Code that breaks [Code design](#code-design), such as a chain of
+   calls that hides the flow, names that don't explain themselves where
+   they're used, code copied a third time, handling for cases that don't
+   happen yet, or temporary code with no `TODO:`. Suggest how it could be
+   improved to better follow it.
 8. **Documentation and git history.** Per [Documentation](#documentation) and
    [Git](#git): stale or redundant comments, READMEs the change has made
    wrong, commit messages that don't explain why, and commits that won't read
