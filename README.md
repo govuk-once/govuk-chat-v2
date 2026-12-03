@@ -36,12 +36,15 @@ The Claude Code skills for this repository are listed in
 This project uses Python and NodeJS, these are installed with
 [mise](https://mise.jdx.dev/getting-started.html).
 
-You'll need to authenticate with AWS, this uses the [GDS CLI](https://github.com/alphagov/gds-cli).
+To set-up your environment run `scripts/dev-prepare.sh`.
 
-To set-up your environment with ZSH then run `source scripts/dev-prepare.zsh`
+To authenticate with AWS for dev deployments you'll need
+[GDS CLI](https://github.com/alphagov/gds-cli) and an AWS role to assume. You
+can authenticate with `source scripts/refresh-dev-aws-credentials.sh`.
 
-If you don't use ZSH check the [scripts/dev-prepare.zsh](scripts/dev-prepare.zsh)
-script to check which commands to run.
+If you need to use a different AWS role than the default
+(`once-chat-development-admin`) you can export this as a variable
+`export AWS_ROLE=your-aws-role`.
 
 ## Decisions
 

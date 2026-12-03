@@ -46,10 +46,10 @@ The tests run against whatever is already deployed; they don't deploy
 anything. To test a change, deploy it to your own stacks first with the
 services' `scripts/cdk-deploy.sh`, as you would to try it by hand.
 
-The UI tests use Playwright's Chromium, which `source scripts/dev-prepare.zsh`
+The UI tests use Playwright's Chromium, which `scripts/install-dependencies.sh`
 installs.
 
-With AWS credentials from `source scripts/refresh-dev-aws-credentials.zsh`:
+With AWS credentials from `source scripts/refresh-dev-aws-credentials.sh`:
 
 ```
 cloud-tests/scripts/test.sh                          # your own $USER stacks

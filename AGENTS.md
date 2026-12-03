@@ -70,22 +70,24 @@ infrastructure must be tagged separately from the other tests for that package.
 Tests of the system as a whole, which need a deployed environment, belong in
 `cloud-tests/`.
 
-`source scripts/dev-prepare.zsh` sets a developer up with the dependencies and
-credentials to run any of this project's scripts. Keep it up to date when you
-add new dependencies.
+`scripts/install-dependencies.sh` installs the project's dependencies; keep
+it up to date when installation needs a new command. `scripts/dev-prepare.sh`
+checks a developer has the CLI tools we expect, then runs
+`install-dependencies.sh`; add any new required CLI tool there.
 
 When writing development shell scripts:
 
-- Target MacOS by default. Cater for Linux only where it's succinct; never worry
-  about Windows.
-- Prefer bash (`#!/usr/bin/env bash`); ZSH is acceptable for complex tasks, as
-  most developers use it.
+- Write them in bash (`#!/usr/bin/env bash`). A script that must be sourced to
+  change the developer's shell must also work when sourced from zsh.
+- Make them work on both MacOS and Linux; never worry about Windows. MacOS
+  ships bash 3.2 and BSD versions of tools like `sed`, so avoid features only
+  newer bash or GNU tools have.
 - Authenticate to AWS via the GDS CLI to assume a role, then use the regular
   `aws` CLI. **Don't authenticate any other way.**
 - Guard scripts that require AWS auth with
   `scripts/check-dev-aws-credentials.sh`.
 - **Never write AWS credentials to `.env` files**; use env vars, set via
-  `source scripts/refresh-dev-aws-credentials.zsh`.
+  `source scripts/refresh-dev-aws-credentials.sh`.
 
 #### Packages
 
