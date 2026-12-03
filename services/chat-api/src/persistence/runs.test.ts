@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { send, stubDynamoDBDocumentClient } from '../test-utils/dynamodb.ts';
 import type { beginRun, finishRun, releaseRun } from './runs.ts';
+import type { RunTurns } from './turns.ts';
 
 const NOW = new Date('2026-09-08T12:00:00.000Z');
 const NOW_SECONDS = Math.floor(NOW.getTime() / 1000);
@@ -61,6 +62,12 @@ function transactItems(): TransactItem[] {
     input: { TransactItems?: TransactItem[] };
   };
   return input.input.TransactItems ?? expect.fail('Expected a transaction');
+}
+
+function putItems(): Record<string, unknown>[] {
+  return transactItems().flatMap((item) =>
+    item.Put?.Item ? [item.Put.Item] : [],
+  );
 }
 
 function sentCommandInput(): { Key?: Record<string, string> } & WriteItem {
@@ -146,13 +153,23 @@ describe('finishRun', () => {
       createdAt: '2026-09-08T12:00:01.000Z',
     },
   ];
+  const TURNS = {
+    userTurnMessages: [{ id: KEY.messageId, role: 'user', content: 'Hi' }],
+    turnStartedAt: '2026-09-08T11:59:58.000Z',
+    assistantTurnMessages: [
+      { id: 'message-2', role: 'assistant', content: 'Hi there' },
+    ],
+    firstOutputAt: '2026-09-08T11:59:59.000Z',
+  } as const satisfies RunTurns;
 
   it('records the run, assistant messages and releases the lock in one transaction', async () => {
     send.mockResolvedValueOnce({});
 
-    await testEnv.finishRun(KEY, ASSISTANT_MESSAGES);
+    await testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS);
 
-    const [run, assistantMessage, lock] = transactItems();
+    const items = transactItems();
+    const [run, assistantMessage] = items;
+    const lock = items.at(-1)!;
     expect(run.Put?.Item).toMatchObject({
       pk: THREAD_PK,
       sk: 'RUN#run-1',
@@ -177,9 +194,65 @@ describe('finishRun', () => {
       transactionCancelled(['None', 'None', 'ConditionalCheckFailed']),
     );
 
-    await expect(testEnv.finishRun(KEY, ASSISTANT_MESSAGES)).rejects.toThrow(
-      'Run completion was cancelled',
-    );
+    await expect(
+      testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS),
+    ).rejects.toThrow('Run completion was cancelled');
+  });
+
+  it("gives each turn a new id, and points the user message's id at its turn", async () => {
+    send.mockResolvedValueOnce({});
+
+    await testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS);
+
+    const items = putItems();
+    const userTurn = items.find((item) => item.sender === 'user');
+    const assistantTurn = items.find((item) => item.sender === 'assistant');
+    const pointer = items.find((item) => item.turnId && !item.sender);
+    expect(userTurn?.turnId).not.toBe(assistantTurn?.turnId);
+    expect(pointer).toMatchObject({
+      messageId: KEY.messageId,
+      turnId: userTurn?.turnId,
+    });
+  });
+
+  it('times the user turn from when the run started, and the assistant turn from when it finishes', async () => {
+    send.mockResolvedValueOnce({});
+
+    await testEnv.finishRun(KEY, ASSISTANT_MESSAGES, TURNS);
+
+    const items = putItems();
+    const userTurn = items.find((item) => item.sender === 'user');
+    const assistantTurn = items.find((item) => item.sender === 'assistant');
+    expect(userTurn?.createdAt).toBe(TURNS.turnStartedAt);
+    expect(assistantTurn).toMatchObject({
+      createdAt: NOW.toISOString(),
+      firstOutputAt: TURNS.firstOutputAt,
+    });
+  });
+
+  it.each([
+    [
+      'user',
+      {
+        ...TURNS,
+        userTurnMessages: [{ ...TURNS.userTurnMessages[0], createdAt: 'x' }],
+      },
+    ],
+    [
+      'assistant',
+      {
+        ...TURNS,
+        assistantTurnMessages: [
+          { ...TURNS.assistantTurnMessages[0], createdAt: 'x' },
+        ],
+      },
+    ],
+  ])('writes nothing when the %s turn fails its schema', async (_, turns) => {
+    await expect(
+      testEnv.finishRun(KEY, ASSISTANT_MESSAGES, turns as RunTurns),
+    ).rejects.toThrow();
+
+    expect(send).not.toHaveBeenCalled();
   });
 });
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventType } from '@ag-ui/core';
 import { MessageAccumulator } from './message-accumulator.ts';
 
@@ -67,20 +67,62 @@ describe('MessageAccumulator', () => {
     expect(accumulator.getContent()).toBe('First\n\nSecond');
   });
 
-  it('keeps the id of the last message started', () => {
-    const accumulator = new MessageAccumulator();
-
-    accumulator.process({
-      type: EventType.TEXT_MESSAGE_START,
-      messageId: 'msg-1',
-      role: 'assistant',
-    });
-    accumulator.process({
-      type: EventType.TEXT_MESSAGE_START,
-      messageId: 'msg-2',
-      role: 'assistant',
+  describe('getAssistantTurn', () => {
+    afterEach(() => {
+      vi.useRealTimers();
     });
 
-    expect(accumulator.getLastMessageId()).toBe('msg-2');
+    it('holds one message, under the id of the last message started', () => {
+      const accumulator = new MessageAccumulator();
+
+      accumulator.process({
+        type: EventType.TEXT_MESSAGE_START,
+        messageId: 'msg-1',
+        role: 'assistant',
+      });
+      accumulator.process({
+        type: EventType.TEXT_MESSAGE_START,
+        messageId: 'msg-2',
+        role: 'assistant',
+      });
+
+      expect(accumulator.getAssistantTurn()?.messages).toEqual([
+        expect.objectContaining({ id: 'msg-2', role: 'assistant' }),
+      ]);
+    });
+
+    it('is timed from when the first text message started', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const accumulator = new MessageAccumulator();
+
+      vi.setSystemTime(new Date('2026-11-09T10:00:01.000Z'));
+      accumulator.process({
+        type: EventType.TEXT_MESSAGE_START,
+        messageId: 'msg-1',
+        role: 'assistant',
+      });
+      vi.setSystemTime(new Date('2026-11-09T10:00:02.000Z'));
+      accumulator.process({
+        type: EventType.TEXT_MESSAGE_START,
+        messageId: 'msg-2',
+        role: 'assistant',
+      });
+
+      expect(accumulator.getAssistantTurn()?.firstOutputAt).toBe(
+        '2026-11-09T10:00:01.000Z',
+      );
+    });
+
+    it('is absent before a text message starts', () => {
+      const accumulator = new MessageAccumulator();
+
+      accumulator.process({
+        type: EventType.RUN_STARTED,
+        threadId: 'thread-1',
+        runId: 'run-1',
+      });
+
+      expect(accumulator.getAssistantTurn()).toBeUndefined();
+    });
   });
 });

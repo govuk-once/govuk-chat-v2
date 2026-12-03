@@ -1,9 +1,16 @@
 import { EventType, type BaseEvent } from '@ag-ui/core';
+import type { AssistantTurnMessages } from '../schemas/turn-messages.ts';
+
+export interface AccumulatedAssistantTurn {
+  firstOutputAt: string;
+  messages: [AssistantTurnMessages[number]];
+}
 
 export class MessageAccumulator {
   private parts: string[] = [];
   private messageCount = 0;
   private lastMessageId: string | undefined;
+  private firstOutputAt: string | undefined;
 
   process(event: BaseEvent): void {
     switch (event.type) {
@@ -12,6 +19,7 @@ export class MessageAccumulator {
           this.parts.push('\n\n');
         }
         this.messageCount++;
+        this.firstOutputAt ??= new Date().toISOString();
         this.lastMessageId = (
           event as BaseEvent & { messageId: string }
         ).messageId;
@@ -29,7 +37,21 @@ export class MessageAccumulator {
     return this.parts.join('');
   }
 
-  getLastMessageId(): string | undefined {
-    return this.lastMessageId;
+  // The run's text messages are stored as one, under the id of the last,
+  // which is the one a client streaming several shows their text in.
+  getAssistantTurn(): AccumulatedAssistantTurn | undefined {
+    if (!this.lastMessageId || !this.firstOutputAt) {
+      return undefined;
+    }
+    return {
+      firstOutputAt: this.firstOutputAt,
+      messages: [
+        {
+          id: this.lastMessageId,
+          role: 'assistant',
+          content: this.getContent(),
+        },
+      ],
+    };
   }
 }
