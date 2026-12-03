@@ -370,6 +370,8 @@ that might be — a review that cries wolf trains people to ignore it.
   Leave other problems in the surrounding code for a separate change.
 - Read the changed files in full, and the code the change relies on, not just
   the diff.
+- Search the codebase for code the change duplicates. A copy of an existing
+  helper, type or fixture won't show in the diff or in the code it relies on.
 - Review lockfiles through the manifest change that caused them, not line by
   line. Do call out anything peculiar in them, such as a significant dependency
   being downgraded, or mass changes that suggest a different tool, or a
