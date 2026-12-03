@@ -339,7 +339,7 @@ wheels = [
 
 [[package]]
 name = "aws-opentelemetry-distro"
-version = "0.23.0"
+version = "0.24.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cachetools" },
@@ -406,9 +406,9 @@ dependencies = [
     { name = "requests" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d4/ec/20851369de53dc62c58c497916067cfc867d9366bddda3dd2ddc4a151bbd/aws_opentelemetry_distro-0.23.0.tar.gz", hash = "sha256:d848389c29b2d6071ed37dd2f77f0d68e82eb45868f6a9f834bf2a9e77213ce0", size = 685579, upload-time = "2026-11-18T22:18:15.597Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/39/ab/7b8f417b329086bfce063cc4de32ec49844ad8e63ffafa5fb3328d795083/aws_opentelemetry_distro-0.24.0.tar.gz", hash = "sha256:93899d6395dddcc8119a15db3f60dc8fdf996fd278c9a0060927c6e8f6d0619f", size = 688864, upload-time = "2026-11-21T00:09:34.626Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b4/3b/524724d95d48115b6067ea51e856b57541e0e1610c3568ea875fc0da9240/aws_opentelemetry_distro-0.23.0-py3-none-any.whl", hash = "sha256:292ab906e59b4c86f849bd07bd8c0f249195b97e661ebc6760138e8ac04e37ba", size = 396393, upload-time = "2026-11-18T22:18:14.114Z" },
+    { url = "https://files.pythonhosted.org/packages/7c/fd/171648dcbbadd1e13f9272041e4aeb93d81e6bc0a263caad980e41845e7b/aws_opentelemetry_distro-0.24.0-py3-none-any.whl", hash = "sha256:bd61e819aaab495c0721bad4aeef4b6a7a99747c84faafa7078ce9e8848f168e", size = 397744, upload-time = "2026-11-21T00:09:33.01Z" },
 ]
 
 [[package]]
