@@ -349,12 +349,16 @@ that explains that change.
   decision that looks surprising or an alternative they'd reach for. Leave out
   what the diff shows, and explain how code works in code comments instead.
   Where a body has several points to cover, list them as bullets rather than
-  long paragraphs. A body that needs many paragraphs usually means the commit
-  should be split.
+  long paragraphs.
 - Record rejected alternatives, especially where the code as written could
   surprise a future reader — knowing what was considered and dismissed saves
   them re-treading it.
-- Aim for atomic commits — one small, focused change per commit.
+- Aim for atomic commits — one small, focused change per commit. Plan the
+  sequence of commits before writing the code, as a change is hard to split
+  once it's written. Put refactors, renames and scaffolding (such as a new
+  package's setup) in their own commits, ahead of the change that needs them,
+  so they don't hide the changes that need review. A body that explains
+  several separate parts of the diff is a sign the commit should be split.
 - Curate history so it only reflects what landed on main. We don't want the
   back-and-forth of a branch's journey (PR open → review → approval) in the
   history; amend and rebase your commits so that, once merged, they read as the
