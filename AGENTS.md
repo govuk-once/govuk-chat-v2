@@ -145,6 +145,10 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
   variable names should explain their purpose where they're used, not only
   where they're defined, and shouldn't imply more than they do — the wider the
   scope, the more specific the name.
+- Don't duplicate code more than twice. Before writing a helper, type or test
+  fixture, search the codebase for others that do the same job. Two copies are
+  fine while the shared shape is still unclear, but share it rather than add a
+  third.
 
 #### Testing
 
