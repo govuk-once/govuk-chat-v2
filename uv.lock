@@ -438,7 +438,7 @@ wheels = [
 
 [[package]]
 name = "bedrock-agentcore"
-version = "1.26.1"
+version = "1.28.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "boto3" },
@@ -450,9 +450,9 @@ dependencies = [
     { name = "uvicorn" },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c9/6e/2ae1b64d72dfe1d89eaa8ff8e250cd8886e0444b66a8f2958184e9de5c9d/bedrock_agentcore-1.26.1.tar.gz", hash = "sha256:b9ba2e28dc47f0cf12f9a5511b6d4cafc0ddefd0cd38e392a2b48fafe21c421a", size = 1324665, upload-time = "2026-11-18T20:25:56.058Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f5/fc/cc3b55b95445be5cbc9937bd24376b7f6532d38a9ae03c9cfd9a83b81e78/bedrock_agentcore-1.28.0.tar.gz", hash = "sha256:f15467bf9a710e196b435516a08a03cd6491a3e51174b0db58511c3949c3b612", size = 1342905, upload-time = "2026-11-25T18:43:33.746Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/49/bf/ad91160dafafe36bca17197cf01ac44cb56bfed3d48eb158cc79e6a1925f/bedrock_agentcore-1.26.1-py3-none-any.whl", hash = "sha256:075c454e10d58257fa9d3242651d73e309d63f194709946f0793bde6f93b40ae", size = 553091, upload-time = "2026-11-18T20:25:54.13Z" },
+    { url = "https://files.pythonhosted.org/packages/94/25/ea7570a806c35ef0f3298acf1ad04a6aedf56630e45125436a7551a81c98/bedrock_agentcore-1.28.0-py3-none-any.whl", hash = "sha256:790a20a6ba2b5d89948ad14f6dfe883957e8bc335225b721ab0681d3d0464521", size = 561142, upload-time = "2026-11-25T18:43:32.286Z" },
 ]
 
 [[package]]
