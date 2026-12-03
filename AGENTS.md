@@ -149,6 +149,8 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
   fixture, search the codebase for others that do the same job. Two copies are
   fine while the shared shape is still unclear, but share it rather than add a
   third.
+- Build for what's needed now. Don't add handling, options or fields for cases
+  that don't happen yet; add them when there's evidence they're needed.
 
 #### Testing
 
