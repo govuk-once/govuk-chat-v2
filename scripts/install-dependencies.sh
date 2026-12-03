@@ -55,3 +55,9 @@ pnpm install $pnpm_reinstall_flag
 
 echo "== Installing Playwright's Chromium =="
 pnpm --filter @govuk-chat-v2/cloud-tests exec playwright install chromium $pnpm_reinstall_flag
+
+echo "== Checking Playwright's system dependencies =="
+if ! pnpm --filter @govuk-chat-v2/cloud-tests exec playwright install-deps --dry-run chromium >/dev/null; then
+    echo "== Installing Playwright's system dependencies =="
+    pnpm --filter @govuk-chat-v2/cloud-tests exec playwright install-deps chromium
+fi
