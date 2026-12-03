@@ -388,6 +388,8 @@ that might be — a review that cries wolf trains people to ignore it.
   the diff.
 - Search the codebase for code the change duplicates. A copy of an existing
   helper, type or fixture won't show in the diff or in the code it relies on.
+- Read each commit's message and diff, not only the combined diff. The
+  commits are what land on main, so they're reviewed too.
 - Review lockfiles through the manifest change that caused them, not line by
   line. Do call out anything peculiar in them, such as a significant dependency
   being downgraded, or mass changes that suggest a different tool, or a

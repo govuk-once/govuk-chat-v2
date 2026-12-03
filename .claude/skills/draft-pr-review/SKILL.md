@@ -58,6 +58,9 @@ automated reviewer.
   head (`git fetch origin pull/<n>/head`) and read it with `git show`, or use a
   temporary `git worktree` outside the repo. Follow calls into code the change
   relies on.
+- Read each commit, once the PR head is fetched, with
+  `git log --format='%h %s%n%n%b' origin/<base>..<head SHA>` for the messages
+  and `git show <sha>` for each one's diff.
 
 ## 3. Review
 
@@ -87,7 +90,8 @@ you to drop. Don't pad the review to make up for it.
   the change deletes. GitHub rejects the whole review if any comment's line
   isn't within the diff, so check each against the diff hunks first. A finding
   about a line outside the diff, or about the PR as a whole, goes in the
-  summary instead.
+  summary instead. So does a finding about a commit, such as its message or
+  that it should be split, naming the commit's short SHA.
 - Give a small, self-contained fix as a GitHub suggestion block, which the PR
   author can apply with one click. It replaces exactly the lines the comment
   covers, so for a fix spanning several lines set `start_line` and `start_side`
