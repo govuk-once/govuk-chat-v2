@@ -437,8 +437,9 @@ In priority order:
    improved to better follow it.
 8. **Documentation and git history.** Per [Documentation](#documentation) and
    [Git](#git): stale or redundant comments, READMEs the change has made
-   wrong, commit messages that don't explain why, and commits that won't read
-   as atomic changes once merged.
+   wrong, commit messages that don't explain why or that restate the diff,
+   commits that do several separable things or mix scaffolding with
+   behaviour, and large commits that don't say where to start reviewing.
 
 ### Before raising a finding
 
