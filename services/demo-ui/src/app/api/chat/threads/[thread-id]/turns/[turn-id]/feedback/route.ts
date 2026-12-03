@@ -7,14 +7,14 @@ import { readJson } from '#lib/read-json.ts';
 
 const parametersSchema = z.object({
   'thread-id': z.uuid(),
-  'message-id': z.uuid(),
+  'turn-id': z.uuid(),
 });
 const feedbackBodySchema = z
   .object({ reaction: z.enum(['positive', 'negative']) })
   .strict();
 
 interface FeedbackRouteContext {
-  params: Promise<{ 'thread-id': string; 'message-id': string }>;
+  params: Promise<{ 'thread-id': string; 'turn-id': string }>;
 }
 
 function errorResponse(status: number, error: string): NextResponse {
@@ -38,7 +38,7 @@ export async function POST(
 
   const upstream = await giveFeedback({
     threadId: ids.data['thread-id'],
-    messageId: ids.data['message-id'],
+    turnId: ids.data['turn-id'],
     endUserId: endUserIdFor(session.sub),
     reaction: body.data.reaction,
     signal: request.signal,

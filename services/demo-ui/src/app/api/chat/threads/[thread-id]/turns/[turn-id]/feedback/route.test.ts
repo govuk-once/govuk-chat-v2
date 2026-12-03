@@ -4,7 +4,7 @@ import type { GiveFeedbackInput } from '#chat-api/client.ts';
 import { endUserIdFor } from '#chat-api/end-user-id.ts';
 
 const THREAD_ID = crypto.randomUUID();
-const MESSAGE_ID = crypto.randomUUID();
+const TURN_ID = crypto.randomUUID();
 const USER_SUB = crypto.randomUUID();
 
 const readSession = vi.fn<() => Promise<{ sub: string } | undefined>>();
@@ -12,7 +12,7 @@ const giveFeedback = vi.fn<(input: GiveFeedbackInput) => Promise<Response>>();
 
 interface FeedbackParameters {
   'thread-id': string;
-  'message-id': string;
+  'turn-id': string;
 }
 
 const testEnv = {} as {
@@ -38,7 +38,7 @@ beforeEach(() => {
 
 function feedbackRequest(body: unknown): NextRequest {
   return new NextRequest(
-    `http://localhost/api/chat/threads/${THREAD_ID}/messages/${MESSAGE_ID}/feedback`,
+    `http://localhost/api/chat/threads/${THREAD_ID}/turns/${TURN_ID}/feedback`,
     {
       method: 'POST',
       body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -53,21 +53,21 @@ function postFeedback(
   return testEnv.POST(request, {
     params: Promise.resolve({
       'thread-id': THREAD_ID,
-      'message-id': MESSAGE_ID,
+      'turn-id': TURN_ID,
       ...parameters,
     }),
   });
 }
 
 describe('POST', () => {
-  it('gives the feedback on the message in the thread as the signed-in user', async () => {
+  it('gives the feedback on the turn in the thread as the signed-in user', async () => {
     const request = feedbackRequest({ reaction: 'negative' });
 
     const response = await postFeedback(request);
 
     expect(giveFeedback).toHaveBeenCalledWith({
       threadId: THREAD_ID,
-      messageId: MESSAGE_ID,
+      turnId: TURN_ID,
       endUserId: endUserIdFor(USER_SUB),
       reaction: 'negative',
       signal: request.signal,
@@ -93,9 +93,9 @@ describe('POST', () => {
       { 'thread-id': 'not-a-uuid' },
     ],
     [
-      'the message id is not a UUID',
+      'the turn id is not a UUID',
       feedbackRequest({ reaction: 'positive' }),
-      { 'message-id': 'not-a-uuid' },
+      { 'turn-id': 'not-a-uuid' },
     ],
     ['the body is not JSON', feedbackRequest('not json'), {}],
     [

@@ -3,7 +3,7 @@ import { sendFeedback } from './send-feedback.ts';
 
 const INPUT = {
   threadId: crypto.randomUUID(),
-  messageId: crypto.randomUUID(),
+  turnId: crypto.randomUUID(),
   reaction: 'positive' as const,
 };
 
@@ -19,7 +19,7 @@ describe('sendFeedback', () => {
 
     expect(await sendFeedback(INPUT)).toBe('recorded');
     expect(fetchMock).toHaveBeenCalledWith(
-      `/api/chat/threads/${INPUT.threadId}/messages/${INPUT.messageId}/feedback`,
+      `/api/chat/threads/${INPUT.threadId}/turns/${INPUT.turnId}/feedback`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ reaction: 'positive' }),
