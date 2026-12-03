@@ -343,6 +343,14 @@ that explains that change.
 - Explain the _why_, not the _what_. The diff already shows what changed; the
   message should capture the reasoning and context. If you're an agent and don't
   know why a change is being made, ask the human rather than guessing.
+- Keep the body in proportion to the change. Open with the problem the commit
+  solves, in plain sentences that a reader without the branch's context can
+  follow. Then record only what a future reader would question, such as a
+  decision that looks surprising or an alternative they'd reach for. Leave out
+  what the diff shows, and explain how code works in code comments instead.
+  Where a body has several points to cover, list them as bullets rather than
+  long paragraphs. A body that needs many paragraphs usually means the commit
+  should be split.
 - Record rejected alternatives, especially where the code as written could
   surprise a future reader — knowing what was considered and dismissed saves
   them re-treading it.
