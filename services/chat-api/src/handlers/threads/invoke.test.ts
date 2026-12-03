@@ -393,6 +393,34 @@ describe('handler', () => {
         },
       );
     });
+
+    it("stores the agent's blocked message in place of what streamed when the guardrail steps in", async () => {
+      const events = completedRunEvents();
+      send.mockResolvedValueOnce({
+        response: aguiEventStream([
+          ...events.slice(0, -1),
+          {
+            type: EventType.CUSTOM,
+            name: 'guardrailTriggered',
+            value: { blocked: 'assistant', content: 'Message blocked' },
+          },
+          ...events.slice(-1),
+        ]),
+      });
+
+      await runHandler(
+        apiGatewayProxyEventFixture(validRequest(), END_USER_ID_HEADER),
+      );
+
+      const [, messages, turns] = finishRun.mock.calls[0];
+      expect(messages[1]).toMatchObject({ content: 'Message blocked' });
+      expect(turns).toMatchObject({
+        assistantTurnMessages: [
+          { id: 'msg-1', role: 'assistant', content: 'Message blocked' },
+        ],
+        guardrailBlocked: 'assistant',
+      });
+    });
   });
 
   describe('run claims', () => {

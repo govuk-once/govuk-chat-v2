@@ -59,6 +59,17 @@ Of the events the agent sends, the stream carries only `RUN_STARTED`,
 `RUN_FINISHED`, `RUN_ERROR` and `TEXT_MESSAGE_*`. The API drops the rest,
 such as tool calls and `RAW` events, before it streams or stores anything.
 
+### When the guardrail steps in
+
+When the agent's guardrail blocks a user message or an assistant message, the
+agent sends a `guardrailTriggered` event, which the
+[agent's README](../agentic-answers-agent/README.md#when-the-guardrail-steps-in)
+describes. The API stores the event's `content` as the assistant turn's
+message, in place of what streamed, and sets the assistant turn's
+`guardrailBlocked` to the event's `blocked`. If the API can't read the event,
+it ends the stream with `RUN_ERROR` rather than store an assistant message the
+guardrail may have blocked.
+
 ## Turns
 
 Each run is also stored as a user turn and an assistant turn.
