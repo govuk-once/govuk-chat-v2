@@ -41,18 +41,19 @@ function queryFrom(systemThreadId: string, from?: TurnCursor) {
     : query.gt({ createdAt, turnId });
 }
 
-function compare(a: string, b: string): number {
+function compareStrings(a: string, b: string): number {
   if (a === b) {
     return 0;
   }
   return a < b ? -1 : 1;
 }
 
-function byPosition(order: Order) {
+function orderByTurnPosition(order: Order) {
   const direction = order === 'asc' ? 1 : -1;
   return (a: TurnPosition, b: TurnPosition): number =>
     direction *
-    (compare(a.createdAt, b.createdAt) || compare(a.turnId, b.turnId));
+    (compareStrings(a.createdAt, b.createdAt) ||
+      compareStrings(a.turnId, b.turnId));
 }
 
 interface TurnBatch {
@@ -119,7 +120,7 @@ async function readTurns(
     cursor = batch.cursor;
   } while (cursor !== undefined && turns.length <= TURN_PAGE_SIZE);
 
-  return turns.toSorted(byPosition(order));
+  return turns.toSorted(orderByTurnPosition(order));
 }
 
 export async function getTurnPage(
