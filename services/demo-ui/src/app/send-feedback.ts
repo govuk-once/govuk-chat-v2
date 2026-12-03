@@ -4,18 +4,18 @@ export type FeedbackOutcome = 'recorded' | 'already-given' | 'failed';
 
 interface SendFeedbackInput {
   threadId: string;
-  messageId: string;
+  turnId: string;
   reaction: Reaction;
 }
 
 export async function sendFeedback({
   threadId,
-  messageId,
+  turnId,
   reaction,
 }: SendFeedbackInput): Promise<FeedbackOutcome> {
   try {
     const response = await fetch(
-      `/api/chat/threads/${threadId}/messages/${messageId}/feedback`,
+      `/api/chat/threads/${threadId}/turns/${turnId}/feedback`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

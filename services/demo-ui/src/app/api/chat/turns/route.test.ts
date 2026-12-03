@@ -5,21 +5,20 @@ import { endUserIdFor } from '#chat-api/end-user-id.ts';
 
 const THREAD_ID = crypto.randomUUID();
 const USER_SUB = crypto.randomUUID();
-const USER_MESSAGE = {
-  id: crypto.randomUUID(),
-  role: 'user',
-  content: 'Tell me about SSP',
-};
-const ASSISTANT_MESSAGES = [
-  { id: crypto.randomUUID(), role: 'assistant', content: 'SSP is...' },
-  { id: crypto.randomUUID(), role: 'assistant', content: 'It lasts...' },
-];
 const TURNS = [
-  { id: crypto.randomUUID(), sender: 'user', messages: [USER_MESSAGE] },
+  {
+    id: crypto.randomUUID(),
+    sender: 'user',
+    messages: [
+      { id: crypto.randomUUID(), role: 'user', content: 'Tell me about SSP' },
+    ],
+  },
   {
     id: crypto.randomUUID(),
     sender: 'assistant',
-    messages: ASSISTANT_MESSAGES,
+    messages: [
+      { id: crypto.randomUUID(), role: 'assistant', content: 'SSP is...' },
+    ],
   },
 ];
 
@@ -41,21 +40,21 @@ beforeEach(() => {
   readSession.mockResolvedValue({ sub: USER_SUB });
 });
 
-function messagesRequest(cookie = `thread_id=${THREAD_ID}`): NextRequest {
+function turnsRequest(cookie = `thread_id=${THREAD_ID}`): NextRequest {
   return new NextRequest('http://localhost/api/chat/turns', {
     headers: { cookie },
   });
 }
 
 describe('GET', () => {
-  it("returns each turn's messages using the signed-in user sub and renews the thread cookie", async () => {
+  it("returns the thread's turns using the signed-in user sub and renews the thread cookie", async () => {
     listThreadTurns.mockResolvedValueOnce(
       Response.json({
         turns: TURNS,
         earlierTurnsUrl: `/v1/threads/${THREAD_ID}/turns?cursor=x`,
       }),
     );
-    const request = messagesRequest();
+    const request = turnsRequest();
 
     const response = await testEnv.GET(request);
 
@@ -64,37 +63,35 @@ describe('GET', () => {
       endUserId: endUserIdFor(USER_SUB),
       signal: request.signal,
     });
-    expect(await response.json()).toEqual({
-      messages: [USER_MESSAGE, ...ASSISTANT_MESSAGES],
-    });
+    expect(await response.json()).toEqual({ turns: TURNS });
     expect(response.cookies.get('thread_id')?.value).toBe(THREAD_ID);
   });
 
-  it('returns no messages when there is no thread cookie', async () => {
-    const response = await testEnv.GET(messagesRequest(''));
+  it('returns no turns when there is no thread cookie', async () => {
+    const response = await testEnv.GET(turnsRequest(''));
 
-    expect(await response.json()).toEqual({ messages: [] });
+    expect(await response.json()).toEqual({ turns: [] });
     expect(listThreadTurns).not.toHaveBeenCalled();
   });
 
   it('returns 401 when the session is invalid', async () => {
     readSession.mockResolvedValue(undefined);
 
-    const response = await testEnv.GET(messagesRequest());
+    const response = await testEnv.GET(turnsRequest());
 
     expect(response.status).toBe(401);
     expect(listThreadTurns).not.toHaveBeenCalled();
   });
 
-  it('returns no messages when the API does not find the thread', async () => {
+  it('returns no turns when the API does not find the thread', async () => {
     listThreadTurns.mockResolvedValueOnce(
       Response.json({ error: 'Thread not found' }, { status: 404 }),
     );
 
-    const response = await testEnv.GET(messagesRequest());
+    const response = await testEnv.GET(turnsRequest());
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ messages: [] });
+    expect(await response.json()).toEqual({ turns: [] });
   });
 
   it('returns the API status with a generic error when the API fails', async () => {
@@ -102,7 +99,7 @@ describe('GET', () => {
       Response.json({ error: 'Internal Server Error' }, { status: 500 }),
     );
 
-    const response = await testEnv.GET(messagesRequest());
+    const response = await testEnv.GET(turnsRequest());
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: 'Chat API request failed' });

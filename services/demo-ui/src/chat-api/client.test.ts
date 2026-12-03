@@ -169,10 +169,10 @@ describe('listThreadTurns', () => {
 });
 
 describe('giveFeedback', () => {
-  it('posts the reaction to the message feedback endpoint and returns the response', async () => {
+  it('posts the reaction to the turn feedback endpoint and returns the response', async () => {
     const input = {
       threadId: crypto.randomUUID(),
-      messageId: crypto.randomUUID(),
+      turnId: crypto.randomUUID(),
       endUserId: crypto.randomUUID(),
       reaction: 'positive' as const,
       signal: new AbortController().signal,
@@ -182,7 +182,7 @@ describe('giveFeedback', () => {
 
     const [url, init] = fetchMock.mock.calls.at(-1)!;
     expect(url).toBe(
-      `${CHAT_API_URL}v1/threads/${input.threadId}/messages/${input.messageId}/feedback`,
+      `${CHAT_API_URL}v1/threads/${input.threadId}/turns/${input.turnId}/feedback`,
     );
     expect(init?.method).toBe('POST');
     expect(init?.body).toBe(JSON.stringify({ reaction: 'positive' }));

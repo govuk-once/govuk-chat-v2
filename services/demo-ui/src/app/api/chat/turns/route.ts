@@ -16,7 +16,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const threadId = readThreadId(request.cookies);
   if (!threadId) {
-    return NextResponse.json({ messages: [] });
+    return NextResponse.json({ turns: [] });
   }
 
   const upstream = await listThreadTurns({
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   if (upstream.status === 404) {
     await upstream.body?.cancel();
-    return NextResponse.json({ messages: [] });
+    return NextResponse.json({ turns: [] });
   }
   if (!upstream.ok) {
     await upstream.body?.cancel();
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const { turns } = (await upstream.json()) as ThreadTurnsBody;
   const response = NextResponse.json(
-    { messages: turns.flatMap((turn) => turn.messages) },
+    { turns },
     { headers: { 'Cache-Control': 'no-store' } },
   );
   setThreadId(response, threadId);
