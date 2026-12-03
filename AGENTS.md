@@ -223,6 +223,10 @@ For code itself, prefer making it self-documenting over describing it:
   out of date the way comments do. Use a comment only where code is genuinely
   cryptic, or to explain an unobvious decision that the code can't express on
   its own.
+- Mark temporary code with a `TODO:` comment saying what it's waiting on and
+  what removes it, such as a copy that replaces something being deleted,
+  placeholder content, or a workaround for an upstream bug. Without one, a
+  reader takes it for the intended design.
 - Prefer restrictive type signatures over documentation. A precise type tells a
   developer (and their IDE) how to use a function far more reliably than prose
   describing parameters. Reach for tighter typing before reaching for docs.
