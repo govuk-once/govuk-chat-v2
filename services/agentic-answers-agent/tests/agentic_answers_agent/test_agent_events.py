@@ -1,10 +1,12 @@
 from typing import Any
 
+import pytest
 from ag_ui.core import (
     BaseEvent,
     CustomEvent,
     EventType,
     RawEvent,
+    RunAgentInput,
     RunFinishedEvent,
     RunStartedEvent,
     TextMessageContentEvent,
@@ -12,12 +14,15 @@ from ag_ui.core import (
     TextMessageStartEvent,
     ToolCallResultEvent,
 )
+from ag_ui_strands import ToolResultContext
 
 from agentic_answers_agent.agent_events import (
     BLOCKED_INPUT_MESSAGE,
     BLOCKED_OUTPUT_MESSAGE,
     AgentEvents,
+    out_of_scope_answer,
 )
+from agentic_answers_agent.tools.out_of_scope import CANNED_ANSWERS
 
 
 def guardrail_trace_event(guardrail: dict[str, Any]) -> RawEvent:
@@ -181,6 +186,13 @@ class TestAgentEvents:
             guardrail_triggered("assistant", BLOCKED_OUTPUT_MESSAGE)
         ]
 
+    def test_handle_broadcasts_out_of_scope(self):
+        out_of_scope = CustomEvent(
+            type=EventType.CUSTOM, name="outOfScope", value={"category": "about_mps"}
+        )
+
+        assert handled([out_of_scope]) == [out_of_scope]
+
     def test_handle_drops_events_that_are_not_broadcast(self):
         max_tokens = CustomEvent(
             type=EventType.CUSTOM,
@@ -192,3 +204,56 @@ class TestAgentEvents:
         assert handled([raw_event, search_result, max_tokens, run_finished]) == [
             run_finished
         ]
+
+
+def out_of_scope_result(tool_input: dict[str, Any]) -> ToolResultContext:
+    return ToolResultContext(
+        input_data=RunAgentInput(
+            thread_id="t",
+            run_id="r",
+            state={},
+            messages=[],
+            tools=[],
+            context=[],
+            forwarded_props={},
+        ),
+        tool_name="out_of_scope",
+        tool_use_id="tool-1",
+        tool_input=tool_input,
+        args_str="",
+        result_data="",
+        message_id="msg-1",
+    )
+
+
+class TestOutOfScopeAnswer:
+    @pytest.mark.asyncio
+    async def test_out_of_scope_answer_sends_the_category_and_its_canned_answer(
+        self,
+    ):
+        events = [
+            event
+            async for event in out_of_scope_answer(
+                out_of_scope_result({"category": "about_mps"})
+            )
+        ]
+
+        assert events == [
+            CustomEvent(
+                type=EventType.CUSTOM,
+                name="outOfScope",
+                value={"category": "about_mps"},
+            ),
+            *text_message("msg-1", CANNED_ANSWERS["about_mps"]),
+        ]
+
+    @pytest.mark.asyncio
+    async def test_out_of_scope_answer_sends_nothing_for_an_unknown_category(self):
+        events = [
+            event
+            async for event in out_of_scope_answer(
+                out_of_scope_result({"category": "about_cats"})
+            )
+        ]
+
+        assert events == []

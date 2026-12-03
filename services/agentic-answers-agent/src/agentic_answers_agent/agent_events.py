@@ -1,6 +1,18 @@
+from collections.abc import AsyncIterator
 from typing import Any, Literal
 
-from ag_ui.core import BaseEvent, CustomEvent, EventType, RawEvent
+from ag_ui.core import (
+    BaseEvent,
+    CustomEvent,
+    EventType,
+    RawEvent,
+    TextMessageContentEvent,
+    TextMessageEndEvent,
+    TextMessageStartEvent,
+)
+from ag_ui_strands import ToolResultContext
+
+from agentic_answers_agent.tools.out_of_scope import CANNED_ANSWERS
 
 # Each has the same wording as the guardrail's own message, in
 # cdk/src/bedrock-guardrail-configs/basic-guardrail.ts, which Bedrock streams
@@ -39,6 +51,7 @@ BROADCAST_EVENTS: frozenset[BroadcastEvent] = frozenset(
         _broadcast_event(EventType.TEXT_MESSAGE_CONTENT),
         _broadcast_event(EventType.TEXT_MESSAGE_END),
         _broadcast_event(EventType.CUSTOM, name="guardrailTriggered"),
+        _broadcast_event(EventType.CUSTOM, name="outOfScope"),
     }
 )
 
@@ -111,3 +124,30 @@ class AgentEvents:
             case list():
                 return any(self._has_blocked_policy(item) for item in assessment)
         return False
+
+
+# ag-ui-strands doesn't stream the canned answer the out_of_scope tool ends the
+# turn with, so this sends it. ag-ui-strands also calls this when Strands
+# rejects the tool's input, such as an unknown category. The model then sees
+# the error and carries on, so this sends nothing.
+async def out_of_scope_answer(context: ToolResultContext) -> AsyncIterator[BaseEvent]:
+    match context.tool_input:
+        case {"category": str() as category} if category in CANNED_ANSWERS:
+            yield CustomEvent(
+                type=EventType.CUSTOM,
+                name="outOfScope",
+                value={"category": category},
+            )
+            yield TextMessageStartEvent(
+                type=EventType.TEXT_MESSAGE_START,
+                message_id=context.message_id,
+                role="assistant",
+            )
+            yield TextMessageContentEvent(
+                type=EventType.TEXT_MESSAGE_CONTENT,
+                message_id=context.message_id,
+                delta=CANNED_ANSWERS[category],
+            )
+            yield TextMessageEndEvent(
+                type=EventType.TEXT_MESSAGE_END, message_id=context.message_id
+            )

@@ -4,7 +4,12 @@ from contextlib import aclosing
 from typing import Any
 
 from ag_ui.core import BaseEvent, RunAgentInput
-from ag_ui_strands import StrandsAgent, StrandsAgentConfig, create_strands_app
+from ag_ui_strands import (
+    StrandsAgent,
+    StrandsAgentConfig,
+    ToolBehavior,
+    create_strands_app,
+)
 from bedrock_agentcore.memory.integrations.strands.config import AgentCoreMemoryConfig
 from bedrock_agentcore.memory.integrations.strands.session_manager import (
     AgentCoreMemorySessionManager,
@@ -14,7 +19,8 @@ from strands import Agent
 from strands.agent.conversation_manager import SlidingWindowConversationManager
 from strands.models import BedrockModel
 
-from agentic_answers_agent.agent_events import AgentEvents
+from agentic_answers_agent.agent_events import AgentEvents, out_of_scope_answer
+from agentic_answers_agent.tools.out_of_scope import out_of_scope
 from agentic_answers_agent.tools.search_govuk import (
     chunked_content_retriever,
     search_govuk_content,
@@ -65,6 +71,9 @@ agent_config = StrandsAgentConfig(
     # the actual messages from the stream as they arrive too.
     # https://github.com/ag-ui-protocol/ag-ui/blob/11f03fa65c4fa22a8637d3f6e06e77d8c1b9ae78/integrations/aws-strands/python/src/ag_ui_strands/config.py#L112-L121
     emit_messages_snapshot=False,
+    tool_behaviors={
+        out_of_scope.tool_name: ToolBehavior(custom_result_handler=out_of_scope_answer),
+    },
 )
 
 agent = Agent(
@@ -82,7 +91,7 @@ agent = Agent(
         guardrail_latest_message=True,
     ),
     system_prompt=system_prompt,
-    tools=[search_govuk_content],
+    tools=[search_govuk_content, out_of_scope],
     conversation_manager=SlidingWindowConversationManager(
         window_size=CONVERSATION_WINDOW_SIZE
     ),
