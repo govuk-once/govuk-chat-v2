@@ -31,12 +31,12 @@ The Claude Code skills for this repository are listed in
 
 ## Technical documentation
 
-### Installing dependencies
+### Working on your local machine
 
-This project uses Python and NodeJS, these are installed with
+This project uses Python and Node.js, which are installed with
 [mise](https://mise.jdx.dev/getting-started.html).
 
-To set-up your environment run `scripts/dev-prepare.sh`.
+To set up your environment run `scripts/dev-prepare.sh`.
 
 To authenticate with AWS for dev deployments you'll need
 [GDS CLI](https://github.com/alphagov/gds-cli) and an AWS role to assume. You
@@ -45,6 +45,27 @@ can authenticate with `source scripts/refresh-dev-aws-credentials.sh`.
 If you need to use a different AWS role than the default
 (`once-chat-development-admin`) you can export this as a variable
 `export AWS_ROLE=your-aws-role`.
+
+### Working in a Docker SBX sandbox
+
+There is a
+[Docker SBX environment](https://docs.docker.com/ai/sandboxes/configuration/environment-files/)
+for using [Claude Code](https://claude.com/product/claude-code) with this
+project, in
+[govuk-chat-v2-sbx-env](https://github.com/govuk-once/govuk-chat-v2-sbx-env).
+
+A sandbox using it already has the tools this project needs, so there's no
+need to run `scripts/dev-prepare.sh`. It differs from your own machine in a
+few ways:
+
+- AWS credentials come from that repo's `scripts/setup-aws-credentials.sh`,
+  run on your host, rather than from
+  `scripts/refresh-dev-aws-credentials.sh`, as the sandbox has no GDS CLI.
+- `$USER` is your username with a `-sbx` suffix, so the sandbox deploys and
+  tests its own environment, separate from your own machine's.
+- A service you run in the sandbox, such as the Demo UI, is only reachable
+  from your host once you publish its port, by running
+  `sbx port publish <sandbox-name> <port>:<port>` on your host.
 
 ## Decisions
 
