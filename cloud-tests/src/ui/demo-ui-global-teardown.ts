@@ -2,11 +2,11 @@ import {
   AdminDeleteUserCommand,
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
-import { RUN_CONTEXT } from './run-context.ts';
+import { DEMO_UI_RUN_CONTEXT } from './demo-ui-run-context.ts';
 
-export default async function globalTeardown(): Promise<void> {
-  const userPoolId = process.env[RUN_CONTEXT.userPoolId];
-  const username = process.env[RUN_CONTEXT.username];
+export default async function demoUiGlobalTeardown(): Promise<void> {
+  const userPoolId = process.env[DEMO_UI_RUN_CONTEXT.userPoolId];
+  const username = process.env[DEMO_UI_RUN_CONTEXT.username];
   // Playwright runs teardown even when global setup failed before creating
   // the user.
   if (!userPoolId || !username) {
