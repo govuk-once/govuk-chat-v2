@@ -57,6 +57,8 @@ ENVIRONMENT=test-pr-123 cloud-tests/scripts/test.sh  # another environment
 cloud-tests/scripts/test-ui.sh --headed              # watch the browser
 ```
 
+`--headed` doesn't work in a Docker SBX sandbox, which has no display.
+
 The tests find the environment's stacks by the `Environment` and
 `ServiceName` tags CDK gives them (see
 [`cdk/src/constants/environment.ts`](../cdk/src/constants/environment.ts)),

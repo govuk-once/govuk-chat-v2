@@ -37,6 +37,31 @@ exit_with_optional_suggestion() {
     exit 1
 }
 
+# Docker SBX sandboxes don't have the GDS CLI. Their AWS credentials come from
+# an AWS CLI profile set up from the host, rather than env vars, so all we can
+# check is that they work.
+check_sandbox_credentials() {
+    echo_if_verbose "== Checking AWS credentials in Docker SBX sandbox =="
+
+    if aws sts get-caller-identity >/dev/null 2>&1; then
+        echo_if_verbose "AWS credentials are valid."
+        exit 0
+    fi
+
+    echo "AWS credentials in this sandbox are missing or expired." >&2
+    if $suggestion; then
+        printf "%s" "Refresh them by running " \
+                    "\`scripts/setup-aws-credentials.sh\` from the " \
+                    "govuk-chat-v2-sbx-env repo on your host" >&2
+        echo >&2
+    fi
+    exit 1
+}
+
+if [[ -n "${IS_SBX:-}" ]]; then
+    check_sandbox_credentials
+fi
+
 expected_aws_role="${AWS_ROLE:-once-chat-development-admin}"
 
 echo_if_verbose "== Checking for AWS env vars =="
