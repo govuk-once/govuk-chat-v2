@@ -169,6 +169,8 @@ for tests that are necessary and sufficient to test our logic paths.
 We use cloud tests for system testing and are opinionated on when we add
 them - see:
 [When to add a cloud test](cloud-tests/README.md#when-to-add-a-cloud-test).
+Name them after the service they start at - see
+[Organising the tests](cloud-tests/README.md#organising-the-tests).
 
 #### Documentation
 

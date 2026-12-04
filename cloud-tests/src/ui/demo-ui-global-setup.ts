@@ -6,7 +6,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { chatApiOutputs, demoUiOutputs } from '../environment.ts';
-import { RUN_CONTEXT } from './run-context.ts';
+import { DEMO_UI_RUN_CONTEXT } from './demo-ui-run-context.ts';
 
 // ECS tasks can still be starting after CloudFormation reports the deploy
 // complete.
@@ -62,8 +62,8 @@ async function createTestUser(userPoolId: string): Promise<void> {
   );
   // Set as soon as the user exists, so teardown deletes it even if setting
   // the password fails.
-  process.env[RUN_CONTEXT.userPoolId] = userPoolId;
-  process.env[RUN_CONTEXT.username] = username;
+  process.env[DEMO_UI_RUN_CONTEXT.userPoolId] = userPoolId;
+  process.env[DEMO_UI_RUN_CONTEXT.username] = username;
 
   // Permanent skips the forced password change on first sign-in.
   await cognito.send(
@@ -74,17 +74,17 @@ async function createTestUser(userPoolId: string): Promise<void> {
       Permanent: true,
     }),
   );
-  process.env[RUN_CONTEXT.password] = password;
+  process.env[DEMO_UI_RUN_CONTEXT.password] = password;
 }
 
-export default async function globalSetup(): Promise<void> {
+export default async function demoUiGlobalSetup(): Promise<void> {
   const [{ endpointUrl }, { userPoolId }] = await Promise.all([
     demoUiOutputs(),
     chatApiOutputs(),
   ]);
 
   await waitForHealthyDemoUi(endpointUrl);
-  process.env[RUN_CONTEXT.demoUiUrl] = endpointUrl;
+  process.env[DEMO_UI_RUN_CONTEXT.url] = endpointUrl;
 
   await createTestUser(userPoolId);
 }
