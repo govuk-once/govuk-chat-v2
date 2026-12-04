@@ -1,19 +1,13 @@
 import type { MiddlewareObj, Request } from '@middy/core';
-import type { z } from 'zod';
 import { logger } from '../logging/logger.ts';
+import type {
+  ErrorResponse,
+  ValidationErrorResponse,
+} from '../schemas/responses.ts';
 
-export type FlattenedError = ReturnType<typeof z.flattenError>;
-
-export interface SimpleErrorBody {
-  error: string;
-}
-
-export interface ValidationErrorBody {
-  error: string;
-  details: FlattenedError;
-}
-
-export type ErrorBody = SimpleErrorBody | ValidationErrorBody;
+// Typed rather than parsed, unlike success bodies: every error body is built
+// here from a string or z.flattenError's output, so the type is enough.
+export type ErrorBody = ErrorResponse | ValidationErrorResponse;
 
 export interface JsonErrorResponse {
   statusCode: number;

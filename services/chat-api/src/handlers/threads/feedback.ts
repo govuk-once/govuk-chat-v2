@@ -19,6 +19,8 @@ import {
   type JsonErrorResponse,
 } from '../../http/errors.ts';
 import { endUserRequestHandler } from '../../http/end-user-request-handler.ts';
+import { buildJsonResponse } from '../../http/json-response.ts';
+import { FeedbackRecordedSchema } from '../../schemas/responses.ts';
 import { logger } from '../../logging/logger.ts';
 import { lookupThread } from '../../persistence/messages.ts';
 import {
@@ -66,11 +68,7 @@ async function giveFeedback(
     return buildJsonErrorResponse(statusCode, { error });
   }
 
-  return {
-    statusCode: 201,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({}),
-  };
+  return buildJsonResponse(201, FeedbackRecordedSchema, {});
 }
 
 export const handler = endUserRequestHandler({

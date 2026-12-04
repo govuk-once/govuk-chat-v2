@@ -1,0 +1,1199 @@
+openapi: 3.2.0
+info:
+  title: GOV.UK Chat API
+  version: 1.0.0
+  description: Lets a client converse with GOV.UK Chat on behalf of its end users.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://{restApiId}.execute-api.{region}.amazonaws.com/{stage}
+    variables:
+      restApiId:
+        default: example
+      region:
+        default: eu-west-1
+      stage:
+        default: dev
+tags:
+  - name: Threads
+    description: An end user's conversation with GOV.UK Chat, and its messages.
+security:
+  - cognito:
+      - chat-api/invoke
+paths:
+  /v1/threads/invoke:
+    post:
+      operationId: invokeThread
+      tags:
+        - Threads
+      summary: Send a message to a thread and stream the reply
+      parameters:
+        - in: header
+          name: end-user-id
+          schema:
+            type: string
+            format: uuid
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunAgentInput"
+      responses:
+        "200":
+          description: A stream of AG-UI events, starting with `RUN_STARTED` and ending
+            with `RUN_FINISHED` or `RUN_ERROR`.
+          content:
+            text/event-stream:
+              itemSchema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: string
+                    contentMediaType: application/json
+                    contentSchema:
+                      $ref: "#/components/schemas/AgentEvent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: The thread is already running, or the run or message id has been
+            used before on this thread.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/InvalidBody"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/threads/{threadId}/messages:
+    get:
+      operationId: listThreadMessages
+      tags:
+        - Threads
+      summary: List a thread's messages
+      parameters:
+        - in: header
+          name: end-user-id
+          schema:
+            type: string
+            format: uuid
+          required: true
+        - in: path
+          name: threadId
+          schema:
+            type: string
+            format: uuid
+          required: true
+        - in: query
+          name: cursor
+          schema:
+            type: string
+            format: base64url
+            contentEncoding: base64url
+      responses:
+        "200":
+          description: A page of messages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessagesPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/ThreadNotFound"
+        "422":
+          $ref: "#/components/responses/InvalidParameters"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/threads/{threadId}/messages/{messageId}/feedback:
+    post:
+      operationId: giveMessageFeedback
+      tags:
+        - Threads
+      summary: React to an assistant message
+      parameters:
+        - in: header
+          name: end-user-id
+          schema:
+            type: string
+            format: uuid
+          required: true
+        - in: path
+          name: threadId
+          schema:
+            type: string
+            format: uuid
+          required: true
+        - in: path
+          name: messageId
+          schema:
+            type: string
+            format: uuid
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageFeedback"
+      responses:
+        "201":
+          description: The reaction was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedbackRecorded"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: The thread or message does not exist for this end user, has
+            expired, or the message is a user message.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: The message already has a reaction.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/InvalidBody"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/threads/{threadId}/turns:
+    get:
+      operationId: listThreadTurns
+      tags:
+        - Threads
+      summary: List a thread's turns
+      parameters:
+        - in: header
+          name: end-user-id
+          schema:
+            type: string
+            format: uuid
+          required: true
+        - in: path
+          name: threadId
+          schema:
+            type: string
+            format: uuid
+          required: true
+        - in: query
+          name: cursor
+          schema:
+            type: string
+            format: base64url
+            contentEncoding: base64url
+      responses:
+        "200":
+          description: A page of turns.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TurnsPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/ThreadNotFound"
+        "422":
+          $ref: "#/components/responses/InvalidParameters"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  schemas:
+    RunAgentInput:
+      type: object
+      properties:
+        threadId:
+          type: string
+          format: uuid
+        runId:
+          type: string
+          format: uuid
+        parentRunId:
+          not: {}
+        state:
+          type: object
+          properties: {}
+          additionalProperties: false
+        forwardedProps:
+          type: object
+          properties: {}
+          additionalProperties: false
+        messages:
+          minItems: 1
+          type: array
+          items:
+            $ref: "#/components/schemas/InputMessage"
+        tools:
+          type: array
+          prefixItems: []
+          items: false
+          maxItems: 0
+        context:
+          type: array
+          prefixItems: []
+          items: false
+          maxItems: 0
+      required:
+        - threadId
+        - runId
+        - messages
+      additionalProperties: false
+    InputMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - user
+            - assistant
+            - system
+            - tool
+        content:
+          type: string
+          minLength: 1
+      required:
+        - id
+        - role
+        - content
+      additionalProperties: false
+    MessageFeedback:
+      type: object
+      properties:
+        reaction:
+          type: string
+          enum:
+            - positive
+            - negative
+      required:
+        - reaction
+      additionalProperties: false
+    RunStartedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: RUN_STARTED
+        timestamp:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        rawEvent: {}
+        metadata:
+          type: object
+        threadId:
+          type: string
+        runId:
+          type: string
+        protocolVersion:
+          type: string
+        parentRunId:
+          type: string
+      required:
+        - type
+        - threadId
+        - runId
+      additionalProperties: {}
+    RunFinishedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: RUN_FINISHED
+        timestamp:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        rawEvent: {}
+        metadata:
+          type: object
+        threadId:
+          type: string
+        runId:
+          type: string
+        result: {}
+        outcome:
+          oneOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: success
+                pendingToolCallIds:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - type
+              additionalProperties: {}
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: interrupt
+                interrupts:
+                  minItems: 1
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      subagentRunId:
+                        type: string
+                      id:
+                        type: string
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                      toolCallId:
+                        type: string
+                      responseSchema:
+                        type: object
+                      expiresAt:
+                        type: string
+                      metadata:
+                        type: object
+                    required:
+                      - id
+                      - reason
+                    additionalProperties: {}
+              required:
+                - type
+                - interrupts
+              additionalProperties: {}
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: cancelled
+              required:
+                - type
+              additionalProperties: {}
+          type: object
+        usage:
+          type: array
+          items:
+            type: object
+            properties:
+              provider:
+                type: string
+              model:
+                type: string
+              inputTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              outputTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              totalTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              reasoningTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              cachedInputTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              cacheWriteInputTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            additionalProperties: {}
+      required:
+        - type
+        - threadId
+        - runId
+      additionalProperties: {}
+    RunErrorEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: RUN_ERROR
+        timestamp:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        rawEvent: {}
+        metadata:
+          type: object
+        message:
+          type: string
+        code:
+          type: string
+        usage:
+          type: array
+          items:
+            type: object
+            properties:
+              provider:
+                type: string
+              model:
+                type: string
+              inputTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              outputTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              totalTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              reasoningTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              cachedInputTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              cacheWriteInputTokens:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            additionalProperties: {}
+      required:
+        - type
+        - message
+      additionalProperties: {}
+    TextMessageStartEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: TEXT_MESSAGE_START
+        timestamp:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        rawEvent: {}
+        metadata:
+          type: object
+        subagentRunId:
+          type: string
+        messageId:
+          type: string
+        role:
+          type: string
+          enum:
+            - developer
+            - system
+            - assistant
+            - user
+        name:
+          type: string
+      required:
+        - type
+        - messageId
+      additionalProperties: {}
+    TextMessageContentEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: TEXT_MESSAGE_CONTENT
+        timestamp:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        rawEvent: {}
+        metadata:
+          type: object
+        subagentRunId:
+          type: string
+        messageId:
+          type: string
+        delta:
+          type: string
+      required:
+        - type
+        - messageId
+        - delta
+      additionalProperties: {}
+    TextMessageEndEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: TEXT_MESSAGE_END
+        timestamp:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        rawEvent: {}
+        metadata:
+          type: object
+        subagentRunId:
+          type: string
+        messageId:
+          type: string
+      required:
+        - type
+        - messageId
+      additionalProperties: {}
+    GatewayMessage:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+      additionalProperties: false
+      description: API Gateway's default error body.
+      example:
+        message: Unauthorized
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Thread not found
+      required:
+        - error
+      additionalProperties: false
+      description: A request the API could not fulfil.
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Messages retrieval error
+        details:
+          type: object
+          properties:
+            formErrors:
+              type: array
+              items:
+                type: string
+            fieldErrors:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+          required:
+            - formErrors
+            - fieldErrors
+          additionalProperties: false
+          description: The validation problems, as `formErrors` for the input as a whole
+            and `fieldErrors` keyed by field name.
+          example:
+            formErrors: []
+            fieldErrors:
+              threadId:
+                - threadId must be a valid UUID
+      required:
+        - error
+        - details
+      additionalProperties: false
+      description: A header, parameter or body that failed validation.
+    MessagesPage:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            anyOf:
+              - $ref: "#/components/schemas/UserMessage"
+              - $ref: "#/components/schemas/AssistantMessageWithFeedback"
+              - $ref: "#/components/schemas/AssistantMessageAwaitingFeedback"
+        earlierMessagesUrl:
+          description: The relative path to the page before this one, if there is one.
+          example: /v1/threads/{threadId}/messages?cursor=eyJkaXJlY3Rpb24iOi
+          type: string
+        laterMessagesUrl:
+          description: The relative path to the page after this one, if there is one.
+          example: /v1/threads/{threadId}/messages?cursor=eyJkaXJlY3Rpb24iOi
+          type: string
+      required:
+        - messages
+      additionalProperties: false
+      description: Up to 100 of a thread's messages, oldest first.
+    UserMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        role:
+          type: string
+          const: user
+      required:
+        - id
+        - content
+        - createdAt
+        - role
+      additionalProperties: false
+    AssistantMessageWithFeedback:
+      type: object
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        role:
+          type: string
+          const: assistant
+        feedback:
+          $ref: "#/components/schemas/Feedback"
+      required:
+        - id
+        - content
+        - createdAt
+        - role
+        - feedback
+      additionalProperties: false
+      description: An assistant message the end user has reacted to.
+    Feedback:
+      type: object
+      properties:
+        reaction:
+          type: string
+          enum:
+            - positive
+            - negative
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - reaction
+        - createdAt
+      additionalProperties: false
+    AssistantMessageAwaitingFeedback:
+      type: object
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        role:
+          type: string
+          const: assistant
+        feedbackUrl:
+          type: string
+          description: The relative path to give feedback on this message.
+      required:
+        - id
+        - content
+        - createdAt
+        - role
+        - feedbackUrl
+      additionalProperties: false
+      description: An assistant message the end user has not reacted to yet.
+    FeedbackRecorded:
+      type: object
+      properties: {}
+      additionalProperties: false
+      description: An empty object.
+    TurnsPage:
+      type: object
+      properties:
+        turns:
+          type: array
+          items:
+            oneOf:
+              - $ref: "#/components/schemas/UserTurn"
+              - $ref: "#/components/schemas/AssistantTurn"
+            type: object
+            discriminator:
+              propertyName: sender
+              mapping:
+                user: "#/components/schemas/UserTurn"
+                assistant: "#/components/schemas/AssistantTurn"
+        earlierTurnsUrl:
+          description: The relative path to the page before this one, if there is one.
+          example: /v1/threads/{threadId}/turns?cursor=eyJkaXJlY3Rpb24iOi
+          type: string
+        laterTurnsUrl:
+          description: The relative path to the page after this one, if there is one.
+          example: /v1/threads/{threadId}/turns?cursor=eyJkaXJlY3Rpb24iOi
+          type: string
+      required:
+        - turns
+      additionalProperties: false
+      description: Up to 100 of a thread's turns, oldest first.
+    UserTurn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        sender:
+          type: string
+          const: user
+        messages:
+          type: array
+          prefixItems:
+            - type: object
+              properties:
+                subagentRunId:
+                  type: string
+                id:
+                  type: string
+                role:
+                  type: string
+                  const: user
+                name:
+                  type: string
+                encryptedValue:
+                  type: string
+                metadata:
+                  type: object
+                content:
+                  anyOf:
+                    - type: string
+                    - type: array
+                      items:
+                        oneOf:
+                          - type: object
+                            properties:
+                              type:
+                                type: string
+                                const: text
+                              id:
+                                type: string
+                              text:
+                                type: string
+                              metadata: {}
+                            required:
+                              - type
+                              - text
+                            additionalProperties: {}
+                          - type: object
+                            properties:
+                              type:
+                                type: string
+                                const: image
+                              id:
+                                type: string
+                              source:
+                                oneOf:
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: data
+                                      value:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                      - mimeType
+                                    additionalProperties: {}
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: url
+                                      value:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                    additionalProperties: {}
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: file
+                                      value:
+                                        type: string
+                                      provider:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                    additionalProperties: {}
+                                type: object
+                              metadata: {}
+                            required:
+                              - type
+                              - source
+                            additionalProperties: {}
+                          - type: object
+                            properties:
+                              type:
+                                type: string
+                                const: audio
+                              id:
+                                type: string
+                              source:
+                                oneOf:
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: data
+                                      value:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                      - mimeType
+                                    additionalProperties: {}
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: url
+                                      value:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                    additionalProperties: {}
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: file
+                                      value:
+                                        type: string
+                                      provider:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                    additionalProperties: {}
+                                type: object
+                              metadata: {}
+                            required:
+                              - type
+                              - source
+                            additionalProperties: {}
+                          - type: object
+                            properties:
+                              type:
+                                type: string
+                                const: video
+                              id:
+                                type: string
+                              source:
+                                oneOf:
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: data
+                                      value:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                      - mimeType
+                                    additionalProperties: {}
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: url
+                                      value:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                    additionalProperties: {}
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: file
+                                      value:
+                                        type: string
+                                      provider:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                    additionalProperties: {}
+                                type: object
+                              metadata: {}
+                            required:
+                              - type
+                              - source
+                            additionalProperties: {}
+                          - type: object
+                            properties:
+                              type:
+                                type: string
+                                const: document
+                              id:
+                                type: string
+                              source:
+                                oneOf:
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: data
+                                      value:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                      - mimeType
+                                    additionalProperties: {}
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: url
+                                      value:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                    additionalProperties: {}
+                                  - type: object
+                                    properties:
+                                      type:
+                                        type: string
+                                        const: file
+                                      value:
+                                        type: string
+                                      provider:
+                                        type: string
+                                      mimeType:
+                                        type: string
+                                    required:
+                                      - type
+                                      - value
+                                    additionalProperties: {}
+                                type: object
+                              metadata: {}
+                            required:
+                              - type
+                              - source
+                            additionalProperties: {}
+                        type: object
+              required:
+                - id
+                - role
+                - content
+              additionalProperties: false
+          items: false
+          minItems: 1
+          maxItems: 1
+      required:
+        - id
+        - createdAt
+        - sender
+        - messages
+      additionalProperties: false
+    AssistantTurn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        sender:
+          type: string
+          const: assistant
+        messages:
+          type: array
+          items:
+            type: object
+            properties:
+              subagentRunId:
+                type: string
+              id:
+                type: string
+              role:
+                type: string
+                const: assistant
+              name:
+                type: string
+              encryptedValue:
+                type: string
+              metadata:
+                type: object
+              content:
+                type: string
+              toolCalls:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    type:
+                      type: string
+                      const: function
+                    function:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        arguments:
+                          type: string
+                      required:
+                        - name
+                        - arguments
+                      additionalProperties: {}
+                    encryptedValue:
+                      type: string
+                    metadata:
+                      type: object
+                  required:
+                    - id
+                    - type
+                    - function
+                  additionalProperties: {}
+            required:
+              - id
+              - role
+            additionalProperties: false
+      required:
+        - id
+        - createdAt
+        - sender
+        - messages
+      additionalProperties: false
+    AgentEvent:
+      oneOf:
+        - $ref: "#/components/schemas/RunStartedEvent"
+        - $ref: "#/components/schemas/RunFinishedEvent"
+        - $ref: "#/components/schemas/RunErrorEvent"
+        - $ref: "#/components/schemas/TextMessageStartEvent"
+        - $ref: "#/components/schemas/TextMessageContentEvent"
+        - $ref: "#/components/schemas/TextMessageEndEvent"
+      description: An AG-UI event. The API relays only these event types from the agent.
+      type: object
+      discriminator:
+        propertyName: type
+        mapping:
+          RUN_STARTED: "#/components/schemas/RunStartedEvent"
+          RUN_FINISHED: "#/components/schemas/RunFinishedEvent"
+          RUN_ERROR: "#/components/schemas/RunErrorEvent"
+          TEXT_MESSAGE_START: "#/components/schemas/TextMessageStartEvent"
+          TEXT_MESSAGE_CONTENT: "#/components/schemas/TextMessageContentEvent"
+          TEXT_MESSAGE_END: "#/components/schemas/TextMessageEndEvent"
+  responses:
+    Unauthorized:
+      description: The access token is missing, invalid, expired or lacks the
+        `chat-api/invoke` scope. Returned by API Gateway.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/GatewayMessage"
+    UnsupportedMediaType:
+      description: The request body is not `application/json`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidBody:
+      description: The request failed validation. A body that is not valid JSON gets
+        an error without `details`.
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: "#/components/schemas/ValidationError"
+              - $ref: "#/components/schemas/Error"
+    TooManyRequests:
+      description: A rate limit was exceeded. Returned by WAF or API Gateway.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InternalError:
+      description: An unexpected error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ThreadNotFound:
+      description: The thread does not exist for this end user, or has expired.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidParameters:
+      description: A header or parameter failed validation.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationError"
+  securitySchemes:
+    cognito:
+      type: oauth2
+      description: Cognito client credentials. The token endpoint is the
+        `TokenEndpoint` output of the environment's ChatApiStack.
+      flows:
+        clientCredentials:
+          tokenUrl: https://example.auth.eu-west-1.amazoncognito.com/oauth2/token
+          scopes:
+            chat-api/invoke: Invoke the Chat API

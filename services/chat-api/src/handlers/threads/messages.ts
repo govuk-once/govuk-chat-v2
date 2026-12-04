@@ -18,6 +18,11 @@ import {
   type JsonErrorResponse,
 } from '../../http/errors.ts';
 import { endUserRequestHandler } from '../../http/end-user-request-handler.ts';
+import { buildJsonResponse } from '../../http/json-response.ts';
+import {
+  MessagesPageSchema,
+  type ResponseMessage,
+} from '../../schemas/responses.ts';
 import { logger } from '../../logging/logger.ts';
 import {
   lookupThread,
@@ -38,13 +43,27 @@ function feedbackUrl(threadId: string, messageId: string): string {
   return `/v1/threads/${threadId}/messages/${messageId}/feedback`;
 }
 
-function feedbackFields(threadId: string, message: StoredMessage) {
+// Stored roles are only ever user or assistant; parsing the response rejects
+// anything else.
+function toResponseMessage(
+  threadId: string,
+  message: StoredMessage,
+): ResponseMessage {
+  const fields = {
+    id: message.messageId,
+    content: message.content,
+    createdAt: message.createdAt,
+  };
   if (message.role !== 'assistant') {
-    return {};
+    return { ...fields, role: message.role as 'user' };
   }
   return message.feedback
-    ? { feedback: message.feedback }
-    : { feedbackUrl: feedbackUrl(threadId, message.messageId) };
+    ? { ...fields, role: 'assistant', feedback: message.feedback }
+    : {
+        ...fields,
+        role: 'assistant',
+        feedbackUrl: feedbackUrl(threadId, message.messageId),
+      };
 }
 
 async function listMessages(
@@ -70,21 +89,13 @@ async function listMessages(
     ? messagesPageUrl(threadId, page.later)
     : undefined;
 
-  return {
-    statusCode: 200,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      messages: page.messages.map((message) => ({
-        id: message.messageId,
-        role: message.role,
-        content: message.content,
-        createdAt: message.createdAt,
-        ...feedbackFields(threadId, message),
-      })),
-      earlierMessagesUrl,
-      laterMessagesUrl,
-    }),
-  };
+  return buildJsonResponse(200, MessagesPageSchema, {
+    messages: page.messages.map((message) =>
+      toResponseMessage(threadId, message),
+    ),
+    earlierMessagesUrl,
+    laterMessagesUrl,
+  });
 }
 
 export const handler = endUserRequestHandler({

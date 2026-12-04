@@ -55,6 +55,17 @@ jobs:
       - name: Run formatter
         run: services/chat-api/scripts/format.sh
 
+  openapi:
+    name: OpenAPI lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Lint the OpenAPI document
+        run: services/chat-api/scripts/openapi-lint.sh
+
   typing:
     name: Type checks
     runs-on: ubuntu-latest

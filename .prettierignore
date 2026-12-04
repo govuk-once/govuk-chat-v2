@@ -6,3 +6,6 @@ node_modules
 pnpm-lock.yaml
 .pytest_cache
 .ruff_cache
+
+# Generated from Zod schemas by scripts/openapi-generate.sh
+services/chat-api/openapi.yaml

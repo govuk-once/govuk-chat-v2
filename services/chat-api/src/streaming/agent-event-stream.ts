@@ -1,30 +1,19 @@
 import {
   EventType,
-  type BaseEvent,
   type RunErrorEvent,
   type RunStartedEvent,
 } from '@ag-ui/core';
 import { EventEncoder } from '@ag-ui/encoder';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
 import { logger } from '../logging/logger.ts';
+import {
+  RELAYED_EVENT_TYPES,
+  type RelayedEvent,
+} from '../schemas/agent-events.ts';
 
 const encoder = new EventEncoder();
 
-// Only these of the agent's events reach the client or storage. Others,
-// such as RAW and TOOL_CALL_RESULT, can carry the guardrail's trace or a
-// tool's full result.
-//
 // TODO: Consider logging the events we drop
-const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
-  EventType.RUN_STARTED,
-  EventType.RUN_FINISHED,
-  EventType.RUN_ERROR,
-  EventType.TEXT_MESSAGE_START,
-  EventType.TEXT_MESSAGE_CONTENT,
-  EventType.TEXT_MESSAGE_END,
-]);
-
-type RelayedEvent = BaseEvent & { threadId?: string };
 
 export interface RelayAgentEventStreamParameters {
   source: AsyncIterable<Uint8Array>;

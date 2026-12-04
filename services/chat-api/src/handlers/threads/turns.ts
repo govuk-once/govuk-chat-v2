@@ -18,6 +18,8 @@ import {
   type JsonErrorResponse,
 } from '../../http/errors.ts';
 import { endUserRequestHandler } from '../../http/end-user-request-handler.ts';
+import { buildJsonResponse } from '../../http/json-response.ts';
+import { TurnsPageSchema } from '../../schemas/responses.ts';
 import { logger } from '../../logging/logger.ts';
 import { lookupThread } from '../../persistence/messages.ts';
 import { getTurnPage, type StoredTurn } from '../../persistence/turns.ts';
@@ -33,13 +35,10 @@ function turnsPageUrl(threadId: string, cursor: TurnCursor): string {
   return `/v1/threads/${threadId}/turns?cursor=${cursor.toString()}`;
 }
 
-function toResponseTurn(turn: StoredTurn) {
-  return {
-    id: turn.turnId,
-    sender: turn.sender,
-    createdAt: turn.createdAt,
-    messages: turn.messages,
-  };
+// Spreading the rest keeps each sender paired with its own messages, which
+// separate sender and messages properties would lose.
+function toResponseTurn({ turnId, ...turn }: StoredTurn) {
+  return { id: turnId, ...turn };
 }
 
 async function listTurns(
@@ -58,15 +57,11 @@ async function listTurns(
 
   const page = await getTurnPage(thread.systemThreadId, cursor);
 
-  return {
-    statusCode: 200,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      turns: page.turns.map((turn) => toResponseTurn(turn)),
-      earlierTurnsUrl: page.earlier && turnsPageUrl(threadId, page.earlier),
-      laterTurnsUrl: page.later && turnsPageUrl(threadId, page.later),
-    }),
-  };
+  return buildJsonResponse(200, TurnsPageSchema, {
+    turns: page.turns.map((turn) => toResponseTurn(turn)),
+    earlierTurnsUrl: page.earlier && turnsPageUrl(threadId, page.earlier),
+    laterTurnsUrl: page.later && turnsPageUrl(threadId, page.later),
+  });
 }
 
 export const handler = endUserRequestHandler({

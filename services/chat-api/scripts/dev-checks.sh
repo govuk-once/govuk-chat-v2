@@ -10,6 +10,8 @@ echo "== Linting =="
 scripts/lint.sh
 echo "== Formatting =="
 scripts/format.sh
+echo "== Linting OpenAPI =="
+scripts/openapi-lint.sh
 echo "== Type checking =="
 scripts/type-check.sh
 echo "== Running tests =="

@@ -12,7 +12,8 @@ export const MessageSchema = z
     role: z.enum(['user', 'assistant', 'system', 'tool']),
     content: z.string().min(1, 'content must not be empty'),
   })
-  .strict();
+  .strict()
+  .meta({ id: 'InputMessage' });
 
 export type Message = z.infer<typeof MessageSchema>;
 
@@ -32,7 +33,8 @@ export const RunAgentInputSchema = z
     tools: z.tuple([]).optional(),
     context: z.tuple([]).optional(),
   })
-  .strict();
+  .strict()
+  .meta({ id: 'RunAgentInput' });
 
 export const ClientInputHeadersSchema = z.object({
   'end-user-id': z.uuid({
@@ -84,6 +86,7 @@ export const MessageFeedbackBodySchema = z
   .object({
     reaction: z.enum(['positive', 'negative']),
   })
-  .strict();
+  .strict()
+  .meta({ id: 'MessageFeedback' });
 
 export type MessageFeedbackBody = z.infer<typeof MessageFeedbackBodySchema>;
