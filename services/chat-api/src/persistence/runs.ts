@@ -145,6 +145,7 @@ export async function finishRun(
         runId,
         messages: turns.assistantTurnMessages,
         firstOutputAt: turns.firstOutputAt,
+        guardrailBlocked: turns.guardrailBlocked,
         createdAt: now.toISOString(),
         expiresAt,
       }),

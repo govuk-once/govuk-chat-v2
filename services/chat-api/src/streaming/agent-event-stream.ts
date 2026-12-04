@@ -7,14 +7,25 @@ import {
 import { EventEncoder } from '@ag-ui/encoder';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
 import { logger } from '../logging/logger.ts';
+import {
+  guardrailTriggeredEvent,
+  guardrailTriggeredIn,
+  type GuardrailTriggered,
+} from './guardrail-triggered.ts';
 
 const encoder = new EventEncoder();
 
-// Only these of the agent's events reach the client or storage. Others,
-// such as RAW and TOOL_CALL_RESULT, can carry the guardrail's trace or a
-// tool's full result.
+// The agent already sends only these, and its guardrailTriggered event. The
+// API checks again, because others, such as RAW and TOOL_CALL_RESULT, can
+// carry the guardrail's trace or a tool's full result, so they must never
+// reach the client or storage.
 //
-// TODO: Consider logging the events we drop
+// Keep this in sync with BROADCAST_EVENTS in the agent's
+// src/agentic_answers_agent/agent_events.py. An event the agent sends that
+// isn't here is dropped and logged.
+//
+// TODO: Find a better way to keep the agent's and the API's events in sync.
+// See CHAT-1378.
 const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
   EventType.RUN_STARTED,
   EventType.RUN_FINISHED,
@@ -31,7 +42,9 @@ export interface RelayAgentEventStreamParameters {
   userThreadId: string;
   systemThreadId: string;
   runId: string;
-  onRunFinished: () => Promise<void>;
+  onRunFinished: (
+    guardrailTriggered: GuardrailTriggered | undefined,
+  ) => Promise<void>;
   onRunFailed: () => Promise<void>;
   onEvent?: (event: RelayedEvent) => void;
 }
@@ -47,6 +60,7 @@ export async function* relayAgentEventStream({
 }: RelayAgentEventStreamParameters): AsyncGenerator<string> {
   let isRunStarted = false;
   let isOutcomeReported = false;
+  let guardrailTriggered: GuardrailTriggered | undefined;
   // middy resets the logger's appended keys before it streams the body, so
   // anything logged from here has to carry its own context.
   const logContext = { systemThreadId, userThreadId, runId };
@@ -55,8 +69,19 @@ export async function* relayAgentEventStream({
   const parser = createParser({
     onEvent: (message: EventSourceMessage) => {
       const event = JSON.parse(message.data) as RelayedEvent;
-      if (RELAYED_EVENT_TYPES.has(event.type)) {
+      const eventGuardrailTriggered = guardrailTriggeredIn(event);
+      guardrailTriggered ??= eventGuardrailTriggered;
+      if (eventGuardrailTriggered) {
+        // Rebuilt from the fields the API has checked, so nothing else the
+        // agent adds to the event reaches the client.
+        parsedEvents.push(guardrailTriggeredEvent(eventGuardrailTriggered));
+      } else if (RELAYED_EVENT_TYPES.has(event.type)) {
         parsedEvents.push(event);
+      } else {
+        logger.warn('Dropped an event the agent should not have sent', {
+          eventType: event.type,
+          ...logContext,
+        });
       }
     },
   });
@@ -96,7 +121,7 @@ export async function* relayAgentEventStream({
           event.threadId = userThreadId;
         }
         if (event.type === EventType.RUN_FINISHED) {
-          await onRunFinished();
+          await onRunFinished(guardrailTriggered);
           isOutcomeReported = true;
         }
         if (event.type === EventType.RUN_ERROR) {

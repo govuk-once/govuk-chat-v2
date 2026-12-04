@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { send, stubDynamoDBDocumentClient } from '../../test-utils/dynamodb.ts';
 import { TurnCursor } from '../../schemas/turn-cursor.ts';
+import type { GuardrailBlocked } from '../../schemas/guardrail-blocked.ts';
 import type { service } from '../service.ts';
 import type { getTurnPage } from './turn-page.ts';
 
@@ -46,6 +47,7 @@ function storedTurn(
   turnId: string,
   sender: 'user' | 'assistant',
   createdAt: string,
+  guardrailBlocked?: GuardrailBlocked,
 ): StoredTurnItem {
   const turn = {
     systemThreadId: SYSTEM_THREAD_ID,
@@ -67,6 +69,7 @@ function storedTurn(
           sender,
           messages: [{ ...message, role: 'assistant' }],
           firstOutputAt: createdAt,
+          guardrailBlocked,
         });
   return put.params<{ Item: StoredTurnItem }>().Item;
 }
@@ -188,6 +191,16 @@ describe('getTurnPage', () => {
       const result = await testEnv.getTurnPage(SYSTEM_THREAD_ID);
 
       expect(turnIds(result.turns)).toEqual(['turn-z', 'turn-a', 'turn-b']);
+    });
+
+    it('returns which message the guardrail blocked with the assistant turn', async () => {
+      send.mockResolvedValueOnce({
+        Items: [storedTurn('turn-a', 'assistant', NOW.toISOString(), 'user')],
+      });
+
+      const result = await testEnv.getTurnPage(SYSTEM_THREAD_ID);
+
+      expect(result.turns[0]).toMatchObject({ guardrailBlocked: 'user' });
     });
   });
 

@@ -146,12 +146,15 @@ async function invokeAgent(
       userThreadId: body.threadId,
       systemThreadId,
       runId: body.runId,
-      onRunFinished: async () => {
+      onRunFinished: async (guardrailTriggered) => {
         const assistantTurn = accumulator.getAssistantTurn();
         if (!assistantTurn) {
           throw new Error('The agent finished the run without a message');
         }
-        const [assistantMessage] = assistantTurn.messages;
+        const [streamedMessage] = assistantTurn.messages;
+        const assistantMessage = guardrailTriggered
+          ? { ...streamedMessage, content: guardrailTriggered.content }
+          : streamedMessage;
         const messages = assistantMessage.content
           ? [
               userMessage,
@@ -167,8 +170,9 @@ async function invokeAgent(
         return finishRun(runKey, messages, {
           userTurnMessages,
           turnStartedAt: userMessageCreatedAt,
-          assistantTurnMessages: assistantTurn.messages,
+          assistantTurnMessages: [assistantMessage],
           firstOutputAt: assistantTurn.firstOutputAt,
+          guardrailBlocked: guardrailTriggered?.blocked,
         });
       },
       onRunFailed: () => releaseRun(runKey),

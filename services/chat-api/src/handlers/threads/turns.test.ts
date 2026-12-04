@@ -186,6 +186,18 @@ describe('successful retrieval', () => {
     });
   });
 
+  it('returns which message the guardrail blocked with the assistant turn', async () => {
+    getTurnPage.mockResolvedValueOnce({
+      turns: [{ ...ASSISTANT_TURN, guardrailBlocked: 'assistant' }],
+    });
+
+    const response = await runHandler(validEvent());
+
+    expect(parsedBody(response)).toMatchObject({
+      turns: [{ guardrailBlocked: 'assistant' }],
+    });
+  });
+
   it('resolves the thread using the end-user-id header and path threadId', async () => {
     await runHandler(validEvent());
 
