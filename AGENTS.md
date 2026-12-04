@@ -9,6 +9,22 @@ this repository.
 
 Read the [README.md](./README.md) for an overview of the product's purpose.
 
+### Terminology
+
+A conversation in Chat V2 is made of user messages and assistant messages.
+Questions and answers are Chat V1's legacy terms for them: a user message may
+be a question and an assistant message an answer, but the terms don't
+distinguish them, as an assistant message can be a question back to the user.
+Where you find the legacy terms in the codebase, flag them and suggest the
+replacement.
+
+The exceptions, where the terms are branding rather than domain modelling, are:
+
+- user-facing copy, which is about communicating with users. It's fine to
+  invite a user to start a conversation with a question, hoping for an answer.
+- Agentic Answers, from the subtitle of Chat V2's first release, "GOV.UK Chat:
+  Agentic Answers", as in `agentic-answers-agent`.
+
 ### The codebase
 
 A monorepo for the GOV.UK Chat V2 orchestrator: the core services that run it
@@ -144,7 +160,8 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
 - Name things for what they are or do. Module, file, function, class and
   variable names should explain their purpose where they're used, not only
   where they're defined, and shouldn't imply more than they do — the wider the
-  scope, the more specific the name.
+  scope, the more specific the name. Use the domain's terms, as set out in
+  [Terminology](#terminology).
 - Don't duplicate code more than twice. Before writing a helper, type or test
   fixture, search the codebase for others that do the same job. Two copies are
   fine while the shared shape is still unclear, but share it rather than add a
