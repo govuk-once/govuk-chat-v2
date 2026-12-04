@@ -9,6 +9,22 @@ this repository.
 
 Read the [README.md](./README.md) for an overview of the product's purpose.
 
+### Terminology
+
+A conversation in Chat V2 is made of user messages and assistant messages.
+Questions and answers are Chat V1's legacy terms for them: a user message may
+be a question and an assistant message an answer, but the terms don't
+distinguish them, as an assistant message can be a question back to the user.
+Where you find the legacy terms in the codebase, flag them and suggest the
+replacement.
+
+The exceptions, where the terms are branding rather than domain modelling, are:
+
+- user-facing copy, which is about communicating with users. It's fine to
+  invite a user to start a conversation with a question, hoping for an answer.
+- Agentic Answers, from the subtitle of Chat V2's first release, "GOV.UK Chat:
+  Agentic Answers", as in `agentic-answers-agent`.
+
 ### The codebase
 
 A monorepo for the GOV.UK Chat V2 orchestrator: the core services that run it
@@ -136,11 +152,22 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
 - Keep functions, classes and modules small and focused, and split them as they
   grow. High cyclomatic complexity in a function, such as deep nesting or long
   chains of branches, is a sign it needs splitting.
+- Keep the flow visible when you split. A reader should be able to see what a
+  function does from its body, so prefer composing small, named steps in one
+  place over a chain where each function calls the next.
 - Follow the SOLID principles where appropriate, single responsibility above
   all: each function, class or module should have one reason to change.
 - Name things for what they are or do. Module, file, function, class and
-  variable names should explain their purpose and not be ambiguous in their
-  context — the wider the scope, the more specific the name.
+  variable names should explain their purpose where they're used, not only
+  where they're defined, and shouldn't imply more than they do — the wider the
+  scope, the more specific the name. Use the domain's terms, as set out in
+  [Terminology](#terminology).
+- Don't duplicate code more than twice. Before writing a helper, type or test
+  fixture, search the codebase for others that do the same job. Two copies are
+  fine while the shared shape is still unclear, but share it rather than add a
+  third.
+- Build for what's needed now. Don't add handling, options or fields for cases
+  that don't happen yet; add them when there's evidence they're needed.
 
 #### Testing
 
@@ -175,10 +202,7 @@ them - see:
 Documentation is valuable but it easily goes stale, so we keep it lean and put
 the effort where it stays accurate. In order of what we rely on most:
 
-- Git history is our primary documentation. Each commit should record the _why_
-  of that change — the reasoning, trade-offs and context that the diff alone
-  can't convey. Write commit messages accordingly and keep changes focused so
-  the history stays readable.
+- Git history is our primary documentation — see [Git](#git).
 - Architectural decisions are documented at the point in time they are made,
   as ADRs in [docs/adr](docs/adr). When you make a similarly significant
   decision, add one — see [docs/adr/README.md](docs/adr/README.md) for the
@@ -207,12 +231,16 @@ the effort where it stays accurate. In order of what we rely on most:
   themselves and no more. If a README grows bloated, move longer or more
   specific documentation into a package `docs/` directory.
 
-For code itself, prefer making it self-documenting over describing it:
+For code itself:
 
 - Prefer self-documenting code over comments. Clear names and structure don't go
   out of date the way comments do. Use a comment only where code is genuinely
   cryptic, or to explain an unobvious decision that the code can't express on
   its own.
+- Mark temporary code with a `TODO:` comment saying what it's waiting on and
+  what removes it, such as a copy that replaces something being deleted,
+  placeholder content, or a workaround for an upstream bug. Without one, a
+  reader takes it for the intended design.
 - Prefer restrictive type signatures over documentation. A precise type tells a
   developer (and their IDE) how to use a function far more reliably than prose
   describing parameters. Reach for tighter typing before reaching for docs.
@@ -279,8 +307,7 @@ When an agent opens or edits a pull request, it should:
   [Formatting](#formatting) guidance. Both run on default config; don't add
   per-package tool overrides.
 - We use `prettier` for non-Python file formatting in Python services.
-- All Python code should be typed. Write proper type hints and prefer
-  restrictive signatures (see [Documentation](#documentation)).
+- All Python code is typed, with proper type hints.
 - Share code via `libs/python`. When Python needs to be reused across packages,
   put it in a module under `libs/python` rather than reaching across package
   boundaries.
@@ -326,13 +353,25 @@ that explains that change.
   commit messages: a capitalised, imperative-mood subject of roughly 50
   characters ("Rename common/scripts to scripts/shared"), a blank line, then a
   body wrapped at ~72 characters.
-- Explain the _why_, not the _what_. The diff already shows what changed; the
-  message should capture the reasoning and context. If you're an agent and don't
-  know why a change is being made, ask the human rather than guessing.
-- Record rejected alternatives, especially where the code as written could
-  surprise a future reader — knowing what was considered and dismissed saves
-  them re-treading it.
-- Aim for atomic commits — one small, focused change per commit.
+- Explain the _why_, not the _what_: the reasoning and context the diff can't
+  show. If you're an agent and don't know why a change is being made, ask the
+  human rather than guessing.
+- Keep the body in proportion to the change. Open with the problem the commit
+  solves, in plain sentences that a reader without the branch's context can
+  follow. Then record only what a future reader would question, such as a
+  decision that looks surprising or an alternative that was rejected. Explain
+  how code works in code comments instead. Where a body has several points to
+  cover, list them as bullets rather than long paragraphs.
+- Aim for atomic commits — one small, focused change per commit. Plan the
+  sequence of commits before writing the code, as a change is hard to split
+  once it's written. Put refactors, renames and scaffolding (such as a new
+  package's setup) in their own commits, ahead of the change that needs them,
+  so they don't hide the changes that need review. A body that explains
+  several separate parts of the diff is a sign the commit should be split.
+- Where a commit has to be large, such as one adding several new files or
+  many tests, start the body with where to begin reviewing it, then explain
+  the change. For example: "Start with finishRun in runs.ts; the entities in
+  service.ts follow from it."
 - Curate history so it only reflects what landed on main. We don't want the
   back-and-forth of a branch's journey (PR open → review → approval) in the
   history; amend and rebase your commits so that, once merged, they read as the
@@ -346,9 +385,8 @@ that explains that change.
 
 ## Code review
 
-How to review a change. The sections above say what good looks like; this one
-says how to check for it. Raise a few findings that are right rather than many
-that might be — a review that cries wolf trains people to ignore it.
+Raise a few findings that are right rather than many that might be — a review
+that cries wolf trains people to ignore it.
 
 ### Scope
 
@@ -356,6 +394,10 @@ that might be — a review that cries wolf trains people to ignore it.
   Leave other problems in the surrounding code for a separate change.
 - Read the changed files in full, and the code the change relies on, not just
   the diff.
+- Search the codebase for code the change duplicates. A copy of an existing
+  helper, type or fixture won't show in the diff or in the code it relies on.
+- Read each commit's message and diff, not only the combined diff. The
+  commits are what land on main, so they're reviewed too.
 - Review lockfiles through the manifest change that caused them, not line by
   line. Do call out anything peculiar in them, such as a significant dependency
   being downgraded, or mass changes that suggest a different tool, or a
@@ -398,12 +440,16 @@ In priority order:
 6. **Tests.** Judge them by [Testing](#testing), not coverage numbers. A missing
    test for risky logic is a finding; so is over-testing (incidental
    assertions, re-testing collaborators, tests added beside outdated ones).
-7. **Design.** Code that breaks [Code design](#code-design). Suggest how it
-   could be improved to better follow it.
+7. **Design.** Code that breaks [Code design](#code-design), such as a chain of
+   calls that hides the flow, names that don't explain themselves where
+   they're used, code copied a third time, handling for cases that don't
+   happen yet, or temporary code with no `TODO:`. Suggest how it could be
+   improved to better follow it.
 8. **Documentation and git history.** Per [Documentation](#documentation) and
    [Git](#git): stale or redundant comments, READMEs the change has made
-   wrong, commit messages that don't explain why, and commits that won't read
-   as atomic changes once merged.
+   wrong, commit messages that don't explain why or that restate the diff,
+   commits that do several separable things or mix scaffolding with
+   behaviour, and large commits that don't say where to start reviewing.
 
 ### Before raising a finding
 
@@ -411,6 +457,10 @@ Check it is real. Re-read the code and its callers, and confirm that nothing
 else already handles it and that the change introduced it or made it worse.
 For a bug or security problem, you should be able to say what input or state
 triggers it; for anything else, which rule it breaks. Drop anything that fails.
+
+If you can't confirm the triggering input or state happens, such as whether an
+external service ever sends it, don't suggest a fix. Ask the author whether
+the case is real instead.
 
 Don't raise:
 
