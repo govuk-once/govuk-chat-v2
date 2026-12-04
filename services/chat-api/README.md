@@ -30,6 +30,19 @@ export APP_CLIENT_ID=$(scripts/fetch-cdk-output.sh ChatApiStack AppClientId)
   }'
 ```
 
+## OpenAPI document
+
+[openapi.yaml](./openapi.yaml) describes the API for its clients. It is
+written by hand, and kept in step with the code by:
+
+- `scripts/lint-openapi.sh`, which checks it is valid OpenAPI 3.2
+- the handler tests, which check every response they get is one the
+  document describes, and that the document and the handler's Zod
+  validation agree on whether each request is valid
+
+Change the document in the same commit as any change to what the API
+accepts or returns.
+
 ## Threads
 
 A thread belongs to the end user in the `end-user-id` header. It is

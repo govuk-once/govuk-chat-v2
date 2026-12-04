@@ -6,11 +6,16 @@
     "dev-checks": "scripts/dev-checks.sh",
     "format": "scripts/format.sh",
     "lint": "scripts/lint.sh",
+    "lint-openapi": "scripts/lint-openapi.sh",
     "test": "scripts/test.sh",
     "type-check": "scripts/type-check.sh"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.164"
+    "@redocly/cli": "^2.87.0",
+    "@types/aws-lambda": "^8.10.164",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "yaml": "^2.9.1"
   },
   "dependencies": {
     "@ag-ui/core": "^1.0.3",

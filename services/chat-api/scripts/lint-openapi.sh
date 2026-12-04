@@ -1,0 +1,1 @@
+../../../scripts/shared/pnpm-redocly-lint.sh

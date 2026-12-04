@@ -18,6 +18,10 @@ import {
   type ResponseStream,
 } from '../../test-utils/agent-stream.ts';
 import { apiGatewayProxyEventFixture } from '../../test-utils/api-gateway.ts';
+import {
+  OperationContract,
+  runHandlerAgainstContract,
+} from '../../test-utils/openapi-contract.ts';
 
 type StreamifiedHandler = (
   event: APIGatewayProxyEvent,
@@ -75,7 +79,14 @@ beforeAll(async () => {
 });
 
 async function runHandler(event: APIGatewayProxyEvent): Promise<void> {
-  await testEnv.handler(event, testEnv.responseStream, {});
+  await runHandlerAgainstContract('invokeThread', event, async () => {
+    await testEnv.handler(event, testEnv.responseStream, {});
+    return {
+      statusCode: testEnv.responseStream.statusCode!,
+      headers: testEnv.responseStream.headers,
+      body: testEnv.responseStream.read(),
+    };
+  });
 }
 
 function validRequest(): string {
@@ -230,6 +241,21 @@ describe('handler', () => {
   });
 
   describe('successful invocation', () => {
+    it.each(new OperationContract('invokeThread').requestBodyExamples())(
+      'streams the run for the documented %s example',
+      async (_, body) => {
+        send.mockResolvedValueOnce({
+          response: aguiEventStream(completedRunEvents()),
+        });
+
+        await runHandler(
+          apiGatewayProxyEventFixture(JSON.stringify(body), END_USER_ID_HEADER),
+        );
+
+        expect(testEnv.responseStream.statusCode).toBe(200);
+      },
+    );
+
     it('invokes the agent runtime with the full payload and streams AG-UI events back with the client thread id', async () => {
       const eventsForThread = (threadId: string): BaseEvent[] => [
         {

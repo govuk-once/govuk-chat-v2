@@ -11,6 +11,10 @@ import type {
   Reaction,
 } from '../../persistence/feedback.ts';
 import { apiGatewayProxyEventFixture } from '../../test-utils/api-gateway.ts';
+import {
+  OperationContract,
+  runHandlerAgainstContract,
+} from '../../test-utils/openapi-contract.ts';
 
 type StandardHandler = (
   event: APIGatewayProxyEvent,
@@ -66,7 +70,9 @@ function feedbackEvent({
 async function runHandler(
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> {
-  return testEnv.handler(event, {} as Context);
+  return runHandlerAgainstContract('giveMessageFeedback', event, () =>
+    testEnv.handler(event, {} as Context),
+  );
 }
 
 function parsedBody(response: APIGatewayProxyResult): unknown {
@@ -158,6 +164,17 @@ describe('feedback rejected', () => {
 });
 
 describe('feedback recorded', () => {
+  it.each(new OperationContract('giveMessageFeedback').requestBodyExamples())(
+    'records the documented %s example',
+    async (_, body) => {
+      const response = await runHandler(
+        feedbackEvent({ body: JSON.stringify(body) }),
+      );
+
+      expect(response.statusCode).toBe(201);
+    },
+  );
+
   it('returns 201 with an empty object', async () => {
     const response = await runHandler(feedbackEvent());
 

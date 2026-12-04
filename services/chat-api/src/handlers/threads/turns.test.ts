@@ -12,6 +12,10 @@ import {
   parsedBody,
   type StandardHandler,
 } from '../../test-utils/api-gateway.ts';
+import {
+  runHandlerAgainstContract,
+  type ContractCheckOptions,
+} from '../../test-utils/openapi-contract.ts';
 
 /* eslint-disable unicorn/no-null -- API Gateway types body as string | null */
 
@@ -55,8 +59,14 @@ function validEvent(
 
 async function runHandler(
   event: APIGatewayProxyEvent,
+  contractCheckOptions?: ContractCheckOptions,
 ): Promise<APIGatewayProxyResult> {
-  return testEnv.handler(event, {} as Context);
+  return runHandlerAgainstContract(
+    'listThreadTurns',
+    event,
+    () => testEnv.handler(event, {} as Context),
+    contractCheckOptions,
+  );
 }
 
 describe('request headers', () => {
@@ -111,7 +121,9 @@ describe('query parameter validation', () => {
   it('returns 422 when the cursor is malformed', async () => {
     const event = validEvent({ cursor: 'not-a-cursor' });
 
-    const response = await runHandler(event);
+    const response = await runHandler(event, {
+      rejectedBeyondContract: "a cursor's encoded content",
+    });
 
     expect(response.statusCode).toBe(422);
     expect(parsedBody(response)).toMatchObject({

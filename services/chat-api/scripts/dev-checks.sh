@@ -8,6 +8,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "== Linting =="
 scripts/lint.sh
+echo "== Linting OpenAPI document =="
+scripts/lint-openapi.sh
 echo "== Formatting =="
 scripts/format.sh
 echo "== Type checking =="
