@@ -202,10 +202,7 @@ them - see:
 Documentation is valuable but it easily goes stale, so we keep it lean and put
 the effort where it stays accurate. In order of what we rely on most:
 
-- Git history is our primary documentation. Each commit should record the _why_
-  of that change — the reasoning, trade-offs and context that the diff alone
-  can't convey. Write commit messages accordingly and keep changes focused so
-  the history stays readable.
+- Git history is our primary documentation — see [Git](#git).
 - Architectural decisions are documented at the point in time they are made,
   as ADRs in [docs/adr](docs/adr). When you make a similarly significant
   decision, add one — see [docs/adr/README.md](docs/adr/README.md) for the
@@ -234,7 +231,7 @@ the effort where it stays accurate. In order of what we rely on most:
   themselves and no more. If a README grows bloated, move longer or more
   specific documentation into a package `docs/` directory.
 
-For code itself, prefer making it self-documenting over describing it:
+For code itself:
 
 - Prefer self-documenting code over comments. Clear names and structure don't go
   out of date the way comments do. Use a comment only where code is genuinely
@@ -310,8 +307,7 @@ When an agent opens or edits a pull request, it should:
   [Formatting](#formatting) guidance. Both run on default config; don't add
   per-package tool overrides.
 - We use `prettier` for non-Python file formatting in Python services.
-- All Python code should be typed. Write proper type hints and prefer
-  restrictive signatures (see [Documentation](#documentation)).
+- All Python code is typed, with proper type hints.
 - Share code via `libs/python`. When Python needs to be reused across packages,
   put it in a module under `libs/python` rather than reaching across package
   boundaries.
@@ -389,9 +385,8 @@ that explains that change.
 
 ## Code review
 
-How to review a change. The sections above say what good looks like; this one
-says how to check for it. Raise a few findings that are right rather than many
-that might be — a review that cries wolf trains people to ignore it.
+Raise a few findings that are right rather than many that might be — a review
+that cries wolf trains people to ignore it.
 
 ### Scope
 
