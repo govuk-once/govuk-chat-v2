@@ -153,7 +153,7 @@ describe('relayAgentEventStream', () => {
     });
   });
 
-  it('ends the stream with RUN_ERROR and releases the thread when an event is not valid JSON', async () => {
+  it('ends the stream with RUN_ERROR and reports the run as failed when an event is not valid JSON', async () => {
     const logError = vi.spyOn(logger, 'error');
     const runStartedEvent: RunStartedEvent = {
       type: EventType.RUN_STARTED,
@@ -250,7 +250,7 @@ describe('relayAgentEventStream', () => {
     expect(onRunFailed).toHaveBeenCalled();
   });
 
-  it('releases the thread without recording when the agent reports a run error', async () => {
+  it('reports the run as failed without recording it when the agent reports a run error', async () => {
     const sseStream = relayAgentEventStream(
       relayParameters(
         aguiEventStream([
@@ -265,7 +265,7 @@ describe('relayAgentEventStream', () => {
     expect(onRunFinished).not.toHaveBeenCalled();
   });
 
-  it('releases the thread when the stream ends without a run outcome', async () => {
+  it('reports the run as failed when the stream ends without a run outcome', async () => {
     const sseStream = relayAgentEventStream(
       relayParameters(
         aguiEventStream([
@@ -284,7 +284,7 @@ describe('relayAgentEventStream', () => {
     expect(onRunFinished).not.toHaveBeenCalled();
   });
 
-  it('relays the stream even when releasing the thread fails', async () => {
+  it('relays the stream even when reporting the run as failed fails', async () => {
     const logError = vi.spyOn(logger, 'error');
     onRunFailed.mockRejectedValue(new Error('Release failed'));
 
@@ -294,7 +294,7 @@ describe('relayAgentEventStream', () => {
 
     expect(await collectStreamText(sseStream)).toContain('RUN_ERROR');
     expect(logError).toHaveBeenCalledWith(
-      'Releasing the thread after a failed run failed',
+      'Reporting a failed run failed',
       expect.objectContaining({ error: new Error('Release failed') }),
     );
   });
