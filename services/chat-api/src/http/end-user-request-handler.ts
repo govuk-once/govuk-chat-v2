@@ -6,14 +6,11 @@ import { zodHeadersValidator } from './zod-validator.ts';
 import { jsonHttpErrorHandler } from './errors.ts';
 import { logger } from '../logging/logger.ts';
 
-function endUserRequestStack(
-  errorMessage: string,
-  middyPlugin?: middy.PluginObject,
-) {
+function endUserRequestStack(middyPlugin?: middy.PluginObject) {
   return middy(middyPlugin)
     .use(injectLambdaContext(logger, { resetKeys: true }))
     .use(httpHeaderNormalizer())
-    .use(zodHeadersValidator(ClientInputHeadersSchema, errorMessage));
+    .use(zodHeadersValidator(ClientInputHeadersSchema));
 }
 
 type EndUserRequestStack = ReturnType<typeof endUserRequestStack>;
@@ -25,7 +22,6 @@ type AnyMiddyStack = MiddyfiedHandler<any, any, any, any, any>;
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 interface EndUserRequestHandlerOptions<TStack extends AnyMiddyStack, TResult> {
-  errorMessage: string;
   middleware: (stack: EndUserRequestStack) => TStack;
   handler: (event: Parameters<TStack>[0]) => Promise<TResult>;
   middyPlugin?: middy.PluginObject;
@@ -38,7 +34,6 @@ the `end-user-id` header has been validated, and the handler must accept
 the event they produce.
 */
 export function endUserRequestHandler<TStack extends AnyMiddyStack, TResult>({
-  errorMessage,
   middleware,
   handler,
   middyPlugin,
@@ -47,11 +42,11 @@ export function endUserRequestHandler<TStack extends AnyMiddyStack, TResult>({
   TResult
 > {
   return (
-    middleware(endUserRequestStack(errorMessage, middyPlugin))
+    middleware(endUserRequestStack(middyPlugin))
       // Last, so its onError runs first and turns errors into JSON responses.
       // It sets the response rather than returning it, so the onError hooks
       // before it, such as the logger's key reset, still run.
-      .use(jsonHttpErrorHandler(errorMessage))
+      .use(jsonHttpErrorHandler())
       .handler(handler)
   );
 }

@@ -15,7 +15,6 @@ export type ValidatedHeadersEvent<T> = Omit<APIGatewayProxyEvent, 'headers'> & {
 function validateAgainstSchema<S extends z.ZodType>(
   value: unknown,
   schema: S,
-  errorMessage: string,
   target: string,
 ): { data: z.infer<S> } | { response: JsonErrorResponse } {
   const result = schema.safeParse(value);
@@ -26,7 +25,7 @@ function validateAgainstSchema<S extends z.ZodType>(
     });
     return {
       response: buildJsonErrorResponse(422, {
-        error: errorMessage,
+        error: 'Unprocessable Content',
         details: z.flattenError(result.error),
       }),
     };
@@ -37,14 +36,12 @@ function validateAgainstSchema<S extends z.ZodType>(
 
 export function zodBodyValidator<T extends z.ZodType>(
   schema: T,
-  errorMessage: string,
 ): MiddlewareObj<ValidatedBodyEvent<z.infer<T>>> {
   return {
     before: (request: Request<ValidatedBodyEvent<z.infer<T>>>) => {
       const result = validateAgainstSchema(
         request.event.body ?? {},
         schema,
-        errorMessage,
         'body',
       );
       if ('response' in result) return result.response;
@@ -56,16 +53,12 @@ export function zodBodyValidator<T extends z.ZodType>(
 
 export function zodHeadersValidator<
   T extends z.ZodType<Record<string, string | undefined>>,
->(
-  schema: T,
-  errorMessage: string,
-): MiddlewareObj<ValidatedHeadersEvent<z.infer<T>>> {
+>(schema: T): MiddlewareObj<ValidatedHeadersEvent<z.infer<T>>> {
   return {
     before: (request: Request<ValidatedHeadersEvent<z.infer<T>>>) => {
       const result = validateAgainstSchema(
         request.event.headers ?? {},
         schema,
-        errorMessage,
         'headers',
       );
       if ('response' in result) return result.response;
@@ -84,14 +77,12 @@ export type ValidatedPathParametersEvent<T> = Omit<
 
 export function zodPathParametersValidator<T extends z.ZodType>(
   schema: T,
-  errorMessage: string,
 ): MiddlewareObj<ValidatedPathParametersEvent<z.infer<T>>> {
   return {
     before: (request: Request<ValidatedPathParametersEvent<z.infer<T>>>) => {
       const result = validateAgainstSchema(
         request.event.pathParameters ?? {},
         schema,
-        errorMessage,
         'pathParameters',
       );
       if ('response' in result) return result.response;
@@ -110,14 +101,12 @@ export type ValidatedQueryEvent<T> = Omit<
 
 export function zodQueryValidator<T extends z.ZodType>(
   schema: T,
-  errorMessage: string,
 ): MiddlewareObj<ValidatedQueryEvent<z.infer<T>>> {
   return {
     before: (request: Request<ValidatedQueryEvent<z.infer<T>>>) => {
       const result = validateAgainstSchema(
         request.event.queryStringParameters ?? {},
         schema,
-        errorMessage,
         'queryStringParameters',
       );
       if ('response' in result) return result.response;

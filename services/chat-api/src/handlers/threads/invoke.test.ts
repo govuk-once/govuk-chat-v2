@@ -114,7 +114,7 @@ function completedRunEvents(): BaseEvent[] {
 
 function fieldErrorResponse(fields: string[]): unknown {
   return expect.objectContaining({
-    error: 'Agent invocation error',
+    error: 'Unprocessable Content',
     details: expect.objectContaining({
       fieldErrors: expect.objectContaining(
         Object.fromEntries(fields.map((field) => [field, expect.anything()])),
@@ -473,7 +473,7 @@ describe('handler', () => {
       );
 
       expectJsonHttpResponse(testEnv.responseStream, 500, {
-        error: 'Agent invocation error',
+        error: 'Internal Server Error',
       });
       expect(send).not.toHaveBeenCalled();
     });
@@ -488,7 +488,7 @@ describe('handler', () => {
       );
 
       expectJsonHttpResponse(testEnv.responseStream, 500, {
-        error: 'Agent invocation error',
+        error: 'Internal Server Error',
       });
       expect(send).not.toHaveBeenCalled();
     });
@@ -516,7 +516,7 @@ describe('handler', () => {
           );
 
           expectJsonHttpResponse(testEnv.responseStream, 500, {
-            error: 'Agent invocation error',
+            error: 'Internal Server Error',
           });
           expect(releaseRun).toHaveBeenCalledWith(
             expect.objectContaining({

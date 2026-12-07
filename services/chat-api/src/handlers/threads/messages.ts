@@ -88,20 +88,9 @@ async function listMessages(
 }
 
 export const handler = endUserRequestHandler({
-  errorMessage: 'Messages retrieval error',
   middleware: (stack) =>
     stack
-      .use(
-        zodPathParametersValidator(
-          ThreadMessagesPathParametersSchema,
-          'Messages retrieval error',
-        ),
-      )
-      .use(
-        zodQueryValidator(
-          ThreadMessagesQuerySchema,
-          'Messages retrieval error',
-        ),
-      ),
+      .use(zodPathParametersValidator(ThreadMessagesPathParametersSchema))
+      .use(zodQueryValidator(ThreadMessagesQuerySchema)),
   handler: listMessages,
 });
