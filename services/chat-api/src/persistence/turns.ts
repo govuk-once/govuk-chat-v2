@@ -1,4 +1,4 @@
-import { absentOrExpired, type service } from './service.ts';
+import { absentOrExpired, type threadStore } from './thread-store.ts';
 import {
   AssistantTurnMessagesSchema,
   UserTurnMessagesSchema,
@@ -14,11 +14,11 @@ export interface RunTurns {
 }
 
 type TransactionEntities = Parameters<
-  Parameters<typeof service.transaction.write>[0]
+  Parameters<typeof threadStore.transaction.write>[0]
 >[0];
 
-// For use inside a service.transaction.write callback, passing the entities
-// it's given. ElectroDB only types commit() on those, not on service.entities.
+// For use inside a threadStore.transaction.write callback, passing the entities
+// it's given. ElectroDB only types commit() on those, not on threadStore.entities.
 export function userTurnCommits(
   {
     userTurn,
@@ -67,7 +67,7 @@ export function userTurnCommits(
   ];
 }
 
-// For use inside a service.transaction.write callback, as userTurnCommits is.
+// For use inside a threadStore.transaction.write callback, as userTurnCommits is.
 export function assistantTurnCommit(
   { assistantTurn }: Pick<TransactionEntities, 'assistantTurn'>,
   {

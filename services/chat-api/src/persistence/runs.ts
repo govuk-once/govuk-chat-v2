@@ -4,8 +4,8 @@ import {
   cancellationCodes,
   chatRegularRetention,
   epochSeconds,
-  service,
-} from './service.ts';
+  threadStore,
+} from './thread-store.ts';
 import {
   assistantTurnCommit,
   userTurnCommits,
@@ -55,7 +55,7 @@ export async function beginRun(key: RunKey): Promise<RunClaim> {
   const nowSeconds = epochSeconds(now);
   const { systemThreadId, runId, messageId } = key;
 
-  const result = await service.transaction
+  const result = await threadStore.transaction
     .write(({ runLock, run, message }) => [
       runLock
         .put({
@@ -107,7 +107,7 @@ export async function finishRun(
   const expiresAt = chatRegularRetention(now);
   const { systemThreadId, runId } = key;
 
-  const result = await service.transaction
+  const result = await threadStore.transaction
     .write(({ runLock, run, message, ...turnEntities }) => [
       run
         .put({
@@ -163,7 +163,7 @@ export async function finishRun(
 export async function releaseRun(
   key: Pick<RunKey, 'systemThreadId' | 'runId'>,
 ): Promise<void> {
-  await service.entities.runLock
+  await threadStore.entities.runLock
     .delete({ systemThreadId: key.systemThreadId })
     .where(claimedBy(key.runId))
     .go();

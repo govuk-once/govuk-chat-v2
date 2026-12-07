@@ -3,8 +3,8 @@ import {
   cancellationCodes,
   chatRegularRetention,
   epochSeconds,
-  service,
-} from './service.ts';
+  threadStore,
+} from './thread-store.ts';
 
 export interface ThreadKey {
   endUserId: string;
@@ -20,7 +20,7 @@ async function refreshExpiry(
   systemThreadId: string,
   expiresAt: number,
 ): Promise<void> {
-  const result = await service.transaction
+  const result = await threadStore.transaction
     .write(({ threadMapping, thread }) => [
       threadMapping
         .update(key)
@@ -62,7 +62,7 @@ async function resolveThreadOnce(
   const now = new Date();
   const expiresAt = chatRegularRetention(now);
 
-  const { data: mapping } = await service.entities.threadMapping
+  const { data: mapping } = await threadStore.entities.threadMapping
     .get(key)
     .go({ consistent: true });
 
@@ -75,7 +75,7 @@ async function resolveThreadOnce(
 
   const systemThreadId = crypto.randomUUID();
   const createdAt = now.toISOString();
-  const result = await service.transaction
+  const result = await threadStore.transaction
     .write(({ threadMapping, thread }) => [
       threadMapping
         .put({ ...key, systemThreadId, createdAt, expiresAt })

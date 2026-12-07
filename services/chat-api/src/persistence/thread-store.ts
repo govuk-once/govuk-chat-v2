@@ -217,7 +217,7 @@ const Feedback = new Entity({
   },
 });
 
-export const service = new Service(
+export const threadStore = new Service(
   {
     threadMapping: ThreadMapping,
     thread: Thread,

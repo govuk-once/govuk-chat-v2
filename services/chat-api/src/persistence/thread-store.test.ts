@@ -7,7 +7,7 @@ describe('configuration', () => {
     vi.resetModules();
     vi.stubEnv('CHAT_API_TABLE_NAME', undefined);
 
-    await expect(import('./service.ts')).rejects.toThrow(
+    await expect(import('./thread-store.ts')).rejects.toThrow(
       'CHAT_API_TABLE_NAME is not configured',
     );
   });
