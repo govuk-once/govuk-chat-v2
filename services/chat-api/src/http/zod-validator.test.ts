@@ -10,11 +10,6 @@ import {
   zodQueryValidator,
 } from './zod-validator.ts';
 
-const BODY_ERROR_MESSAGE = 'Test body rejected';
-const HEADERS_ERROR_MESSAGE = 'Test headers rejected';
-const PATH_PARAMS_ERROR_MESSAGE = 'Test path params rejected';
-const QUERY_ERROR_MESSAGE = 'Test query rejected';
-
 const TestBodySchema = z.object({
   name: z.string().min(1, 'name must not be empty'),
 });
@@ -25,7 +20,7 @@ const TestHeadersSchema = z.object({
 
 function buildBodyHandler() {
   return middy()
-    .use(zodBodyValidator(TestBodySchema, BODY_ERROR_MESSAGE))
+    .use(zodBodyValidator(TestBodySchema))
     .handler(async (event) => ({
       statusCode: 200,
       body: JSON.stringify({ received: { body: event.body } }),
@@ -34,7 +29,7 @@ function buildBodyHandler() {
 
 function buildHeadersHandler() {
   return middy()
-    .use(zodHeadersValidator(TestHeadersSchema, HEADERS_ERROR_MESSAGE))
+    .use(zodHeadersValidator(TestHeadersSchema))
     .handler(async (event) => ({
       statusCode: 200,
       body: JSON.stringify({ received: { headers: event.headers } }),
@@ -68,7 +63,7 @@ describe('zodBodyValidator', () => {
 
     expect(response.statusCode).toBe(422);
     const parsed = JSON.parse(response.body);
-    expect(parsed.error).toBe(BODY_ERROR_MESSAGE);
+    expect(parsed.error).toBe('Unprocessable Content');
     expect(parsed.details.fieldErrors).toHaveProperty('name');
     // If the handler had run, `received` would be present in the body instead.
     expect(parsed).not.toHaveProperty('received');
@@ -137,7 +132,7 @@ describe('zodHeadersValidator', () => {
 
     expect(response.statusCode).toBe(422);
     const parsed = JSON.parse(response.body);
-    expect(parsed.error).toBe(HEADERS_ERROR_MESSAGE);
+    expect(parsed.error).toBe('Unprocessable Content');
     expect(parsed.details.fieldErrors).toHaveProperty('x-api-key');
     // If the handler had run, `received` would be present in the body instead.
     expect(parsed).not.toHaveProperty('received');
@@ -179,12 +174,7 @@ const TestQuerySchema = z.object({
 
 function buildPathParametersHandler() {
   return middy()
-    .use(
-      zodPathParametersValidator(
-        TestPathParametersSchema,
-        PATH_PARAMS_ERROR_MESSAGE,
-      ),
-    )
+    .use(zodPathParametersValidator(TestPathParametersSchema))
     .handler(async (event) => ({
       statusCode: 200,
       body: JSON.stringify({
@@ -195,7 +185,7 @@ function buildPathParametersHandler() {
 
 function buildQueryHandler() {
   return middy()
-    .use(zodQueryValidator(TestQuerySchema, QUERY_ERROR_MESSAGE))
+    .use(zodQueryValidator(TestQuerySchema))
     .handler(async (event) => ({
       statusCode: 200,
       body: JSON.stringify({
@@ -236,7 +226,7 @@ describe('zodPathParamsValidator', () => {
 
     expect(response.statusCode).toBe(422);
     const parsed = JSON.parse(response.body);
-    expect(parsed.error).toBe(PATH_PARAMS_ERROR_MESSAGE);
+    expect(parsed.error).toBe('Unprocessable Content');
     expect(parsed.details.fieldErrors).toHaveProperty('id');
   });
 

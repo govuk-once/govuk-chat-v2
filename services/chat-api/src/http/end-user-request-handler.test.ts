@@ -6,7 +6,6 @@ import { apiGatewayProxyEventFixture } from '../test-utils/api-gateway.ts';
 import { zodBodyValidator } from './zod-validator.ts';
 import { endUserRequestHandler } from './end-user-request-handler.ts';
 
-const ERROR_MESSAGE = 'Test request error';
 const END_USER_ID_HEADER = { 'end-user-id': crypto.randomUUID() };
 
 const TestBodySchema = z.object({ name: z.string().min(1) });
@@ -17,11 +16,8 @@ function buildHandler(
   }) => Promise<APIGatewayProxyResult>,
 ) {
   return endUserRequestHandler({
-    errorMessage: ERROR_MESSAGE,
     middleware: (stack) =>
-      stack
-        .use(httpJsonBodyParser())
-        .use(zodBodyValidator(TestBodySchema, ERROR_MESSAGE)),
+      stack.use(httpJsonBodyParser()).use(zodBodyValidator(TestBodySchema)),
     handler,
   });
 }
@@ -60,7 +56,7 @@ describe('endUserRequestHandler', () => {
     });
 
     expect(response.statusCode).toBe(422);
-    expect(response.body.error).toBe(ERROR_MESSAGE);
+    expect(response.body.error).toBe('Unprocessable Content');
     expect(Object.keys(response.body.details.fieldErrors)).toEqual([
       'end-user-id',
     ]);
@@ -73,6 +69,6 @@ describe('endUserRequestHandler', () => {
 
     expect(
       await runHandler(handler, JSON.stringify({ name: 'Alice' })),
-    ).toEqual({ statusCode: 500, body: { error: ERROR_MESSAGE } });
+    ).toEqual({ statusCode: 500, body: { error: 'Internal Server Error' } });
   });
 });

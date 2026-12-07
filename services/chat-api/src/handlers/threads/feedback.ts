@@ -26,8 +26,6 @@ import {
   type FeedbackOutcome,
 } from '../../persistence/feedback.ts';
 
-const FEEDBACK_ERROR = 'Feedback recording error';
-
 const REJECTIONS: Record<
   Exclude<FeedbackOutcome['status'], 'recorded'>,
   { statusCode: number; error: string }
@@ -74,16 +72,10 @@ async function giveFeedback(
 }
 
 export const handler = endUserRequestHandler({
-  errorMessage: FEEDBACK_ERROR,
   middleware: (stack) =>
     stack
       .use(httpJsonBodyParser())
-      .use(
-        zodPathParametersValidator(
-          MessageFeedbackPathParametersSchema,
-          FEEDBACK_ERROR,
-        ),
-      )
-      .use(zodBodyValidator(MessageFeedbackBodySchema, FEEDBACK_ERROR)),
+      .use(zodPathParametersValidator(MessageFeedbackPathParametersSchema))
+      .use(zodBodyValidator(MessageFeedbackBodySchema)),
   handler: giveFeedback,
 });

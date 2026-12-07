@@ -74,7 +74,7 @@ describe('request headers', () => {
 
     expect(response.statusCode).toBe(422);
     expect(parsedBody(response)).toMatchObject({
-      error: 'Turns retrieval error',
+      error: 'Unprocessable Content',
       details: expect.objectContaining({
         fieldErrors: expect.objectContaining({
           'end-user-id': expect.anything(),
@@ -96,7 +96,7 @@ describe('path parameter validation', () => {
 
     expect(response.statusCode).toBe(422);
     expect(parsedBody(response)).toMatchObject({
-      error: 'Turns retrieval error',
+      error: 'Unprocessable Content',
       details: expect.objectContaining({
         fieldErrors: expect.objectContaining({
           threadId: expect.anything(),
@@ -115,7 +115,7 @@ describe('query parameter validation', () => {
 
     expect(response.statusCode).toBe(422);
     expect(parsedBody(response)).toMatchObject({
-      error: 'Turns retrieval error',
+      error: 'Unprocessable Content',
       details: expect.objectContaining({
         fieldErrors: expect.objectContaining({
           cursor: expect.anything(),
@@ -144,7 +144,7 @@ describe('store failure', () => {
     const response = await runHandler(validEvent());
 
     expect(response.statusCode).toBe(500);
-    expect(parsedBody(response)).toEqual({ error: 'Turns retrieval error' });
+    expect(parsedBody(response)).toEqual({ error: 'Internal Server Error' });
   });
 });
 

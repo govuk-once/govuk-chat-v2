@@ -99,7 +99,7 @@ describe('GET', () => {
 
   it('returns the API status with a generic error when the API fails', async () => {
     listThreadTurns.mockResolvedValueOnce(
-      Response.json({ error: 'Turns retrieval error' }, { status: 500 }),
+      Response.json({ error: 'Internal Server Error' }, { status: 500 }),
     );
 
     const response = await testEnv.GET(messagesRequest());

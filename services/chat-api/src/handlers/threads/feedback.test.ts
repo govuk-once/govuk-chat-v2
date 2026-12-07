@@ -102,7 +102,7 @@ describe('request validation', () => {
 
       expect(response.statusCode).toBe(422);
       expect(parsedBody(response)).toMatchObject({
-        error: 'Feedback recording error',
+        error: 'Unprocessable Content',
         details: expect.objectContaining({
           fieldErrors: expect.objectContaining({ [field]: expect.anything() }),
         }),
@@ -135,7 +135,7 @@ describe('store failure', () => {
 
     expect(response.statusCode).toBe(500);
     expect(parsedBody(response)).toEqual({
-      error: 'Feedback recording error',
+      error: 'Internal Server Error',
     });
   });
 });

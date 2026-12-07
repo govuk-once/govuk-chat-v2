@@ -23,8 +23,6 @@ import { lookupThread } from '../../persistence/messages.ts';
 import { getTurnPage, type StoredTurn } from '../../persistence/turns.ts';
 import type { TurnCursor } from '../../schemas/turn-cursor.ts';
 
-const TURNS_ERROR = 'Turns retrieval error';
-
 type ListTurnsEvent = ValidatedHeadersEvent<ClientInputHeaders> &
   ValidatedPathParametersEvent<ThreadTurnsPathParameters> &
   ValidatedQueryEvent<ThreadTurnsQuery>;
@@ -70,15 +68,9 @@ async function listTurns(
 }
 
 export const handler = endUserRequestHandler({
-  errorMessage: TURNS_ERROR,
   middleware: (stack) =>
     stack
-      .use(
-        zodPathParametersValidator(
-          ThreadTurnsPathParametersSchema,
-          TURNS_ERROR,
-        ),
-      )
-      .use(zodQueryValidator(ThreadTurnsQuerySchema, TURNS_ERROR)),
+      .use(zodPathParametersValidator(ThreadTurnsPathParametersSchema))
+      .use(zodQueryValidator(ThreadTurnsQuerySchema)),
   handler: listTurns,
 });

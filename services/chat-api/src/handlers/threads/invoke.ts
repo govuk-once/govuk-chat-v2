@@ -190,11 +190,8 @@ async function invokeAgent(
 }
 
 export const handler = endUserRequestHandler({
-  errorMessage: 'Agent invocation error',
   middleware: (stack) =>
-    stack
-      .use(httpJsonBodyParser())
-      .use(zodBodyValidator(RunAgentInputSchema, 'Agent invocation error')),
+    stack.use(httpJsonBodyParser()).use(zodBodyValidator(RunAgentInputSchema)),
   handler: invokeAgent,
   middyPlugin: { executionMode: executionModeStreamifyResponse },
 });
