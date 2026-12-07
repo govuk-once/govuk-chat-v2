@@ -25,6 +25,7 @@ export function agentCoreCodeAsset(
 
   const assetHash = hashGlobs(
     path.resolve(repositoryRoot(), `${servicePath}/src/**/*.py`),
+    path.resolve(repositoryRoot(), `${servicePath}/src/**/*.json`),
     path.resolve(repositoryRoot(), 'uv.lock'),
   );
 

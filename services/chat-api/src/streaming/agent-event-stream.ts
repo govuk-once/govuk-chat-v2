@@ -12,26 +12,9 @@ import {
   guardrailTriggeredIn,
   type GuardrailTriggered,
 } from './guardrail-triggered.ts';
+import { isRelayed } from './relayed-events.ts';
 
 const encoder = new EventEncoder();
-
-// The agent already sends only these, and its guardrailTriggered event. The
-// API checks again, because others, such as RAW and TOOL_CALL_RESULT, can
-// carry the guardrail's trace or a tool's full result, so they must never
-// reach the client or storage.
-//
-// Keep this in sync with BROADCAST_EVENTS in the agent's
-// src/agentic_answers_agent/agent_events.py. An event the agent sends that
-// isn't here is dropped and logged. The tests relay the agent's example of
-// each event it sends, from its contract/broadcast-event-examples.json.
-const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
-  EventType.RUN_STARTED,
-  EventType.RUN_FINISHED,
-  EventType.RUN_ERROR,
-  EventType.TEXT_MESSAGE_START,
-  EventType.TEXT_MESSAGE_CONTENT,
-  EventType.TEXT_MESSAGE_END,
-]);
 
 type RelayedEvent = BaseEvent & { threadId?: string };
 
@@ -73,7 +56,7 @@ export async function* relayAgentEventStream({
         // Rebuilt from the fields the API has checked, so nothing else the
         // agent adds to the event reaches the client.
         parsedEvents.push(guardrailTriggeredEvent(eventGuardrailTriggered));
-      } else if (RELAYED_EVENT_TYPES.has(event.type)) {
+      } else if (isRelayed(event)) {
         parsedEvents.push(event);
       } else {
         logger.warn('Dropped an event the agent should not have sent', {

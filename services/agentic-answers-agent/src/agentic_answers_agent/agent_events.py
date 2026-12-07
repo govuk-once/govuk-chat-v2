@@ -1,6 +1,8 @@
+from pathlib import Path
 from typing import Any, Literal
 
 from ag_ui.core import BaseEvent, CustomEvent, EventType, RawEvent
+from pydantic import BaseModel, TypeAdapter
 
 # Each has the same wording as the guardrail's own message, in
 # cdk/src/bedrock-guardrail-configs/basic-guardrail.ts, which Bedrock streams
@@ -25,22 +27,26 @@ def _broadcast_event(event_type: EventType, **attributes: str) -> BroadcastEvent
     return event_type, frozenset(attributes.items())
 
 
-# Keep this in sync with RELAYED_EVENT_TYPES in the Chat API's
-# src/streaming/agent-event-stream.ts, which drops anything else. Each event
-# needs an example in contract/broadcast-event-examples.json, which both
-# packages' tests check against.
-BROADCAST_EVENTS: frozenset[BroadcastEvent] = frozenset(
-    {
-        _broadcast_event(EventType.RUN_STARTED),
-        _broadcast_event(EventType.RUN_FINISHED),
-        _broadcast_event(EventType.RUN_ERROR),
-        _broadcast_event(EventType.TEXT_MESSAGE_START),
-        _broadcast_event(EventType.TEXT_MESSAGE_CONTENT),
-        _broadcast_event(EventType.TEXT_MESSAGE_END),
-        _broadcast_event(EventType.CUSTOM, name="guardrailTriggered"),
-    }
-)
+class _BroadcastEventEntry(BaseModel):
+    type: EventType
+    name: str | None = None
 
+
+def _load_broadcast_events() -> frozenset[BroadcastEvent]:
+    entries = TypeAdapter(list[_BroadcastEventEntry]).validate_json(
+        Path(__file__).with_name("broadcast_events.json").read_text()
+    )
+    return frozenset(
+        _broadcast_event(entry.type)
+        if entry.name is None
+        else _broadcast_event(entry.type, name=entry.name)
+        for entry in entries
+    )
+
+
+# The Chat API relays the same list, from the same file, and drops anything
+# else.
+BROADCAST_EVENTS = _load_broadcast_events()
 
 class AgentEvents:
     def __init__(self) -> None:

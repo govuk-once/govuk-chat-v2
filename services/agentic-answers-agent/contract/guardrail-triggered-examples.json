@@ -1,0 +1,12 @@
+[
+  {
+    "type": "CUSTOM",
+    "name": "guardrailTriggered",
+    "value": { "blocked": "user", "content": "Your message was blocked." }
+  },
+  {
+    "type": "CUSTOM",
+    "name": "guardrailTriggered",
+    "value": { "blocked": "assistant", "content": "Our answer was blocked." }
+  }
+]

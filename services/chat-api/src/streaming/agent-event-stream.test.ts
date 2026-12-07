@@ -29,15 +29,15 @@ const onRunFinished =
   >();
 const onRunFailed = vi.fn<() => Promise<void>>();
 
-// The agent's examples of each event it sends, so a new one fails here if
-// RELAYED_EVENT_TYPES doesn't let it through.
-const AGENT_BROADCAST_EVENT_EXAMPLES = z
+// The agent's tests check the guardrailTriggered events it sends against
+// these too.
+const GUARDRAIL_TRIGGERED_EXAMPLES = z
   .array(EventSchemas)
   .parse(
     JSON.parse(
       readFileSync(
         new URL(
-          '../../../agentic-answers-agent/contract/broadcast-event-examples.json',
+          '../../../agentic-answers-agent/contract/guardrail-triggered-examples.json',
           import.meta.url,
         ),
         'utf8',
@@ -122,30 +122,25 @@ describe('relayAgentEventStream', () => {
     ]);
   });
 
-  it.each(
-    AGENT_BROADCAST_EVENT_EXAMPLES.map((example) => ({
-      example,
-      label:
-        example.type === EventType.CUSTOM
-          ? `${example.name} ${JSON.stringify(example.value)}`
-          : example.type,
-    })),
-  )("relays the agent's example $label event", async ({ example }) => {
-    const logWarn = vi.spyOn(logger, 'warn');
-    const onEvent = vi.fn();
+  it.each(GUARDRAIL_TRIGGERED_EXAMPLES)(
+    "relays the agent's example guardrailTriggered event %#",
+    async (example) => {
+      const logWarn = vi.spyOn(logger, 'warn');
+      const onEvent = vi.fn();
 
-    await collectStreamText(
-      relayAgentEventStream({
-        ...relayParameters(aguiEventStream([example])),
-        onEvent,
-      }),
-    );
+      await collectStreamText(
+        relayAgentEventStream({
+          ...relayParameters(aguiEventStream([example])),
+          onEvent,
+        }),
+      );
 
-    expect(onEvent).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ type: example.type }),
-    );
-    expect(logWarn).not.toHaveBeenCalled();
-  });
+      expect(onEvent).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ type: example.type }),
+      );
+      expect(logWarn).not.toHaveBeenCalled();
+    },
+  );
 
   it('emits synthetic RUN_STARTED followed by RUN_ERROR when the source fails before RUN_STARTED', async () => {
     const logError = vi.spyOn(logger, 'error');

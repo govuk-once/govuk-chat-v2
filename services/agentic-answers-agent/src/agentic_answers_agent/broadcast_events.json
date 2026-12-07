@@ -1,0 +1,9 @@
+[
+  { "type": "RUN_STARTED" },
+  { "type": "RUN_FINISHED" },
+  { "type": "RUN_ERROR" },
+  { "type": "TEXT_MESSAGE_START" },
+  { "type": "TEXT_MESSAGE_CONTENT" },
+  { "type": "TEXT_MESSAGE_END" },
+  { "type": "CUSTOM", "name": "guardrailTriggered" }
+]

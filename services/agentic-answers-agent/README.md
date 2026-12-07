@@ -42,17 +42,15 @@ calls, thinking and `RAW` events, which can carry the guardrail's trace, a
 tool's full result or the model's thinking. So the inspector doesn't show
 searches either.
 
-The Chat API checks each event's type against its own list too, so a new
-event for clients needs adding in both places: to `BROADCAST_EVENTS` in
-`src/agentic_answers_agent/agent_events.py`, and to the Chat API's
-`src/streaming/agent-event-stream.ts`. List a `CUSTOM` event with its name,
-as `guardrailTriggered` is. `CUSTOM` on its own would let every `CUSTOM`
-event out, including `AgentStopped`.
+The list is in `src/agentic_answers_agent/broadcast_events.json`. The Chat
+API reads the same file and drops any event that isn't in it, so a new event
+for clients only needs adding there. List a `CUSTOM` event with its name, as
+`guardrailTriggered` is. `CUSTOM` on its own would let every `CUSTOM` event
+out, including `AgentStopped`.
 
-Add an example of the event to `contract/broadcast-event-examples.json` too.
-The agent's tests check every event in `BROADCAST_EVENTS` has an example and
-that it sends each one, and the Chat API's tests check it relays each one. So
-if the agent sends an event the Chat API doesn't relay, a test fails.
+The shape of `guardrailTriggered` is still defined twice: here, and with zod
+in the Chat API. Both packages' tests check theirs against the examples in
+`contract/guardrail-triggered-examples.json`.
 
 ### When the guardrail steps in
 
