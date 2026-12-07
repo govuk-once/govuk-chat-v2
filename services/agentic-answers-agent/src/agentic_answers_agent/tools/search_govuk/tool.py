@@ -1,3 +1,4 @@
+import logging
 from functools import cache
 
 from strands import tool
@@ -14,6 +15,16 @@ from agentic_answers_agent.tools.search_govuk.rerank import rerank
 RETRIEVED_FROM_INDEX = 80
 MAX_RESULTS = 20
 MINIMUM_SCORE = 0.75
+
+logger = logging.getLogger(__name__)
+
+
+# Strands passes a failed tool's error text to the model, and keeps it in the
+# conversation. The cause can include the OpenSearch host, so this error's
+# text is fixed and the cause only goes to the log.
+class GovukSearchFailedError(Exception):
+    def __init__(self) -> None:
+        super().__init__("GOV.UK search failed")
 
 
 @cache
@@ -34,7 +45,13 @@ def search_govuk_content(query: str) -> list[GovukContentChunk]:
     Returns:
         The GOV.UK content found, most relevant first.
     """
-    candidates = chunked_content_retriever().retrieve(query, top_k=RETRIEVED_FROM_INDEX)
+    try:
+        candidates = chunked_content_retriever().retrieve(
+            query, top_k=RETRIEVED_FROM_INDEX
+        )
+    except Exception as error:
+        logger.exception("GOV.UK search failed")
+        raise GovukSearchFailedError() from error
     ranked = rerank(
         search_results=candidates,
         max_results=MAX_RESULTS,
