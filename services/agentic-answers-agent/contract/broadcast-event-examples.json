@@ -1,0 +1,18 @@
+[
+  { "type": "RUN_STARTED", "threadId": "thread-1", "runId": "run-1" },
+  { "type": "RUN_FINISHED", "threadId": "thread-1", "runId": "run-1" },
+  { "type": "RUN_ERROR", "message": "The agent could not answer." },
+  { "type": "TEXT_MESSAGE_START", "messageId": "msg-1", "role": "assistant" },
+  { "type": "TEXT_MESSAGE_CONTENT", "messageId": "msg-1", "delta": "Hi" },
+  { "type": "TEXT_MESSAGE_END", "messageId": "msg-1" },
+  {
+    "type": "CUSTOM",
+    "name": "guardrailTriggered",
+    "value": { "blocked": "user", "content": "Your message was blocked." }
+  },
+  {
+    "type": "CUSTOM",
+    "name": "guardrailTriggered",
+    "value": { "blocked": "assistant", "content": "Our answer was blocked." }
+  }
+]

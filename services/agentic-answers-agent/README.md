@@ -49,6 +49,11 @@ event for clients needs adding in both places: to `BROADCAST_EVENTS` in
 as `guardrailTriggered` is. `CUSTOM` on its own would let every `CUSTOM`
 event out, including `AgentStopped`.
 
+Add an example of the event to `contract/broadcast-event-examples.json` too.
+The agent's tests check every event in `BROADCAST_EVENTS` has an example and
+that it sends each one, and the Chat API's tests check it relays each one. So
+if the agent sends an event the Chat API doesn't relay, a test fails.
+
 ### When the guardrail steps in
 
 When the guardrail blocks a user message or an assistant message,

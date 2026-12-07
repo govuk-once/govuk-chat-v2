@@ -1,8 +1,12 @@
+from pathlib import Path
 from typing import Any
+from unittest.mock import ANY
 
+import pytest
 from ag_ui.core import (
     BaseEvent,
     CustomEvent,
+    Event,
     EventType,
     RawEvent,
     RunFinishedEvent,
@@ -12,11 +16,19 @@ from ag_ui.core import (
     TextMessageStartEvent,
     ToolCallResultEvent,
 )
+from pydantic import TypeAdapter
 
 from agentic_answers_agent.agent_events import (
     BLOCKED_INPUT_MESSAGE,
     BLOCKED_OUTPUT_MESSAGE,
+    BROADCAST_EVENTS,
     AgentEvents,
+)
+
+BROADCAST_EVENT_EXAMPLES = TypeAdapter(list[Event]).validate_json(
+    (
+        Path(__file__).parents[2] / "contract" / "broadcast-event-examples.json"
+    ).read_text()
 )
 
 
@@ -192,3 +204,38 @@ class TestAgentEvents:
         assert handled([raw_event, search_result, max_tokens, run_finished]) == [
             run_finished
         ]
+
+    @pytest.mark.parametrize("example", BROADCAST_EVENT_EXAMPLES)
+    def test_handle_broadcasts_each_example(self, example: Event):
+        assert handled([example]) == [example]
+
+    @pytest.mark.parametrize(
+        ("strands_events", "blocked"),
+        [
+            ([user_message_blocked_trace_event, agent_stopped_by_guardrail], "user"),
+            ([agent_stopped_by_guardrail], "assistant"),
+        ],
+    )
+    def test_handle_sends_guardrail_triggered_with_the_examples_fields(
+        self, strands_events: list[BaseEvent], blocked: str
+    ):
+        [example] = [
+            example
+            for example in BROADCAST_EVENT_EXAMPLES
+            if isinstance(example, CustomEvent)
+            and example.name == "guardrailTriggered"
+            and example.value["blocked"] == blocked
+        ]
+
+        assert handled(strands_events) == [
+            example.model_copy(update={"value": {**example.value, "content": ANY}})
+        ]
+
+
+def test_broadcast_events_each_have_an_example():
+    for event_type, attributes in BROADCAST_EVENTS:
+        assert any(
+            example.type == event_type
+            and all(getattr(example, name, None) == value for name, value in attributes)
+            for example in BROADCAST_EVENT_EXAMPLES
+        ), (event_type, attributes)

@@ -22,10 +22,8 @@ const encoder = new EventEncoder();
 //
 // Keep this in sync with BROADCAST_EVENTS in the agent's
 // src/agentic_answers_agent/agent_events.py. An event the agent sends that
-// isn't here is dropped and logged.
-//
-// TODO: Find a better way to keep the agent's and the API's events in sync.
-// See CHAT-1378.
+// isn't here is dropped and logged. The tests relay the agent's example of
+// each event it sends, from its contract/broadcast-event-examples.json.
 const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
   EventType.RUN_STARTED,
   EventType.RUN_FINISHED,

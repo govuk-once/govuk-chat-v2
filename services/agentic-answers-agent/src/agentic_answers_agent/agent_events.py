@@ -26,10 +26,9 @@ def _broadcast_event(event_type: EventType, **attributes: str) -> BroadcastEvent
 
 
 # Keep this in sync with RELAYED_EVENT_TYPES in the Chat API's
-# src/streaming/agent-event-stream.ts, which drops anything else.
-#
-# TODO: Find a better way to keep the agent's and the Chat API's events in
-# sync. See CHAT-1378.
+# src/streaming/agent-event-stream.ts, which drops anything else. Each event
+# needs an example in contract/broadcast-event-examples.json, which both
+# packages' tests check against.
 BROADCAST_EVENTS: frozenset[BroadcastEvent] = frozenset(
     {
         _broadcast_event(EventType.RUN_STARTED),

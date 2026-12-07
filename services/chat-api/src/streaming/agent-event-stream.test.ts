@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { EventSchemas } from '@ag-ui/core/schemas';
+import { z } from 'zod';
 import {
   EventType,
   type BaseEvent,
@@ -25,6 +28,22 @@ const onRunFinished =
     (guardrailTriggered: GuardrailTriggered | undefined) => Promise<void>
   >();
 const onRunFailed = vi.fn<() => Promise<void>>();
+
+// The agent's examples of each event it sends, so a new one fails here if
+// RELAYED_EVENT_TYPES doesn't let it through.
+const AGENT_BROADCAST_EVENT_EXAMPLES = z
+  .array(EventSchemas)
+  .parse(
+    JSON.parse(
+      readFileSync(
+        new URL(
+          '../../../agentic-answers-agent/contract/broadcast-event-examples.json',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    ),
+  );
 
 function eventsForThread(threadId: string): BaseEvent[] {
   return [
@@ -101,6 +120,31 @@ describe('relayAgentEventStream', () => {
       expect.objectContaining({ eventType: EventType.TOOL_CALL_RESULT }),
       expect.objectContaining({ eventType: EventType.RAW }),
     ]);
+  });
+
+  it.each(
+    AGENT_BROADCAST_EVENT_EXAMPLES.map((example) => ({
+      example,
+      label:
+        example.type === EventType.CUSTOM
+          ? `${example.name} ${JSON.stringify(example.value)}`
+          : example.type,
+    })),
+  )("relays the agent's example $label event", async ({ example }) => {
+    const logWarn = vi.spyOn(logger, 'warn');
+    const onEvent = vi.fn();
+
+    await collectStreamText(
+      relayAgentEventStream({
+        ...relayParameters(aguiEventStream([example])),
+        onEvent,
+      }),
+    );
+
+    expect(onEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: example.type }),
+    );
+    expect(logWarn).not.toHaveBeenCalled();
   });
 
   it('emits synthetic RUN_STARTED followed by RUN_ERROR when the source fails before RUN_STARTED', async () => {
