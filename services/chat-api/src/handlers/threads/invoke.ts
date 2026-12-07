@@ -104,8 +104,11 @@ async function invokeAgent(
     runId: body.runId,
     state: body.state ?? {},
     messages: body.messages ?? [],
-    tools: body.tools ?? [],
-    context: body.context ?? [],
+    // The agent framework exposes AG-UI tools to the model as callable tools
+    // and renders context into its prompt, so forwarding the client's would
+    // let end users inject their own.
+    tools: [],
+    context: [],
     forwardedProps: { endUserId },
   };
 
