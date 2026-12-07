@@ -7,7 +7,10 @@ const NOW = new Date('2026-09-03T12:00:00.000Z');
 const NOW_SECONDS = Math.floor(NOW.getTime() / 1000);
 
 const KEY = { endUserId: 'user-1', userThreadId: 'thread-1' };
-const MAPPING_KEY = { pk: 'USER#user-1', sk: 'THREAD#thread-1' };
+const MAPPING_KEY = {
+  pk: '$chat-api#enduserid_user-1',
+  sk: '$threadmapping_1#userthreadid_thread-1',
+};
 const SYSTEM_THREAD_ID = crypto.randomUUID();
 
 const testEnv = {} as {
@@ -48,8 +51,8 @@ function storedMessage(
   createdAt: string,
 ) {
   return {
-    pk: `THREAD#${SYSTEM_THREAD_ID}`,
-    sk: `MESSAGE#${messageId}`,
+    pk: `$chat-api#systemthreadid_${SYSTEM_THREAD_ID}`,
+    sk: `$message_1#messageid_${messageId}`,
     systemThreadId: SYSTEM_THREAD_ID,
     messageId,
     role,

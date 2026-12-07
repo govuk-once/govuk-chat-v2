@@ -13,7 +13,7 @@ const KEY = {
   runId: 'run-1',
   messageId: 'message-1',
 };
-const THREAD_PK = 'THREAD#thread-1';
+const THREAD_PK = '$chat-api#systemthreadid_thread-1';
 
 const testEnv = {} as {
   beginRun: typeof beginRun;
@@ -99,14 +99,17 @@ describe('beginRun', () => {
     const [lock, run, message] = transactItems();
     expect(lock.Put?.Item).toMatchObject({
       pk: THREAD_PK,
-      sk: 'LOCK',
+      sk: '$runlock_1',
       runId: KEY.runId,
       expiresAt: NOW_SECONDS + LEASE_SECONDS,
     });
-    expect(run.ConditionCheck?.Key).toEqual({ pk: THREAD_PK, sk: 'RUN#run-1' });
+    expect(run.ConditionCheck?.Key).toEqual({
+      pk: THREAD_PK,
+      sk: '$run_1#runid_run-1',
+    });
     expect(message.ConditionCheck?.Key).toEqual({
       pk: THREAD_PK,
-      sk: 'MESSAGE#message-1',
+      sk: '$message_1#messageid_message-1',
     });
 
     for (const item of [lock.Put, run.ConditionCheck, message.ConditionCheck]) {
@@ -172,18 +175,18 @@ describe('finishRun', () => {
     const lock = items.at(-1)!;
     expect(run.Put?.Item).toMatchObject({
       pk: THREAD_PK,
-      sk: 'RUN#run-1',
+      sk: '$run_1#runid_run-1',
       expiresAt: A_YEAR_AHEAD,
     });
     expect(assistantMessage.Put?.Item).toMatchObject({
       pk: THREAD_PK,
-      sk: 'MESSAGE#message-2',
+      sk: '$message_1#messageid_message-2',
       role: 'assistant',
       content: 'Hi there',
       runId: KEY.runId,
       expiresAt: A_YEAR_AHEAD,
     });
-    expect(lock.Delete?.Key).toEqual({ pk: THREAD_PK, sk: 'LOCK' });
+    expect(lock.Delete?.Key).toEqual({ pk: THREAD_PK, sk: '$runlock_1' });
     expect(
       Object.values(lock.Delete?.ExpressionAttributeValues ?? {}),
     ).toContain(KEY.runId);
@@ -263,7 +266,7 @@ describe('releaseRun', () => {
     await testEnv.releaseRun(KEY);
 
     const input = sentCommandInput();
-    expect(input.Key).toEqual({ pk: THREAD_PK, sk: 'LOCK' });
+    expect(input.Key).toEqual({ pk: THREAD_PK, sk: '$runlock_1' });
     expect(Object.values(input.ExpressionAttributeValues)).toContain(KEY.runId);
   });
 });

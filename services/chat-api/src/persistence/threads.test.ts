@@ -7,7 +7,10 @@ const NOW_SECONDS = Math.floor(NOW.getTime() / 1000);
 const A_YEAR_AHEAD = NOW_SECONDS + 31_536_000;
 
 const KEY = { endUserId: 'user-1', userThreadId: 'thread-1' };
-const MAPPING_KEY = { pk: 'USER#user-1', sk: 'THREAD#thread-1' };
+const MAPPING_KEY = {
+  pk: '$chat-api#enduserid_user-1',
+  sk: '$threadmapping_1#userthreadid_thread-1',
+};
 const STORED_SYSTEM_THREAD_ID = crypto.randomUUID();
 
 const testEnv = {} as { resolveThread: typeof resolveThread };
@@ -83,8 +86,8 @@ describe('resolveThread', () => {
       const [mappingUpdate, threadUpdate] = writes(write, 'Update');
       expect(mappingUpdate.Key).toEqual(MAPPING_KEY);
       expect(threadUpdate.Key).toEqual({
-        pk: `THREAD#${STORED_SYSTEM_THREAD_ID}`,
-        sk: 'THREAD',
+        pk: `$chat-api#systemthreadid_${STORED_SYSTEM_THREAD_ID}`,
+        sk: '$thread_1',
       });
       for (const update of [mappingUpdate, threadUpdate]) {
         expect(update.ConditionExpression).toMatch(/attribute_exists/);
@@ -140,8 +143,8 @@ describe('resolveThread', () => {
         expiresAt: A_YEAR_AHEAD,
       });
       expect(threadPut.Item).toMatchObject({
-        pk: `THREAD#${systemThreadId}`,
-        sk: 'THREAD',
+        pk: `$chat-api#systemthreadid_${systemThreadId}`,
+        sk: '$thread_1',
         endUserId: KEY.endUserId,
         expiresAt: A_YEAR_AHEAD,
       });

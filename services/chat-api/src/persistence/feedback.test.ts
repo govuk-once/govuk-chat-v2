@@ -7,7 +7,7 @@ const NOW_SECONDS = Math.floor(NOW.getTime() / 1000);
 const A_YEAR_AHEAD = NOW_SECONDS + 31_536_000;
 
 const KEY = { systemThreadId: 'thread-1', messageId: 'message-1' };
-const THREAD_PK = 'THREAD#thread-1';
+const THREAD_PK = '$chat-api#systemthreadid_thread-1';
 
 const testEnv = {} as { recordFeedback: typeof recordFeedback };
 
@@ -61,7 +61,7 @@ describe('recordFeedback', () => {
     const [message, feedback] = transactItems();
     expect(message.ConditionCheck?.Key).toEqual({
       pk: THREAD_PK,
-      sk: 'MESSAGE#message-1',
+      sk: '$message_1#messageid_message-1',
     });
     expect(message.ConditionCheck?.ConditionExpression).toMatch(
       /.+ > .+ AND .+ = /,

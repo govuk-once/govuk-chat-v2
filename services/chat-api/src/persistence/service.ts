@@ -42,18 +42,8 @@ const ThreadMapping = new Entity({
   },
   indexes: {
     primary: {
-      pk: {
-        field: 'pk',
-        composite: ['endUserId'],
-        template: 'USER#${endUserId}',
-        casing: 'none',
-      },
-      sk: {
-        field: 'sk',
-        composite: ['userThreadId'],
-        template: 'THREAD#${userThreadId}',
-        casing: 'none',
-      },
+      pk: { field: 'pk', composite: ['endUserId'] },
+      sk: { field: 'sk', composite: ['userThreadId'] },
     },
   },
 });
@@ -68,13 +58,8 @@ const Thread = new Entity({
   },
   indexes: {
     primary: {
-      pk: {
-        field: 'pk',
-        composite: ['systemThreadId'],
-        template: 'THREAD#${systemThreadId}',
-        casing: 'none',
-      },
-      sk: { field: 'sk', composite: [], template: 'THREAD', casing: 'none' },
+      pk: { field: 'pk', composite: ['systemThreadId'] },
+      sk: { field: 'sk', composite: [] },
     },
   },
 });
@@ -88,13 +73,8 @@ const RunLock = new Entity({
   },
   indexes: {
     primary: {
-      pk: {
-        field: 'pk',
-        composite: ['systemThreadId'],
-        template: 'THREAD#${systemThreadId}',
-        casing: 'none',
-      },
-      sk: { field: 'sk', composite: [], template: 'LOCK', casing: 'none' },
+      pk: { field: 'pk', composite: ['systemThreadId'] },
+      sk: { field: 'sk', composite: [] },
     },
   },
 });
@@ -109,18 +89,8 @@ const Run = new Entity({
   },
   indexes: {
     primary: {
-      pk: {
-        field: 'pk',
-        composite: ['systemThreadId'],
-        template: 'THREAD#${systemThreadId}',
-        casing: 'none',
-      },
-      sk: {
-        field: 'sk',
-        composite: ['runId'],
-        template: 'RUN#${runId}',
-        casing: 'none',
-      },
+      pk: { field: 'pk', composite: ['systemThreadId'] },
+      sk: { field: 'sk', composite: ['runId'] },
     },
   },
 });
@@ -138,18 +108,8 @@ const Message = new Entity({
   },
   indexes: {
     primary: {
-      pk: {
-        field: 'pk',
-        composite: ['systemThreadId'],
-        template: 'THREAD#${systemThreadId}',
-        casing: 'none',
-      },
-      sk: {
-        field: 'sk',
-        composite: ['messageId'],
-        template: 'MESSAGE#${messageId}',
-        casing: 'none',
-      },
+      pk: { field: 'pk', composite: ['systemThreadId'] },
+      sk: { field: 'sk', composite: ['messageId'] },
     },
     byCreatedAt: {
       index: 'gsi1',
