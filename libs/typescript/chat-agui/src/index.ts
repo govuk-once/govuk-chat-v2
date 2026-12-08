@@ -1,4 +1,10 @@
 export {
+  assertValidInvokeEvent,
+  getInvokeEventSchemas,
+  isValidInvokeEvent,
+  UnknownInvokeEventError,
+} from './invoke.ts';
+export {
   AGENT_SERVICE,
   API_SERVICE,
   CHAT_SERVICES,
