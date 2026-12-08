@@ -1,15 +1,25 @@
-import { EventType, type BaseEvent } from '@ag-ui/core';
+import {
+  EventType,
+  type ActivitySnapshotEvent,
+  type BaseEvent,
+} from '@ag-ui/core';
 import type { AssistantTurnMessages } from '../schemas/turn-messages.ts';
+
+type ActivityMessage = Extract<
+  AssistantTurnMessages[number],
+  { role: 'activity' }
+>;
 
 export interface AccumulatedAssistantTurn {
   firstOutputAt: string;
-  messages: [AssistantTurnMessages[number]];
+  messages: AssistantTurnMessages;
 }
 
 export class MessageAccumulator {
   private parts: string[] = [];
   private messageCount = 0;
   private lastMessageId: string | undefined;
+  private activities: ActivityMessage[] = [];
   private firstOutputAt: string | undefined;
 
   process(event: BaseEvent): void {
@@ -30,6 +40,17 @@ export class MessageAccumulator {
         this.parts.push(delta);
         break;
       }
+      case EventType.ACTIVITY_SNAPSHOT: {
+        const { messageId, activityType, content } =
+          event as ActivitySnapshotEvent;
+        this.activities.push({
+          id: messageId,
+          role: 'activity',
+          activityType,
+          content,
+        });
+        break;
+      }
     }
   }
 
@@ -38,7 +59,9 @@ export class MessageAccumulator {
   }
 
   // The run's text messages are stored as one, under the id of the last,
-  // which is the one a client streaming several shows their text in.
+  // which is the one a client streaming several shows their text in. Its
+  // activities follow it, as a client loading the thread shows each activity
+  // on the nearest assistant message before it.
   getAssistantTurn(): AccumulatedAssistantTurn | undefined {
     if (!this.lastMessageId || !this.firstOutputAt) {
       return undefined;
@@ -51,6 +74,7 @@ export class MessageAccumulator {
           role: 'assistant',
           content: this.getContent(),
         },
+        ...this.activities,
       ],
     };
   }

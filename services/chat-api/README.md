@@ -64,7 +64,9 @@ such as tool calls and `RAW` events, before it streams or stores anything.
 Each run is stored as a user turn and an assistant turn.
 `GET /v1/threads/{threadId}/turns` returns a thread's turns, oldest first.
 Each has an `id`, a `sender` of `user` or `assistant`, a `createdAt` and
-its `messages`, as AG-UI message objects. A page holds up to 100 turns,
+its `messages`, as AG-UI message objects. An assistant turn has one
+assistant message, holding the run's text, followed by its activities, as
+clients show an activity on the assistant message before it. A page holds up to 100 turns,
 with `earlierTurnsUrl` and `laterTurnsUrl` to reach the rest.
 
 Just before `RUN_FINISHED`, the stream has a `CUSTOM` event named
