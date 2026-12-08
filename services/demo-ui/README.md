@@ -24,6 +24,9 @@ The page is at http://localhost:3000 and the health check at
 http://localhost:3000/api/health. Arguments are passed to `next dev`,
 but keep the default port, as sign-in only works locally on port 3000.
 
+In a Docker SBX sandbox, publish the port to your host first, by running
+`sbx port publish <sandbox-name> 3000:3000` on your host.
+
 ## Configuration
 
 The server calls the Chat API as the Cognito app client of a deployed

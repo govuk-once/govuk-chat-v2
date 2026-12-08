@@ -21,6 +21,15 @@ refresh_dev_aws_credentials() {
     local aws_region=eu-west-1
     local env_vars
 
+    # Docker SBX sandboxes don't have the GDS CLI, so their credentials are
+    # set up from the host instead
+    if [ -n "${IS_SBX:-}" ]; then
+        echo "Error: This script can't run in a Docker SBX sandbox" >&2
+        echo "Run scripts/setup-aws-credentials.sh from the" \
+             "govuk-chat-v2-sbx-env repo on your host instead" >&2
+        return 1
+    fi
+
     echo "== Exporting AWS credentials for role: $aws_role on region: $aws_region =="
 
     if ! env_vars=$(gds aws "$aws_role" -r "$aws_region" -e); then
