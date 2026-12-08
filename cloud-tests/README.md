@@ -40,6 +40,21 @@ Don't add one:
 Cloud tests failing without an associated unit test may indicate a missing unit
 test, consider adding them before additional cloud test checks.
 
+## Organising the tests
+
+Tests are split by test runner: `src/api/` holds the API tests, run by
+Vitest, and `src/ui/` the UI tests, run by Playwright.
+
+Name each test file after the service its journey starts at, followed by the
+journey, such as `api/chat-api-thread-journey.test.ts` or
+`ui/demo-ui-sign-in.test.ts`. A journey can go on to use other services.
+
+Name helpers, setup and the environment variables they set after the service
+they're for too, such as `demo-ui-global-setup.ts` and
+`CLOUD_TEST_DEMO_UI_USERNAME`, so another API or UI can be added beside them.
+Playwright takes a list of global setup and teardown files, so each UI adds
+its own to `playwright.config.ts`.
+
 ## Running the tests
 
 The tests run against whatever is already deployed; they don't deploy
