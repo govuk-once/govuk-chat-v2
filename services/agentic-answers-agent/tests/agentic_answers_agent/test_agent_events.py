@@ -1,6 +1,9 @@
 from typing import Any
+from uuid import UUID
 
+import pytest
 from ag_ui.core import (
+    ActivitySnapshotEvent,
     BaseEvent,
     CustomEvent,
     EventType,
@@ -115,11 +118,20 @@ def handled(strands_events: list[BaseEvent]) -> list[BaseEvent]:
     ]
 
 
-def guardrail_triggered(blocked: str, content: str) -> CustomEvent:
-    return CustomEvent(
-        type=EventType.CUSTOM,
-        name="guardrailTriggered",
-        value={"blocked": blocked, "content": content},
+ACTIVITY_ID = UUID("00000000-0000-4000-8000-000000000001")
+
+
+@pytest.fixture(autouse=True)
+def fixed_activity_id(mocker):
+    mocker.patch("agentic_answers_agent.agent_events.uuid4", return_value=ACTIVITY_ID)
+
+
+def guardrail_triggered(blocked: str, content: str) -> ActivitySnapshotEvent:
+    return ActivitySnapshotEvent(
+        type=EventType.ACTIVITY_SNAPSHOT,
+        message_id=str(ACTIVITY_ID),
+        activity_type="guardrailTriggered",
+        content={"blocked": blocked, "content": content},
     )
 
 
