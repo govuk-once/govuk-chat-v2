@@ -2,6 +2,9 @@
   "name": "@govuk-chat-v2/chat-agui",
   "type": "module",
   "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "dev-checks": "scripts/dev-checks.sh",
     "format": "scripts/format.sh",
