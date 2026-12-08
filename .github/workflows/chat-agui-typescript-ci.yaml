@@ -1,0 +1,67 @@
+name: Chat AG-UI TypeScript CI
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/actions/setup-node-pnpm-env/*'
+      - '.github/workflows/chat-agui-typescript-ci.yaml'
+      - '.nvmrc'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'libs/typescript/chat-agui/**'
+  pull_request:
+    paths:
+      - '.github/actions/setup-node-pnpm-env/*'
+      - '.github/workflows/chat-agui-typescript-ci.yaml'
+      - '.nvmrc'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'libs/typescript/chat-agui/**'
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Run tests
+        run: libs/typescript/chat-agui/scripts/test.sh
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Run linter
+        run: libs/typescript/chat-agui/scripts/lint.sh
+
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Run formatter
+        run: libs/typescript/chat-agui/scripts/format.sh
+
+  typing:
+    name: Type checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Run type checks
+        run: libs/typescript/chat-agui/scripts/type-check.sh

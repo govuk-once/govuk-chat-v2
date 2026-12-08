@@ -242,6 +242,8 @@ importers:
         specifier: ^4.1.3
         version: 4.1.3
 
+  libs/typescript/chat-agui: {}
+
   services/chat-api:
     dependencies:
       '@ag-ui/core':
