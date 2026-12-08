@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { InvokeEventSchema } from './invoke-event-schemas.ts';
+import { MessageSchema } from './message-schemas.ts';
 import {
   eventTypeOf,
   invokeEventSchemaForType,
+  messageSchemaFor,
   selectInvokeEventSchemas,
+  selectMessageSchemas,
 } from './schema-filtering.ts';
 import { AGENT_SERVICE, API_SERVICE } from './services.ts';
 import { DEFAULT_AGUI_VERSION } from './versions.ts';
@@ -52,6 +55,28 @@ describe('selectInvokeEventSchemas', () => {
   });
 });
 
+describe('selectMessageSchemas', () => {
+  it('selects the messages in the version', () => {
+    const userSchema = z.object({
+      role: z.literal('user'),
+      content: z.string(),
+    });
+    const otherUserSchema = z.object({ role: z.literal('user') });
+    const inVersion = new MessageSchema('UserMessage', userSchema);
+    const inNoVersion = new MessageSchema(
+      'RetiredUserMessage',
+      otherUserSchema,
+      {
+        versions: [],
+      },
+    );
+
+    expect(
+      selectMessageSchemas([inVersion, inNoVersion], DEFAULT_AGUI_VERSION),
+    ).toEqual([inVersion]);
+  });
+});
+
 describe('invokeEventSchemaForType', () => {
   it('checks an event only against the schemas of its type', () => {
     expect(
@@ -90,6 +115,36 @@ describe('invokeEventSchemaForType', () => {
     expect(
       invokeEventSchemaForType(DEFAULT_AGUI_VERSION, API_SERVICE, undefined),
     ).toBeUndefined();
+  });
+});
+
+describe('messageSchemaFor', () => {
+  const messages = [
+    new MessageSchema(
+      'UserMessage',
+      z.object({ role: z.literal('user'), content: z.string() }),
+    ),
+    new MessageSchema(
+      'UserMessageWithName',
+      z.object({ role: z.literal('user'), name: z.string() }),
+    ),
+    new MessageSchema(
+      'RetiredUserMessage',
+      z.object({ role: z.literal('user'), text: z.string() }),
+      { versions: [] },
+    ),
+  ];
+  const schema = messageSchemaFor(messages, DEFAULT_AGUI_VERSION);
+
+  it('accepts a message matching any schema in the version', () => {
+    expect(schema.safeParse({ role: 'user', content: 'Hi' }).success).toBe(
+      true,
+    );
+    expect(schema.safeParse({ role: 'user', name: 'Sam' }).success).toBe(true);
+  });
+
+  it('rejects a message matching only a schema not in the version', () => {
+    expect(schema.safeParse({ role: 'user', text: 'Hi' }).success).toBe(false);
   });
 });
 

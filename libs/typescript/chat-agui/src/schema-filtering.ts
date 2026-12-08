@@ -3,6 +3,7 @@ import {
   INVOKE_EVENT_SCHEMAS,
   type InvokeEventSchema,
 } from './invoke-event-schemas.ts';
+import type { MessageSchema } from './message-schemas.ts';
 import type { ChatService } from './services.ts';
 import type { ChatAguiVersion } from './versions.ts';
 
@@ -14,6 +15,13 @@ export function selectInvokeEventSchemas(
   return events.filter(
     (event) => event.versions.has(version) && event.services.has(service),
   );
+}
+
+export function selectMessageSchemas(
+  messages: readonly MessageSchema[],
+  version: ChatAguiVersion,
+): MessageSchema[] {
+  return messages.filter((message) => message.versions.has(version));
 }
 
 function schemasByType(
@@ -50,6 +58,35 @@ export function invokeEventSchemaForType(
     schemasByTypeCache.set(key, schemas);
   }
   return type === undefined ? undefined : schemas.get(type);
+}
+
+// Cached per list and version, as invoke event schemas are per version and
+// service.
+const messageSchemaCache = new WeakMap<
+  readonly MessageSchema[],
+  Map<ChatAguiVersion, z.ZodType>
+>();
+
+export function messageSchemaFor(
+  messages: readonly MessageSchema[],
+  version: ChatAguiVersion,
+): z.ZodType {
+  let schemasByVersion = messageSchemaCache.get(messages);
+  if (!schemasByVersion) {
+    schemasByVersion = new Map();
+    messageSchemaCache.set(messages, schemasByVersion);
+  }
+  let schema = schemasByVersion.get(version);
+  if (!schema) {
+    // A version can list more than one schema for a message. A union makes
+    // them one schema, so a single parse accepts a message matching any of
+    // them and fails with one ZodError saying why each didn't match.
+    schema = z.union(
+      selectMessageSchemas(messages, version).map((message) => message.schema),
+    );
+    schemasByVersion.set(version, schema);
+  }
+  return schema;
 }
 
 export function eventTypeOf(event: unknown): string | undefined {
