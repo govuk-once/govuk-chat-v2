@@ -10,7 +10,7 @@ buttons for giving feedback on it once, and shows the reaction given. It
 also serves a `/api/health` route, a `/api/chat/turns` route that
 returns the conversation's turns, and a
 `/api/chat/threads/{threadId}/turns/{turnId}/feedback` route that gives
-feedback on an answer's turn.
+feedback on an assistant turn.
 
 ## Usage
 

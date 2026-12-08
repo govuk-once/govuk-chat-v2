@@ -52,7 +52,7 @@ export function Feedback() {
     );
   }
 
-  // Only the last message of an answer stored as several carries its turn.
+  // Only the last message of an assistant turn stored as several carries its id.
   if (!turnId) {
     return;
   }

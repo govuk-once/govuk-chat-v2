@@ -47,13 +47,13 @@ describe('load', () => {
     );
   });
 
-  it('marks the answer the end user has given feedback on with their reaction', async () => {
-    const answeredTurn = {
+  it('marks the assistant turn the end user has given feedback on with their reaction', async () => {
+    const turnWithFeedback = {
       ...ASSISTANT_TURN,
       feedback: { reaction: 'negative', createdAt: '2026-09-30T12:01:00.000Z' },
     };
 
-    const messages = await loadMessages([USER_TURN, answeredTurn]);
+    const messages = await loadMessages([USER_TURN, turnWithFeedback]);
 
     expect(messages.map(({ metadata }) => metadata.submittedFeedback)).toEqual([
       undefined,

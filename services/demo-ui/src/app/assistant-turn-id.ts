@@ -2,7 +2,7 @@ import type { DataMessagePart, ThreadMessage } from '@assistant-ui/react';
 import { z } from 'zod';
 
 // The Chat API ends a run with a CUSTOM event of this name, which assistant-ui
-// keeps on the streamed answer as a data part.
+// keeps on the streamed assistant message as a data part.
 const TURN_IDS_PART_NAME = 'turnIds';
 
 const TurnIdsSchema = z.object({ assistantTurnId: z.string() });

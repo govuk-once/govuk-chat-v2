@@ -16,7 +16,7 @@ describe('findAssistantTurnId', () => {
     expect(findAssistantTurnId(content)).toBe(TURN_ID);
   });
 
-  it('finds nothing when the answer has no turn ids part', () => {
+  it('finds nothing when the message has no turn ids part', () => {
     expect(findAssistantTurnId([{ type: 'text', text: 'SSP is...' }])).toBe(
       undefined,
     );

@@ -21,11 +21,11 @@ interface MessageState {
   metadata: { submittedFeedback?: { type: 'positive' | 'negative' } };
 }
 
-function answer(): MessageState {
+function assistantMessage(): MessageState {
   return { content: [assistantTurnIdPart(TURN_ID)], metadata: {} };
 }
 
-const message: { current: MessageState } = { current: answer() };
+const message: { current: MessageState } = { current: assistantMessage() };
 const submitFeedback = vi.fn();
 const sendFeedback = vi.fn<() => Promise<FeedbackOutcome>>();
 
@@ -43,7 +43,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  message.current = answer();
+  message.current = assistantMessage();
 });
 
 afterEach(() => {

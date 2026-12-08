@@ -28,8 +28,8 @@ function withAssistantTurn(
   };
 }
 
-// Feedback is given on a turn, so an answer stored as several messages
-// carries its turn on the last, as a streamed answer does.
+// Feedback is given on a turn, so an assistant turn stored as several
+// messages carries its id on the last, as a streamed one does.
 function toThreadMessages(turn: Turn): ThreadMessageLike[] {
   const messages = fromAgUiMessages(turn.messages);
   const lastMessage = messages.at(-1);
