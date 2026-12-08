@@ -29,8 +29,10 @@ export const RunAgentInputSchema = z
       .refine((messages) => messages.at(-1)?.role === 'user', {
         message: 'the last message must be a user message',
       }),
-    tools: z.tuple([]).optional(),
-    context: z.tuple([]).optional(),
+    // Accepted so AG-UI clients that send them aren't rejected, but never
+    // forwarded to the agent: see the invoke handler.
+    tools: z.array(z.unknown()).optional(),
+    context: z.array(z.unknown()).optional(),
   })
   .strict();
 

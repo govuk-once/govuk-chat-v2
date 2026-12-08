@@ -1,5 +1,5 @@
 import type { CollectionItem } from 'electrodb';
-import { service } from '../service.ts';
+import { threadStore } from '../thread-store.ts';
 import { TurnCursor } from '../../schemas/turn-cursor.ts';
 import type {
   AssistantTurnMessages,
@@ -29,7 +29,7 @@ type Order = 'asc' | 'desc';
 export const TURN_PAGE_SIZE = 100;
 
 function queryFrom(systemThreadId: string, from?: TurnCursor) {
-  const query = service.collections.threadTurns({ systemThreadId });
+  const query = threadStore.collections.threadTurns({ systemThreadId });
   if (!from) {
     return query;
   }
@@ -60,7 +60,7 @@ function orderByTurnPosition(order: Order) {
 function toStoredTurns({
   userTurn,
   assistantTurn,
-}: CollectionItem<typeof service, 'threadTurns'>): StoredTurn[] {
+}: CollectionItem<typeof threadStore, 'threadTurns'>): StoredTurn[] {
   return [
     ...userTurn.map(({ turnId, createdAt, messages }) => ({
       turnId,

@@ -22,9 +22,14 @@ export interface ChatApiStackProps extends cdk.StackProps {
   environment: string;
 }
 
-// A run holds its thread until it finishes, so a lambda that dies without
-// releasing must not hold it longer than it could have run for.
-const LAMBDA_TIMEOUT = cdk.Duration.seconds(30);
+// API Gateway gives up on a buffered integration after 29 seconds, so a
+// buffered lambda has no use for longer.
+const BUFFERED_LAMBDA_TIMEOUT = cdk.Duration.seconds(30);
+
+// The most API Gateway will stream a response for, and the most a lambda can
+// run for. A run holds its thread until it finishes, so a lambda that dies
+// without releasing must not hold it longer than it could have run for.
+const STREAMING_LAMBDA_TIMEOUT = cdk.Duration.minutes(15);
 
 // Invokes call a model, so they're limited far more tightly than other
 // requests. WAF rate rules limit each end user, identified by the
@@ -202,6 +207,9 @@ export class ChatApiStack extends cdk.Stack {
       `${getResourceNamePrefix()}-chat-api-gateway`,
       {
         restApiName: `${getResourceNamePrefix()}-chat-api-gateway`,
+        // Edge-optimised endpoints cut a stream that's idle for 30 seconds,
+        // regional ones after 5 minutes.
+        endpointTypes: [apigateway.EndpointType.REGIONAL],
         deployOptions: {
           stageName: props.environment,
           throttlingRateLimit: RATE_LIMITS.stageDefaultMethodRequestsPerSecond,
@@ -227,11 +235,15 @@ export class ChatApiStack extends cdk.Stack {
       templates: { 'application/json': TOO_MANY_REQUESTS_BODY },
     });
 
-    const agentStreamFunction = this.lambdaHandler('threads/invoke.ts', {
-      AGENT_RUNTIME_ARN: props.agentRuntimeArn,
-      CHAT_API_TABLE_NAME: table.tableName,
-      RUN_LOCK_LEASE_SECONDS: LAMBDA_TIMEOUT.toSeconds().toString(),
-    });
+    const agentStreamFunction = this.lambdaHandler(
+      'threads/invoke.ts',
+      {
+        AGENT_RUNTIME_ARN: props.agentRuntimeArn,
+        CHAT_API_TABLE_NAME: table.tableName,
+        RUN_LOCK_LEASE_SECONDS: STREAMING_LAMBDA_TIMEOUT.toSeconds().toString(),
+      },
+      STREAMING_LAMBDA_TIMEOUT,
+    );
 
     table.grantReadWriteData(agentStreamFunction);
 
@@ -251,6 +263,7 @@ export class ChatApiStack extends cdk.Stack {
       agentStreamFunction,
       {
         responseTransferMode: apigateway.ResponseTransferMode.STREAM,
+        timeout: STREAMING_LAMBDA_TIMEOUT,
       },
     );
 
@@ -415,6 +428,7 @@ export class ChatApiStack extends cdk.Stack {
   lambdaHandler(
     handlerPath: string,
     environment?: { [key: string]: string },
+    timeout: cdk.Duration = BUFFERED_LAMBDA_TIMEOUT,
   ): NodejsFunction {
     const nameSuffix = handlerPath.replaceAll(/[^a-zA-Z0-9-]/g, '-');
     const functionName = `${getResourceNamePrefix()}-chat-api-${nameSuffix}`;
@@ -423,7 +437,7 @@ export class ChatApiStack extends cdk.Stack {
       functionName: functionName,
       runtime: lambda.Runtime.NODEJS_24_X,
       architecture: lambda.Architecture.ARM_64,
-      timeout: LAMBDA_TIMEOUT,
+      timeout,
       environment: {
         POWERTOOLS_SERVICE_NAME: 'chat-api',
         ...environment,

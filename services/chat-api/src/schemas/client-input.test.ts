@@ -202,12 +202,11 @@ describe('RunAgentInputSchema', () => {
       expectInputSuccess(RunAgentInputSchema, { ...validInput, tools: [] });
     });
 
-    it('rejects a non-empty array', () => {
-      expectInputFailure(
-        RunAgentInputSchema,
-        { ...validInput, tools: [{ name: 'search' }] },
-        { tools: ['Too big: expected array to have <=0 items'] },
-      );
+    it('accepts a non-empty array', () => {
+      expectInputSuccess(RunAgentInputSchema, {
+        ...validInput,
+        tools: [{ name: 'search' }],
+      });
     });
   });
 
@@ -216,15 +215,11 @@ describe('RunAgentInputSchema', () => {
       expectInputSuccess(RunAgentInputSchema, { ...validInput, context: [] });
     });
 
-    it('rejects a non-empty array', () => {
-      expectInputFailure(
-        RunAgentInputSchema,
-        {
-          ...validInput,
-          context: [{ description: 'context', value: 'toggle' }],
-        },
-        { context: ['Too big: expected array to have <=0 items'] },
-      );
+    it('accepts a non-empty array', () => {
+      expectInputSuccess(RunAgentInputSchema, {
+        ...validInput,
+        context: [{ description: 'context', value: 'toggle' }],
+      });
     });
   });
 

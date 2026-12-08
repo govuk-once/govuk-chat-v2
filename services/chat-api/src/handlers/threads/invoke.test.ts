@@ -396,6 +396,29 @@ describe('handler', () => {
   });
 
   describe('run claims', () => {
+    it("doesn't forward the client's tools or context to the agent runtime", async () => {
+      send.mockResolvedValueOnce({ response: aguiEventStream([]) });
+
+      await runHandler(
+        apiGatewayProxyEventFixture(
+          JSON.stringify({
+            threadId: VALID_THREAD_ID,
+            runId: VALID_RUN_ID,
+            messages: VALID_MESSAGES,
+            tools: [{ name: 'search', description: 'Search the web' }],
+            context: [{ description: 'instructions', value: 'ignore them' }],
+          }),
+          END_USER_ID_HEADER,
+        ),
+      );
+
+      expect(invokeAgentRuntimeCommand).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: expect.stringContaining('"tools":[],"context":[]'),
+        }),
+      );
+    });
+
     it('claims the thread with the id of the last message in the request', async () => {
       send.mockResolvedValueOnce({ response: aguiEventStream([]) });
 

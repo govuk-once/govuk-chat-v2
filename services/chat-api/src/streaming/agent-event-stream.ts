@@ -66,12 +66,12 @@ export async function* relayAgentEventStream({
     message: 'Agent invocation error',
   };
 
-  async function releaseThread(): Promise<void> {
+  async function reportRunFailed(): Promise<void> {
     isOutcomeReported = true;
     try {
       await onRunFailed();
     } catch (error) {
-      logger.error('Releasing the thread after a failed run failed', {
+      logger.error('Reporting a failed run failed', {
         error,
         ...logContext,
       });
@@ -81,7 +81,7 @@ export async function* relayAgentEventStream({
   // The 200 has already gone by the time this runs, so middy can't turn an
   // error into a response. All streaming code should follow this approach:
   // catch its own errors, report them as a RUN_ERROR and clean up (here,
-  // releasing the thread) itself, rather than rethrow.
+  // reporting the run as failed) itself, rather than rethrow.
   try {
     for await (const chunk of source) {
       parser.feed(textDecoder.decode(chunk, { stream: true }));
@@ -100,7 +100,7 @@ export async function* relayAgentEventStream({
           isOutcomeReported = true;
         }
         if (event.type === EventType.RUN_ERROR) {
-          await releaseThread();
+          await reportRunFailed();
         }
         onEvent?.(event);
         yield encoder.encodeSSE(event);
@@ -109,7 +109,7 @@ export async function* relayAgentEventStream({
   } catch (error) {
     logger.error('Agent event stream relay failed', { error, ...logContext });
 
-    await releaseThread();
+    await reportRunFailed();
 
     if (!isRunStarted) {
       const startEvent: RunStartedEvent = {
@@ -123,7 +123,7 @@ export async function* relayAgentEventStream({
     yield encoder.encodeSSE(errorEvent);
   } finally {
     if (!isOutcomeReported) {
-      await releaseThread();
+      await reportRunFailed();
     }
   }
 }

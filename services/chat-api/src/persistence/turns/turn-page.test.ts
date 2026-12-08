@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { send, stubDynamoDBDocumentClient } from '../../test-utils/dynamodb.ts';
 import { TurnCursor } from '../../schemas/turn-cursor.ts';
-import type { service } from '../service.ts';
+import type { threadStore } from '../thread-store.ts';
 import type { getTurnPage } from './turn-page.ts';
 
 const NOW = new Date('2026-09-03T12:00:00.000Z');
@@ -11,7 +11,7 @@ const SYSTEM_THREAD_ID = crypto.randomUUID();
 
 const testEnv = {} as {
   getTurnPage: typeof getTurnPage;
-  service: typeof service;
+  threadStore: typeof threadStore;
 };
 
 beforeAll(async () => {
@@ -22,8 +22,8 @@ beforeAll(async () => {
 
   const turnPageModule = await import('./turn-page.ts');
   testEnv.getTurnPage = turnPageModule.getTurnPage;
-  const serviceModule = await import('../service.ts');
-  testEnv.service = serviceModule.service;
+  const threadStoreModule = await import('../thread-store.ts');
+  testEnv.threadStore = threadStoreModule.threadStore;
 });
 
 afterAll(() => {
@@ -57,12 +57,12 @@ function storedTurn(
   const message = { id: `message-${turnId}`, content: turnId };
   const put =
     sender === 'user'
-      ? testEnv.service.entities.userTurn.put({
+      ? testEnv.threadStore.entities.userTurn.put({
           ...turn,
           sender,
           messages: [{ ...message, role: 'user' }],
         })
-      : testEnv.service.entities.assistantTurn.put({
+      : testEnv.threadStore.entities.assistantTurn.put({
           ...turn,
           sender,
           messages: [{ ...message, role: 'assistant' }],

@@ -3,8 +3,8 @@ import {
   cancellationCodes,
   chatRegularRetention,
   epochSeconds,
-  service,
-} from './service.ts';
+  threadStore,
+} from './thread-store.ts';
 
 export interface FeedbackKey {
   systemThreadId: string;
@@ -50,7 +50,7 @@ export async function recordFeedback(
   const now = new Date();
   const { systemThreadId, messageId } = key;
 
-  const result = await service.transaction
+  const result = await threadStore.transaction
     .write(({ message, feedback }) => [
       message
         .check({ systemThreadId, messageId })
@@ -95,7 +95,7 @@ export async function readFeedback(
     return new Map();
   }
 
-  const { data, unprocessed } = await service.entities.feedback
+  const { data, unprocessed } = await threadStore.entities.feedback
     .get(messageIds.map((messageId) => ({ systemThreadId, messageId })))
     .go({ consistent: true });
   if (unprocessed.length > 0) {

@@ -57,15 +57,26 @@ describe('ChatApiStack', () => {
 
       template.hasResourceProperties('AWS::Lambda::Function', {
         FunctionName: Match.stringLikeRegexp('chat-api-threads-invoke-ts'),
-        Timeout: 30,
+        Timeout: 900,
         Environment: {
           Variables: Match.objectLike({
             AGENT_RUNTIME_ARN: baseProps.agentRuntimeArn,
             POWERTOOLS_SERVICE_NAME: 'chat-api',
             CHAT_API_TABLE_NAME: { Ref: tableId },
-            RUN_LOCK_LEASE_SECONDS: '30',
+            RUN_LOCK_LEASE_SECONDS: '900',
           }),
         },
+      });
+    });
+
+    it('streams the agent-stream integration for as long as its lambda can run', () => {
+      const template = stackTemplate();
+
+      template.hasResourceProperties('AWS::ApiGateway::Method', {
+        Integration: Match.objectLike({
+          ResponseTransferMode: 'STREAM',
+          TimeoutInMillis: 900_000,
+        }),
       });
     });
 
@@ -276,6 +287,14 @@ describe('ChatApiStack', () => {
   });
 
   describe('API Gateway', () => {
+    it('serves the API from a regional endpoint', () => {
+      const template = stackTemplate();
+
+      template.hasResourceProperties('AWS::ApiGateway::RestApi', {
+        EndpointConfiguration: { Types: ['REGIONAL'] },
+      });
+    });
+
     it('creates a REST API', () => {
       const template = stackTemplate();
 
