@@ -43,6 +43,8 @@ function unexpiredAssistantMessage(now: Date) {
     `${operation.gt(attribute.expiresAt, epochSeconds(now))} AND ${operation.eq(attribute.role, 'assistant')}`;
 }
 
+// TODO: remove recordFeedback and readFeedback, which recordTurnFeedback and
+// readTurnFeedback copy, when the messages endpoint is removed.
 export async function recordFeedback(
   key: FeedbackKey,
   reaction: Reaction,
