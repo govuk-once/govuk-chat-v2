@@ -5,6 +5,7 @@ import {
   type RunErrorEvent,
   type RunStartedEvent,
 } from '@ag-ui/core';
+import { ActivitySnapshotEventSchema } from '@ag-ui/core/schemas';
 import { EventEncoder } from '@ag-ui/encoder';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
 import { logger } from '../logging/logger.ts';
@@ -12,9 +13,10 @@ import type { TurnIds } from '../persistence/turns.ts';
 
 const encoder = new EventEncoder();
 
-// Only these of the agent's events reach the client or storage. Others,
-// such as RAW and TOOL_CALL_RESULT, can carry the guardrail's trace or a
-// tool's full result.
+// Only these of the agent's events, and of its activities, reach the client
+// or storage. Others, such as RAW and TOOL_CALL_RESULT, can carry the
+// guardrail's trace or a tool's full result. Keep both in sync with
+// BROADCAST_EVENTS in the agent's agent_events.py.
 //
 // TODO: Consider logging the events we drop
 const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
@@ -26,7 +28,23 @@ const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
   EventType.TEXT_MESSAGE_END,
 ]);
 
+const RELAYED_ACTIVITY_TYPES: ReadonlySet<string> = new Set([
+  'guardrailTriggered',
+]);
+
 type RelayedEvent = BaseEvent & { threadId?: string };
+
+// TODO: Check each activity type's content, as well as the snapshot's own
+// fields. #512 does this for guardrailTriggered.
+function isRelayed(event: BaseEvent): boolean {
+  if (event.type === EventType.ACTIVITY_SNAPSHOT) {
+    const snapshot = ActivitySnapshotEventSchema.safeParse(event);
+    return (
+      snapshot.success && RELAYED_ACTIVITY_TYPES.has(snapshot.data.activityType)
+    );
+  }
+  return RELAYED_EVENT_TYPES.has(event.type);
+}
 
 export interface RelayAgentEventStreamParameters {
   source: AsyncIterable<Uint8Array>;
@@ -61,7 +79,7 @@ export async function* relayAgentEventStream({
   const parser = createParser({
     onEvent: (message: EventSourceMessage) => {
       const event = JSON.parse(message.data) as RelayedEvent;
-      if (RELAYED_EVENT_TYPES.has(event.type)) {
+      if (isRelayed(event)) {
         parsedEvents.push(event);
       }
     },

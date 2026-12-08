@@ -32,8 +32,9 @@ def _broadcast_event(event_type: EventType, **attributes: str) -> BroadcastEvent
     return event_type, frozenset(attributes.items())
 
 
-# Keep this in sync with RELAYED_EVENT_TYPES in the Chat API's
-# src/streaming/agent-event-stream.ts, which drops anything else.
+# Keep this in sync with RELAYED_EVENT_TYPES and RELAYED_ACTIVITY_TYPES in
+# the Chat API's src/streaming/agent-event-stream.ts, which drops anything
+# else.
 #
 # TODO: Find a better way to keep the agent's and the Chat API's events in
 # sync. See CHAT-1378.
