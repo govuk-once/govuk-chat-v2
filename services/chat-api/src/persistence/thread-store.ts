@@ -217,6 +217,26 @@ const Feedback = new Entity({
   },
 });
 
+// Version 2 keys a reaction by the assistant turn it's for, in place of a
+// message.
+// TODO: remove version 1 (Feedback) when the messages endpoint is removed.
+const TurnFeedback = new Entity({
+  model: { service: 'chat-api', entity: 'feedback', version: '2' },
+  attributes: {
+    systemThreadId: { type: 'string', required: true },
+    turnId: { type: 'string', required: true },
+    reaction: { type: ['positive', 'negative'] as const, required: true },
+    createdAt: { type: 'string', required: true, readOnly: true },
+    expiresAt: { type: 'number', required: true },
+  },
+  indexes: {
+    primary: {
+      pk: { field: 'pk', composite: ['systemThreadId'] },
+      sk: { field: 'sk', composite: ['turnId'] },
+    },
+  },
+});
+
 export const threadStore = new Service(
   {
     threadMapping: ThreadMapping,
@@ -228,6 +248,7 @@ export const threadStore = new Service(
     assistantTurn: AssistantTurn,
     messagePointer: MessagePointer,
     feedback: Feedback,
+    turnFeedback: TurnFeedback,
   },
   { table, client },
 );

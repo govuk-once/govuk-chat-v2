@@ -36,20 +36,15 @@ export interface InvokeThreadInput extends ThreadInput {
 export type Reaction = 'positive' | 'negative';
 
 export interface GiveFeedbackInput extends ThreadInput {
-  messageId: string;
+  turnId: string;
   reaction: Reaction;
 }
 
-export interface ThreadMessage {
-  id: string;
-  role: string;
-  content: string;
-  createdAt: string;
-  feedback?: { reaction: Reaction; createdAt: string };
-}
-
 export interface Turn {
+  id: string;
+  sender: 'user' | 'assistant';
   messages: Message[];
+  feedback?: { reaction: Reaction; createdAt: string };
 }
 
 // A property rather than a top-level `let`, which unicorn's lint rules reject.
@@ -157,7 +152,7 @@ export async function giveFeedback(
   input: GiveFeedbackInput,
 ): Promise<Response> {
   return requestChatApi(
-    `/v1/threads/${input.threadId}/messages/${input.messageId}/feedback`,
+    `/v1/threads/${input.threadId}/turns/${input.turnId}/feedback`,
     input.endUserId,
     {
       method: 'POST',

@@ -9,24 +9,27 @@ import {
   it,
   vi,
 } from 'vitest';
+import { assistantTurnIdPart } from './assistant-turn-id.ts';
 import type { FeedbackOutcome } from './send-feedback.ts';
 import { ThreadIdContext } from './thread-id.ts';
 
 const THREAD_ID = crypto.randomUUID();
-const MESSAGE_ID = crypto.randomUUID();
+const TURN_ID = crypto.randomUUID();
 
 interface MessageState {
-  id: string;
+  content: readonly object[];
   metadata: { submittedFeedback?: { type: 'positive' | 'negative' } };
 }
 
-const message: { current: MessageState } = {
-  current: { id: MESSAGE_ID, metadata: {} },
-};
+function assistantMessage(): MessageState {
+  return { content: [assistantTurnIdPart(TURN_ID)], metadata: {} };
+}
+
+const message: { current: MessageState } = { current: assistantMessage() };
 const submitFeedback = vi.fn();
 const sendFeedback = vi.fn<() => Promise<FeedbackOutcome>>();
 
-const testEnv = {} as { Feedback: () => React.JSX.Element };
+const testEnv = {} as { Feedback: () => React.ReactNode };
 
 beforeAll(async () => {
   vi.doMock('@assistant-ui/react', () => ({
@@ -40,7 +43,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  message.current = { id: MESSAGE_ID, metadata: {} };
+  message.current = assistantMessage();
 });
 
 afterEach(() => {
@@ -67,7 +70,7 @@ describe('Feedback', () => {
     );
     expect(sendFeedback).toHaveBeenCalledWith({
       threadId: THREAD_ID,
-      messageId: MESSAGE_ID,
+      turnId: TURN_ID,
       reaction: 'negative',
     });
   });
@@ -89,6 +92,13 @@ describe('Feedback', () => {
     expect(
       screen.getByRole('img', { name: 'You said this answer was helpful' }),
     ).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shows nothing on a message that does not carry its turn', () => {
+    message.current.content = [];
+    renderFeedback();
+
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

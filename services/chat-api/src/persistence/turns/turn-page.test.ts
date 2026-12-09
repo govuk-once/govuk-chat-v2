@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { send, stubDynamoDBDocumentClient } from '../../test-utils/dynamodb.ts';
 import { TurnCursor } from '../../schemas/turn-cursor.ts';
 import type { threadStore } from '../thread-store.ts';
@@ -28,6 +36,11 @@ beforeAll(async () => {
 
 afterAll(() => {
   vi.useRealTimers();
+});
+
+// Reading reactions follows each query that returns an assistant turn
+beforeEach(() => {
+  send.mockResolvedValue(batchGetResponse());
 });
 
 interface StoredTurnItem {
@@ -82,6 +95,29 @@ function threadOf(count: number) {
   );
 }
 
+interface StoredFeedbackItem {
+  pk: string;
+  sk: string;
+  createdAt: string;
+}
+
+// The item ElectroDB stores for a positive reaction to a turn, keys included
+function storedFeedback(turnId: string): StoredFeedbackItem {
+  return testEnv.threadStore.entities.turnFeedback
+    .put({
+      systemThreadId: SYSTEM_THREAD_ID,
+      turnId,
+      reaction: 'positive',
+      createdAt: NOW.toISOString(),
+      expiresAt: NOW_SECONDS + 31_536_000,
+    })
+    .params<{ Item: StoredFeedbackItem }>().Item;
+}
+
+function batchGetResponse(items: StoredFeedbackItem[] = []) {
+  return { Responses: { 'test-chat-api': items }, UnprocessedKeys: {} };
+}
+
 function lastEvaluatedKey(turn: StoredTurnItem) {
   const { pk, sk, gsi1pk, gsi1sk } = turn;
   return { pk, sk, gsi1pk, gsi1sk };
@@ -98,6 +134,13 @@ interface QueryInput {
 
 function sentQueryInput(call = 0): QueryInput {
   return (send.mock.calls[call][0] as { input: QueryInput }).input;
+}
+
+function sentQueryCount(): number {
+  return send.mock.calls.filter(
+    ([command]) =>
+      'KeyConditionExpression' in (command as { input: object }).input,
+  ).length;
 }
 
 function sortKeyValues(): unknown[] {
@@ -164,10 +207,10 @@ describe('getTurnPage', () => {
 
       const result = await testEnv.getTurnPage(SYSTEM_THREAD_ID);
 
-      expect(send).toHaveBeenCalledTimes(2);
       expect(sentQueryInput(1).ExclusiveStartKey).toEqual(
         lastEvaluatedKey(thread[49]),
       );
+      expect(sentQueryCount()).toBe(2);
       expect(result.turns).toHaveLength(100);
       expect(result.earlier).toEqual(TurnCursor.before(thread[99]));
     });
@@ -292,4 +335,51 @@ describe('getTurnPage', () => {
       expect(result).toEqual({ turns: [] });
     },
   );
+
+  describe('feedback', () => {
+    it('attaches each reaction to its assistant turn, read consistently', async () => {
+      const thread = threadOf(4);
+      const feedback = storedFeedback(thread[3].turnId);
+      send
+        .mockResolvedValueOnce({ Items: thread.toReversed() })
+        .mockResolvedValueOnce(batchGetResponse([feedback]));
+
+      const result = await testEnv.getTurnPage(SYSTEM_THREAD_ID);
+
+      expect(send.mock.calls[1][0]).toMatchObject({
+        input: {
+          RequestItems: { 'test-chat-api': { ConsistentRead: true } },
+        },
+      });
+      expect(
+        result.turns.map((turn) =>
+          turn.sender === 'assistant' ? turn.feedback : undefined,
+        ),
+      ).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        { reaction: 'positive', createdAt: feedback.createdAt },
+      ]);
+    });
+
+    it('skips reading reactions when the page has no assistant turns', async () => {
+      send.mockResolvedValueOnce({ Items: threadOf(1) });
+
+      await testEnv.getTurnPage(SYSTEM_THREAD_ID);
+
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it('throws when any reaction keys come back unprocessed', async () => {
+      const thread = threadOf(2);
+      const { pk, sk } = storedFeedback(thread[1].turnId);
+      send.mockResolvedValueOnce({ Items: thread }).mockResolvedValueOnce({
+        Responses: { 'test-chat-api': [] },
+        UnprocessedKeys: { 'test-chat-api': { Keys: [{ pk, sk }] } },
+      });
+
+      await expect(testEnv.getTurnPage(SYSTEM_THREAD_ID)).rejects.toThrow();
+    });
+  });
 });

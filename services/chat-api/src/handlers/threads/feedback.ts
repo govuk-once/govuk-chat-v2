@@ -26,6 +26,8 @@ import {
   type FeedbackOutcome,
 } from '../../persistence/feedback.ts';
 
+// TODO: remove this handler, which turn-feedback.ts copies, when the messages
+// endpoint is removed.
 const REJECTIONS: Record<
   Exclude<FeedbackOutcome['status'], 'recorded'>,
   { statusCode: number; error: string }

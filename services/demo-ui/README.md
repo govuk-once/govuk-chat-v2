@@ -8,9 +8,9 @@ shows the conversation's earlier messages when it loads. The "New
 conversation" button starts a new one. Each finished answer has 👍 and 👎
 buttons for giving feedback on it once, and shows the reaction given. It
 also serves a `/api/health` route, a `/api/chat/turns` route that
-returns the messages in the conversation's turns, and a
-`/api/chat/threads/{threadId}/messages/{messageId}/feedback` route that
-gives feedback on one.
+returns the conversation's turns, and a
+`/api/chat/threads/{threadId}/turns/{turnId}/feedback` route that gives
+feedback on an assistant turn.
 
 ## Usage
 

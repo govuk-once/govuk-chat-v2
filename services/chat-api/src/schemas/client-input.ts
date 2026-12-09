@@ -89,3 +89,22 @@ export const MessageFeedbackBodySchema = z
   .strict();
 
 export type MessageFeedbackBody = z.infer<typeof MessageFeedbackBodySchema>;
+
+export const TurnFeedbackPathParametersSchema =
+  ThreadTurnsPathParametersSchema.extend({
+    // Turn ids are stored in lower case, so feedback given with an upper-case
+    // id would never match its turn on a page.
+    turnId: z.uuid({ message: 'turnId must be a valid UUID' }).toLowerCase(),
+  });
+
+export type TurnFeedbackPathParameters = z.infer<
+  typeof TurnFeedbackPathParametersSchema
+>;
+
+export const TurnFeedbackBodySchema = z
+  .object({
+    reaction: z.enum(['positive', 'negative']),
+  })
+  .strict();
+
+export type TurnFeedbackBody = z.infer<typeof TurnFeedbackBodySchema>;
