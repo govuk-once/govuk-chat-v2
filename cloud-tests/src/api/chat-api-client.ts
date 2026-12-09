@@ -64,19 +64,21 @@ export class ChatApiClient {
     );
   }
 
+  readonly #baseUrl: string;
+  readonly #accessToken: string;
   readonly endUserId = randomUUID();
 
-  private constructor(
-    private readonly baseUrl: string,
-    private readonly accessToken: string,
-  ) {}
+  private constructor(baseUrl: string, accessToken: string) {
+    this.#baseUrl = baseUrl;
+    this.#accessToken = accessToken;
+  }
 
   private async request(path: string, init: RequestInit = {}) {
-    const response = await fetch(`${this.baseUrl}${path}`, {
+    const response = await fetch(`${this.#baseUrl}${path}`, {
       ...init,
       headers: {
         ...init.headers,
-        Authorization: `Bearer ${this.accessToken}`,
+        Authorization: `Bearer ${this.#accessToken}`,
         'end-user-id': this.endUserId,
       },
     });
