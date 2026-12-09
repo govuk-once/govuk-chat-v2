@@ -357,7 +357,8 @@ that explains that change.
   body wrapped at ~72 characters.
 - Explain the _why_, not the _what_: the reasoning and context the diff can't
   show. If you're an agent and don't know why a change is being made, ask the
-  human rather than guessing.
+  human rather than guessing. Leave out how the change was made, such as the
+  tools an agent had or lacked; that is the branch's journey, not main's.
 - Keep the body in proportion to the change. Open with the problem the commit
   solves, in plain sentences that a reader without the branch's context can
   follow. Then record only what a future reader would question, such as a
