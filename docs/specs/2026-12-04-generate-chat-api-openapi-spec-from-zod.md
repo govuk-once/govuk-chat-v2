@@ -115,6 +115,10 @@ its schema ends the run with `RUN_ERROR`, as other stream failures do.
 - **Gateway responses are documented as they behave today:** Cognito's
   `401` and `403` with API Gateway's `{ message }` body, the WAF and
   throttling `429`s, and middy's `415` for a non-JSON body.
+- **The spec's `info.version` changes with it.** CI fails a pull request
+  that changes `openapi.yaml` but not its `info.version`, so a client can
+  tell which contract it was built against. It starts at `1.0.0`, as in
+  the spike.
 - **Redocly's telemetry is off,** with `REDOCLY_TELEMETRY=off`.
 
 ## Following precedent
@@ -203,8 +207,11 @@ which has working versions of most of this.
 7. Add `scripts/shared/pnpm-redocly-lint.sh`, with telemetry off, and link
    it as `services/chat-api/scripts/openapi-lint.sh`. Run it in
    `dev-checks.sh` and in `chat-api-ci.yaml`.
-8. Type each handler's response bodies against `responses.ts`.
-9. Link `openapi.yaml` from the Chat API README.
+8. Add `scripts/openapi-check-version.sh`, failing when `openapi.yaml`
+   differs from `origin/main` but its `info.version` doesn't. Run it in
+   `dev-checks.sh` and in `chat-api-ci.yaml`.
+9. Type each handler's response bodies against `responses.ts`.
+10. Link `openapi.yaml` from the Chat API README.
 
 **Pull request 2: enforce it.**
 
@@ -228,8 +235,10 @@ which has working versions of most of this.
 ### Checks
 
 - **Pull request 1:** `scripts/dev-checks.sh` passes, including the drift
-  test and Redocly lint. Open `openapi.yaml` in Swagger UI and Redocly's
-  preview, and check the invoke stream renders.
+  test, Redocly lint and the version check. Changing a schema and
+  regenerating without changing `info.version` fails the version check.
+  Open `openapi.yaml` in Swagger UI and Redocly's preview, and check the
+  invoke stream renders.
 - **Pull request 2:** handler tests pass through the contract helper.
   Removing a field from a response schema makes that handler's tests fail
   with `500`, and removing a status code from the document makes the
