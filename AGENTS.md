@@ -162,6 +162,9 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
   where they're defined, and shouldn't imply more than they do — the wider the
   scope, the more specific the name. Use the domain's terms, as set out in
   [Terminology](#terminology).
+- Avoid file names that differ by only one character, such as `message.ts`
+  and `messages.ts`, as it's hard to spot the difference. If separate files
+  are needed, prefer a noun for the plural, such as `message-collection.ts`.
 - Don't duplicate code more than twice. Before writing a helper, type or test
   fixture, search the codebase for others that do the same job. Two copies are
   fine while the shared shape is still unclear, but share it rather than add a
