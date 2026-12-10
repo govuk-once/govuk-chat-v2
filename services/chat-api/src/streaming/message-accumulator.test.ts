@@ -135,10 +135,41 @@ describe('MessageAccumulator', () => {
         messageId: 'msg-1',
         role: 'assistant',
       });
-      accumulator.process(GUARDRAIL_TRIGGERED);
+      accumulator.process({
+        type: EventType.ACTIVITY_SNAPSHOT,
+        messageId: 'activity-1',
+        activityType: 'somethingElse',
+        content: {},
+      });
 
       expect(accumulator.getAssistantTurn()?.messages).toEqual([
         expect.objectContaining({ id: 'msg-1', role: 'assistant' }),
+        {
+          id: 'activity-1',
+          role: 'activity',
+          activityType: 'somethingElse',
+          content: {},
+        },
+      ]);
+    });
+
+    it("stores the guardrail's content in place of the text it blocked", () => {
+      const accumulator = new MessageAccumulator();
+
+      accumulator.process({
+        type: EventType.TEXT_MESSAGE_START,
+        messageId: 'msg-1',
+        role: 'assistant',
+      });
+      accumulator.process({
+        type: EventType.TEXT_MESSAGE_CONTENT,
+        messageId: 'msg-1',
+        delta: 'An answer the guardrail blocked',
+      });
+      accumulator.process(GUARDRAIL_TRIGGERED);
+
+      expect(accumulator.getAssistantTurn()?.messages).toEqual([
+        { id: 'msg-1', role: 'assistant', content: 'Blocked' },
         GUARDRAIL_TRIGGERED_MESSAGE,
       ]);
     });

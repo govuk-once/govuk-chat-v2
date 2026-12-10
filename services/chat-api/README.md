@@ -74,8 +74,11 @@ Each run is stored as a user turn and an assistant turn.
 Each has an `id`, a `sender` of `user` or `assistant`, a `createdAt` and
 its `messages`, as AG-UI message objects. An assistant turn has one
 assistant message, holding the run's text, followed by its activities, as
-clients show an activity on the assistant message before it. A page holds up to 100 turns,
-with `earlierTurnsUrl` and `laterTurnsUrl` to reach the rest.
+clients show an activity on the assistant message before it. When the run
+has a `guardrailTriggered` activity, the assistant message holds the
+activity's `content` instead, so the text the guardrail blocked is never
+stored. A page holds up to 100 turns, with `earlierTurnsUrl` and
+`laterTurnsUrl` to reach the rest.
 
 Just before `RUN_FINISHED`, the stream has a `CUSTOM` event named
 `turnIds`, with the run's `userTurnId` and `assistantTurnId`.
