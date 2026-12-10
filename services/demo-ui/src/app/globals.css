@@ -89,6 +89,12 @@ body {
   margin-bottom: 0;
 }
 
+/* Each text message a run streams is a part of its own, so this spaces them
+   like paragraphs. */
+.message-text + .message-text {
+  margin-top: 1em;
+}
+
 /* Streamdown renders bold as a span with a Tailwind class, which this app
    does not load. */
 [data-streamdown='strong'] {

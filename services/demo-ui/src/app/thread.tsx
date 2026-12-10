@@ -82,6 +82,7 @@ function MarkdownText() {
       mode="streaming"
       smooth
       linkSafety={{ enabled: false }}
+      containerClassName="message-text"
     />
   );
 }
