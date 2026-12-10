@@ -195,15 +195,16 @@ which has working versions of most of this.
    - shared error responses for `401`, `403`, `404`, `409`, `415`, `422`,
      `429` and `500`, used where each endpoint returns them
 5. Add `src/openapi/generate.ts` and `scripts/openapi-generate.sh`, writing
-   `openapi.yaml` with `aliasDuplicateObjects: false`.
+   `openapi.yaml` with `aliasDuplicateObjects: false` and formatting it
+   with prettier's `format` API, so the formatting check passes on it.
 6. Add `src/openapi/document.test.ts`, failing when `openapi.yaml` differs
-   from what's generated, with a message naming the script to run.
+   from what's generated and formatted, with a message naming the script
+   to run.
 7. Add `scripts/shared/pnpm-redocly-lint.sh`, with telemetry off, and link
    it as `services/chat-api/scripts/openapi-lint.sh`. Run it in
    `dev-checks.sh` and in `chat-api-ci.yaml`.
-8. Add `openapi.yaml` to `.prettierignore`.
-9. Type each handler's response bodies against `responses.ts`.
-10. Link `openapi.yaml` from the Chat API README.
+8. Type each handler's response bodies against `responses.ts`.
+9. Link `openapi.yaml` from the Chat API README.
 
 **Pull request 2: enforce it.**
 
