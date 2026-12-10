@@ -72,7 +72,8 @@ describe('relayAgentEventStream', () => {
     );
   });
 
-  it('passes on only allowlisted event types, to the client and to onEvent', async () => {
+  it('passes on only allowlisted event types, to the client and to onEvent, and logs the types it drops', async () => {
+    const logWarn = vi.spyOn(logger, 'warn');
     const textContent: BaseEvent = {
       type: EventType.TEXT_MESSAGE_CONTENT,
       messageId: 'msg-1',
@@ -104,6 +105,11 @@ describe('relayAgentEventStream', () => {
       encoder.encode(textContent),
     );
     expect(onEvent.mock.calls.map((call) => call[0])).toEqual([textContent]);
+    expect(logWarn.mock.calls.map(([, context]) => context)).toEqual([
+      expect.objectContaining({ eventType: EventType.TOOL_CALL_START }),
+      expect.objectContaining({ eventType: EventType.TOOL_CALL_RESULT }),
+      expect.objectContaining({ eventType: EventType.RAW }),
+    ]);
   });
 
   it('passes on only well-formed activities of allowlisted types', async () => {
