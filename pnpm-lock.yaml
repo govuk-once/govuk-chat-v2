@@ -248,8 +248,8 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3(zod@4.6.7)
       '@ag-ui/encoder':
-        specifier: ^1.0.3
-        version: 1.0.3(zod@4.6.7)
+        specifier: ^1.0.5
+        version: 1.0.5(zod@4.6.7)
       '@aws-lambda-powertools/logger':
         specifier: ^2.37.0
         version: 2.37.0(@middy/core@7.9.2)
@@ -372,16 +372,10 @@ packages:
       zod:
         optional: true
 
-  '@ag-ui/encoder@1.0.3':
-    resolution: {integrity: sha512-Uj/znRLejAQ7PWcY/Qio2ucymbJNuiDMKU34aTQV+v0EeB6Up9vj6nHNtH+eAAVSVZADs4/U+8gXVnN0on51ew==}
-
   '@ag-ui/encoder@1.0.5':
     resolution: {integrity: sha512-SKg5jOF2FCVMcl1nSNlk4hZdX9jV5Jg2nce5+jxY7lLSsMkBNMXvEpxZdQ1oWef3YI8OJCyB3cADUI3eyzplhA==}
     peerDependencies:
       zod: ^3.25.18 || ^4.0.0
-
-  '@ag-ui/proto@1.0.3':
-    resolution: {integrity: sha512-L3YVEJN1hCYx3P7Zfrf4e1obA1pwzykkkPZkNHAdcXyUZ05/ezvWCkErnfNoUlER8QCasBwRjKiDjicu3Tt7+g==}
 
   '@ag-ui/proto@1.0.5':
     resolution: {integrity: sha512-HFtYEapXepL3VtCkN2YS1KO5wndjJ8+86d3Qag3EeGp1EKxljZW/hRWN3HiILUTVI5cJ3CqGXBycE1/IAKQsGA==}
@@ -5454,10 +5448,6 @@ snapshots:
     dependencies:
       zod: 3.25.76
 
-  '@ag-ui/core@1.0.3(zod@3.25.76)':
-    optionalDependencies:
-      zod: 3.25.76
-
   '@ag-ui/core@1.0.3(zod@4.6.7)':
     optionalDependencies:
       zod: 4.6.7
@@ -5466,25 +5456,11 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
-  '@ag-ui/encoder@1.0.3(zod@4.6.7)':
-    dependencies:
-      '@ag-ui/core': 1.0.3(zod@4.6.7)
-      '@ag-ui/proto': 1.0.3
-    transitivePeerDependencies:
-      - zod
-
   '@ag-ui/encoder@1.0.5(zod@4.6.7)':
     dependencies:
       '@ag-ui/core': 1.0.5(zod@4.6.7)
       '@ag-ui/proto': 1.0.5(zod@4.6.7)
       zod: 4.6.7
-
-  '@ag-ui/proto@1.0.3':
-    dependencies:
-      '@ag-ui/core': 1.0.3(zod@3.25.76)
-      '@bufbuild/protobuf': 2.16.0
-      '@protobuf-ts/protoc': 2.11.1
-      zod: 3.25.76
 
   '@ag-ui/proto@1.0.5(zod@4.6.7)':
     dependencies:
