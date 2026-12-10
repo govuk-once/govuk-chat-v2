@@ -8,8 +8,10 @@ import {
 import { ActivitySnapshotEventSchema } from '@ag-ui/core/schemas';
 import { EventEncoder } from '@ag-ui/encoder';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
+import type { z } from 'zod';
 import { logger } from '../logging/logger.ts';
 import type { TurnIds } from '../persistence/turns.ts';
+import { GuardrailTriggeredSchema } from '../schemas/guardrail-triggered.ts';
 
 const encoder = new EventEncoder();
 
@@ -27,22 +29,31 @@ const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
   EventType.TEXT_MESSAGE_END,
 ]);
 
-const RELAYED_ACTIVITY_TYPES: ReadonlySet<string> = new Set([
-  'guardrailTriggered',
+// The content each relayed activity type carries.
+const RELAYED_ACTIVITIES: ReadonlyMap<string, z.ZodType> = new Map([
+  ['guardrailTriggered', GuardrailTriggeredSchema],
 ]);
 
 type RelayedEvent = BaseEvent & { threadId?: string };
 
-// TODO: Check each activity type's content, as well as the snapshot's own
-// fields. #512 does this for guardrailTriggered.
 function isRelayed(event: BaseEvent): boolean {
-  if (event.type === EventType.ACTIVITY_SNAPSHOT) {
-    const snapshot = ActivitySnapshotEventSchema.safeParse(event);
-    return (
-      snapshot.success && RELAYED_ACTIVITY_TYPES.has(snapshot.data.activityType)
-    );
+  return event.type === EventType.ACTIVITY_SNAPSHOT
+    ? isRelayedActivity(event)
+    : RELAYED_EVENT_TYPES.has(event.type);
+}
+
+// An activity of a type we relay but can't read throws, so the run fails
+// rather than, for a guardrailTriggered, storing the message the guardrail
+// blocked.
+function isRelayedActivity(event: BaseEvent): boolean {
+  const contentSchema =
+    typeof event.activityType === 'string' &&
+    RELAYED_ACTIVITIES.get(event.activityType);
+  if (!contentSchema) {
+    return false;
   }
-  return RELAYED_EVENT_TYPES.has(event.type);
+  contentSchema.parse(ActivitySnapshotEventSchema.parse(event).content);
+  return true;
 }
 
 export interface RelayAgentEventStreamParameters {
