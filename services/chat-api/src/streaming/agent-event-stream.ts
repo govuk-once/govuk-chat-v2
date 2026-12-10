@@ -16,9 +16,8 @@ const encoder = new EventEncoder();
 // Only these of the agent's events, and of its activities, reach the client
 // or storage. Others, such as RAW and TOOL_CALL_RESULT, can carry the
 // guardrail's trace or a tool's full result. Keep both in sync with
-// BROADCAST_EVENTS in the agent's agent_events.py.
-//
-// TODO: Consider logging the events we drop
+// BROADCAST_EVENTS in the agent's agent_events.py: the agent already sends
+// only these, so anything else is dropped and logged.
 const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
   EventType.RUN_STARTED,
   EventType.RUN_FINISHED,
@@ -81,6 +80,12 @@ export async function* relayAgentEventStream({
       const event = JSON.parse(message.data) as RelayedEvent;
       if (isRelayed(event)) {
         parsedEvents.push(event);
+      } else {
+        logger.warn('Dropped an event the agent should not have sent', {
+          eventType: event.type,
+          activityType: event.activityType,
+          ...logContext,
+        });
       }
     },
   });
