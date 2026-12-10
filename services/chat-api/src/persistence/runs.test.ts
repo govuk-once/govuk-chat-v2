@@ -230,7 +230,7 @@ describe('finishRun', () => {
     });
   });
 
-  it.each([
+  it.each<[string, unknown]>([
     [
       'user',
       {

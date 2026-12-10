@@ -16,6 +16,13 @@ const ASSISTANT_MESSAGE = {
   content: 'You can renew your passport online on GOV.UK.',
 };
 
+const ACTIVITY_MESSAGE = {
+  id: 'd0000000-0000-4000-8000-000000000001',
+  role: 'activity',
+  activityType: 'guardrailTriggered',
+  content: { blocked: 'user', content: 'Blocked' },
+};
+
 describe('UserTurnMessagesSchema', () => {
   it('accepts one user message', () => {
     expect(UserTurnMessagesSchema.safeParse([USER_MESSAGE]).success).toBe(true);
@@ -31,20 +38,35 @@ describe('UserTurnMessagesSchema', () => {
 });
 
 describe('AssistantTurnMessagesSchema', () => {
-  it('accepts assistant messages', () => {
+  it('accepts one assistant message', () => {
+    expect(
+      AssistantTurnMessagesSchema.safeParse([ASSISTANT_MESSAGE]).success,
+    ).toBe(true);
+  });
+
+  it('accepts an assistant message followed by an activity', () => {
     expect(
       AssistantTurnMessagesSchema.safeParse([
         ASSISTANT_MESSAGE,
-        { ...ASSISTANT_MESSAGE, id: 'c0000000-0000-4000-8000-000000000002' },
+        ACTIVITY_MESSAGE,
       ]).success,
     ).toBe(true);
   });
 
   it.each([
     ['a user message', [USER_MESSAGE]],
+    ['two assistant messages', [ASSISTANT_MESSAGE, ASSISTANT_MESSAGE]],
+    [
+      'an activity before the assistant message',
+      [ACTIVITY_MESSAGE, ASSISTANT_MESSAGE],
+    ],
     [
       'a field the type does not have',
       [{ ...ASSISTANT_MESSAGE, createdAt: 'x' }],
+    ],
+    [
+      'a field an activity does not have',
+      [ASSISTANT_MESSAGE, { ...ACTIVITY_MESSAGE, createdAt: 'x' }],
     ],
   ])('rejects %s', (_, messages) => {
     expect(AssistantTurnMessagesSchema.safeParse(messages).success).toBe(false);

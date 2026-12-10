@@ -2,6 +2,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventType } from '@ag-ui/core';
 import { MessageAccumulator } from './message-accumulator.ts';
 
+const GUARDRAIL_TRIGGERED = {
+  type: EventType.ACTIVITY_SNAPSHOT,
+  messageId: 'activity-1',
+  activityType: 'guardrailTriggered',
+  content: { blocked: 'user', content: 'Blocked' },
+};
+
+const GUARDRAIL_TRIGGERED_MESSAGE = {
+  id: 'activity-1',
+  role: 'activity',
+  activityType: 'guardrailTriggered',
+  content: { blocked: 'user', content: 'Blocked' },
+};
+
 describe('MessageAccumulator', () => {
   it('joins content deltas into a single string', () => {
     const accumulator = new MessageAccumulator();
@@ -111,6 +125,22 @@ describe('MessageAccumulator', () => {
       expect(accumulator.getAssistantTurn()?.firstOutputAt).toBe(
         '2026-11-09T10:00:01.000Z',
       );
+    });
+
+    it("puts the run's activities after its assistant message", () => {
+      const accumulator = new MessageAccumulator();
+
+      accumulator.process({
+        type: EventType.TEXT_MESSAGE_START,
+        messageId: 'msg-1',
+        role: 'assistant',
+      });
+      accumulator.process(GUARDRAIL_TRIGGERED);
+
+      expect(accumulator.getAssistantTurn()?.messages).toEqual([
+        expect.objectContaining({ id: 'msg-1', role: 'assistant' }),
+        GUARDRAIL_TRIGGERED_MESSAGE,
+      ]);
     });
 
     it('is absent before a text message starts', () => {

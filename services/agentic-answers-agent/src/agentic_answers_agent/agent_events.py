@@ -1,6 +1,13 @@
 from typing import Any, Literal
+from uuid import uuid4
 
-from ag_ui.core import BaseEvent, CustomEvent, EventType, RawEvent
+from ag_ui.core import (
+    ActivitySnapshotEvent,
+    BaseEvent,
+    CustomEvent,
+    EventType,
+    RawEvent,
+)
 
 # Each has the same wording as the guardrail's own message, in
 # cdk/src/bedrock-guardrail-configs/basic-guardrail.ts, which Bedrock streams
@@ -25,8 +32,9 @@ def _broadcast_event(event_type: EventType, **attributes: str) -> BroadcastEvent
     return event_type, frozenset(attributes.items())
 
 
-# Keep this in sync with RELAYED_EVENT_TYPES in the Chat API's
-# src/streaming/agent-event-stream.ts, which drops anything else.
+# Keep this in sync with RELAYED_EVENT_TYPES and RELAYED_ACTIVITY_TYPES in
+# the Chat API's src/streaming/agent-event-stream.ts, which drops anything
+# else.
 #
 # TODO: Find a better way to keep the agent's and the Chat API's events in
 # sync. See CHAT-1378.
@@ -38,7 +46,9 @@ BROADCAST_EVENTS: frozenset[BroadcastEvent] = frozenset(
         _broadcast_event(EventType.TEXT_MESSAGE_START),
         _broadcast_event(EventType.TEXT_MESSAGE_CONTENT),
         _broadcast_event(EventType.TEXT_MESSAGE_END),
-        _broadcast_event(EventType.CUSTOM, name="guardrailTriggered"),
+        _broadcast_event(
+            EventType.ACTIVITY_SNAPSHOT, activity_type="guardrailTriggered"
+        ),
     }
 )
 
@@ -89,12 +99,15 @@ class AgentEvents:
             return "user"
         return "assistant"
 
-    def _guardrail_triggered(self, blocked: BlockedRole) -> CustomEvent:
+    # Activity messages share an id space with text messages, so this can't
+    # reuse the id of the text the run streamed.
+    def _guardrail_triggered(self, blocked: BlockedRole) -> ActivitySnapshotEvent:
         content = BLOCKED_INPUT_MESSAGE if blocked == "user" else BLOCKED_OUTPUT_MESSAGE
-        return CustomEvent(
-            type=EventType.CUSTOM,
-            name="guardrailTriggered",
-            value={"blocked": blocked, "content": content},
+        return ActivitySnapshotEvent(
+            type=EventType.ACTIVITY_SNAPSHOT,
+            message_id=str(uuid4()),
+            activity_type="guardrailTriggered",
+            content={"blocked": blocked, "content": content},
         )
 
     # The same rule as Strands' own _find_detected_and_blocked_policy: any

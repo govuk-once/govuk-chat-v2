@@ -106,6 +106,37 @@ describe('relayAgentEventStream', () => {
     expect(onEvent.mock.calls.map((call) => call[0])).toEqual([textContent]);
   });
 
+  it('passes on only well-formed activities of allowlisted types', async () => {
+    const guardrailTriggered: BaseEvent = {
+      type: EventType.ACTIVITY_SNAPSHOT,
+      messageId: 'activity-1',
+      activityType: 'guardrailTriggered',
+      content: { blocked: 'user', content: 'Blocked' },
+    };
+    const events: BaseEvent[] = [
+      guardrailTriggered,
+      {
+        type: EventType.ACTIVITY_SNAPSHOT,
+        messageId: 'activity-2',
+        activityType: 'somethingElse',
+        content: {},
+      },
+      {
+        type: EventType.ACTIVITY_SNAPSHOT,
+        activityType: 'guardrailTriggered',
+        content: { blocked: 'user', content: 'Blocked' },
+      },
+    ];
+
+    const sseStream = relayAgentEventStream(
+      relayParameters(aguiEventStream(events)),
+    );
+
+    expect(await collectStreamText(sseStream)).toBe(
+      encoder.encode(guardrailTriggered),
+    );
+  });
+
   it('emits synthetic RUN_STARTED followed by RUN_ERROR when the source fails before RUN_STARTED', async () => {
     const logError = vi.spyOn(logger, 'error');
     const sseStream = relayAgentEventStream(

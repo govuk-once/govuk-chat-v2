@@ -118,9 +118,9 @@ def test_invocations_endpoint_sends_guardrail_triggered_and_drops_other_events(
         if line.startswith("data: ")
     ]
 
-    assert [(event["type"], event.get("name")) for event in events] == [
+    assert [(event["type"], event.get("activityType")) for event in events] == [
         ("RUN_STARTED", None),
-        ("CUSTOM", "guardrailTriggered"),
+        ("ACTIVITY_SNAPSHOT", "guardrailTriggered"),
         ("RUN_FINISHED", None),
     ]
 
