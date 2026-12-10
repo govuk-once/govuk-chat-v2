@@ -4,7 +4,7 @@
 **Status:** accepted
 **Ticket:** [CHAT-1160](https://gdsgovukagents.atlassian.net/browse/CHAT-1160)
 
-**3-minute read, 1 decision.** The [build sheet](#build-sheet) is for
+**3-minute read, 2 decisions.** The [build sheet](#build-sheet) is for
 whoever builds it. The
 [draft API spec comparison](./2026-12-04-generate-chat-api-openapi-spec-from-zod/draft-api-spec-comparison.md)
 records which endpoints from the draft we built, dropped or left for later.
@@ -84,12 +84,30 @@ which an upgrade could break.
   drift a test produces: adding a field to a handler without a new test
   passed.
 
+### 2. What should the API do when a response doesn't match the spec?
+
+**Recommended:** fail closed, with no mode that only warns. Handlers build
+JSON success bodies through a helper that parses them with the strict
+schema the spec is generated from, and a mismatch becomes a logged `500`,
+even on a path no test covers. Error bodies are typed against their
+schemas, as they're only ever built from a string or Zod's issues.
+
+This is what the ticket asks for: the API can't send a response the spec
+doesn't describe. Handler tests go through the same check, so CI catches
+a mismatch before it ships.
+
+The stream is CHAT-1403's to decide, as its `200` has gone before any
+event is sent. The plan is to fail closed there too: an event that fails
+its schema ends the run with `RUN_ERROR`, as other stream failures do.
+
+- **Alternative:** log a warning and send the body anyway, by default or
+  behind an environment variable, and drop stream events that fail. A
+  schema slip would never cost a client a `500`, but clients would get
+  bodies and partial answers the spec doesn't describe, with the logs the
+  only sign. We can add a switch if fail closed proves too strict.
+
 ## Know
 
-- **Response bodies are checked at runtime.** Handlers build JSON success
-  bodies through a helper that parses them with the strict schema the spec
-  is generated from. A mismatch fails as a logged `500`, even on a path no
-  test covers. Error bodies are typed against their schemas.
 - **A contract test fails** when a handler test gets a status code the
   spec doesn't list.
 - **The spec is OpenAPI 3.2,** the first version that can describe each
