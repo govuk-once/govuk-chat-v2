@@ -1,6 +1,15 @@
 # Chat API
 
-TypeScript Lambda serverless HTTP API.
+The HTTP API that client applications use to hold conversations with
+GOV.UK Chat on behalf of their end users. It sends each user message to the
+[agentic-answers-agent](../agentic-answers-agent/README.md) and streams the
+reply back as [AG-UI](https://docs.ag-ui.com) events. It also stores each
+conversation so a client can list its earlier messages and record feedback
+on replies.
+
+Clients authenticate with Cognito client credentials and identify the end
+user in an `end-user-id` header. It runs as TypeScript Lambda functions
+behind API Gateway, and stores data in DynamoDB.
 
 ## Usage
 
