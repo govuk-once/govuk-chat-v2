@@ -14,10 +14,10 @@
   },
   "dependencies": {
     "@ag-ui/core": "^1.0.3",
-    "@ag-ui/encoder": "^1.0.3",
+    "@ag-ui/encoder": "^1.0.5",
     "@aws-lambda-powertools/logger": "^2.37.0",
     "@aws-sdk/client-bedrock-agentcore": "^3.1178.0",
-    "@aws-sdk/client-dynamodb": "^3.1178.0",
+    "@aws-sdk/client-dynamodb": "^3.1184.0",
     "@aws-sdk/lib-dynamodb": "^3.1125.0",
     "electrodb": "^3.9.3",
     "eventsource-parser": "^4.1.3",

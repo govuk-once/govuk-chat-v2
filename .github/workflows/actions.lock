@@ -35,13 +35,14 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
         - 'actions/setup-node@v7.1.0'
-        - 'aws-actions/configure-aws-credentials@v6.3.1'
+        - 'actions/setup-node@v7.2.0'
+        - 'aws-actions/configure-aws-credentials@v6.3.2'
     '.github/workflows/cloud-tests-pr-environment.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
         - 'actions/setup-node@v7.1.0'
         - 'actions/upload-artifact@v7.0.2'
-        - 'aws-actions/configure-aws-credentials@v6.3.1'
+        - 'aws-actions/configure-aws-credentials@v6.3.2'
     '.github/workflows/demo-ui-ci.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.1.0'
@@ -69,6 +70,11 @@ dependencies:
         commit: 'sha1-949feb2413d6458794dcd2491c4babbbce0c15c1'
         owner_id: 44036562
         repo_id: 189476904
+    'actions/setup-node@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
+        owner_id: 44036562
+        repo_id: 189476904
     'actions/setup-python@v6.0.0':
         ref: 'v6.0.0'
         commit: 'sha1-e797f83bcb11b83ae66e0230d6156d7c80228e7c'
@@ -84,8 +90,8 @@ dependencies:
         commit: 'sha1-3259c6206f993105e3a61b142c2d97bf4b9ef83d'
         owner_id: 115962839
         repo_id: 846733598
-    'aws-actions/configure-aws-credentials@v6.3.1':
-        ref: 'v6.3.1'
-        commit: 'sha1-45666896f5d8e0f10ae255413f3a4cdd03bdc8f5'
+    'aws-actions/configure-aws-credentials@v6.3.2':
+        ref: 'v6.3.2'
+        commit: 'sha1-dc15517bef6b1d2dbba9c6871a971c61ecfbc08e'
         owner_id: 57468012
         repo_id: 220391287
