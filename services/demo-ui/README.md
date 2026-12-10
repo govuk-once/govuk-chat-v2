@@ -1,15 +1,19 @@
 # Demo UI
 
-A Next.js web app for trying out the Chat API in a browser. Its page is a
-chat that sends each message to the Chat API through a server-side route and
-streams the answer back. The server keeps the conversation's thread in a
-cookie, so refreshing the page carries on the same conversation. The page
-shows the conversation's earlier messages when it loads. The "New
-conversation" button starts a new one. Each finished answer has 👍 and 👎
-buttons for giving feedback on it once, and shows the reaction given. It
-also serves a `/api/chat/turns` route that returns the conversation's
-turns, and a `/api/chat/threads/{threadId}/turns/{turnId}/feedback` route
-that gives feedback on an assistant turn.
+A Next.js web app for trying out GOV.UK Chat in a browser. It's a client of
+the [Chat API](../chat-api/README.md), and the easiest way to see the whole
+system working.
+
+On its one page, you can:
+
+- send a message and watch the reply stream in
+- refresh the page and carry on the same conversation, as the thread is kept
+  in a cookie
+- start a new conversation with the "New conversation" button
+- give 👍 or 👎 feedback on each finished reply, once
+
+The browser never calls the Chat API directly. The page goes through the
+app's own server-side routes under `/api/chat`, which call the Chat API.
 
 ## Usage
 
