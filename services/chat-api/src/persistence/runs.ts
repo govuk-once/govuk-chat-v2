@@ -7,7 +7,7 @@ import {
   threadStore,
 } from './thread-store.ts';
 import {
-  assistantTurnCommit,
+  assistantTurnCommits,
   userTurnCommits,
   type RunTurns,
   type TurnIds,
@@ -124,13 +124,13 @@ export async function finishRun(
         now,
         expiresAt,
       }),
-      assistantTurnCommit(turnEntities, {
+      ...assistantTurnCommits(turnEntities, {
         systemThreadId,
         runId,
         turnId: turnIds.assistantTurnId,
         messages: turns.assistantTurnMessages,
         firstOutputAt: turns.firstOutputAt,
-        createdAt: now.toISOString(),
+        now,
         expiresAt,
       }),
       runLock.delete({ systemThreadId }).where(claimedBy(runId)).commit(),

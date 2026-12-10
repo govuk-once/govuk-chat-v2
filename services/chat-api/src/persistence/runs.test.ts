@@ -181,7 +181,7 @@ describe('finishRun', () => {
     );
   });
 
-  it("gives each turn a new id, and points the user message's id at its turn", async () => {
+  it("gives each turn a new id, and points each stored message's id at its turn if it's unused", async () => {
     send.mockResolvedValueOnce({});
 
     const turnIds = await testEnv.finishRun(KEY, TURNS);
@@ -189,16 +189,30 @@ describe('finishRun', () => {
     const items = putItems();
     const userTurn = items.find((item) => item.sender === 'user');
     const assistantTurn = items.find((item) => item.sender === 'assistant');
-    const pointer = items.find((item) => item.turnId && !item.sender);
+    const pointerPuts = transactItems().flatMap((item) =>
+      item.Put?.Item?.messageId ? [item.Put] : [],
+    );
+    const pointers = pointerPuts.map((put) => put.Item);
     expect(userTurn?.turnId).not.toBe(assistantTurn?.turnId);
     expect(turnIds).toEqual({
       userTurnId: userTurn?.turnId,
       assistantTurnId: assistantTurn?.turnId,
     });
-    expect(pointer).toMatchObject({
-      messageId: KEY.messageId,
-      turnId: userTurn?.turnId,
-    });
+    expect(pointers).toEqual([
+      expect.objectContaining({
+        messageId: KEY.messageId,
+        turnId: userTurn?.turnId,
+      }),
+      expect.objectContaining({
+        messageId: 'message-2',
+        turnId: assistantTurn?.turnId,
+      }),
+    ]);
+    for (const put of pointerPuts) {
+      expect(put.ConditionExpression).toMatch(
+        /attribute_not_exists\(.+\) OR .+ <= /,
+      );
+    }
   });
 
   it('times the user turn from when the run started, and the assistant turn from when it finishes', async () => {
