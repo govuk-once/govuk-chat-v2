@@ -4,9 +4,15 @@ import {
   ErrorPrimitive,
   MessagePrimitive,
   ThreadPrimitive,
+  useAuiState,
 } from '@assistant-ui/react';
 import { StreamdownTextPrimitive } from '@assistant-ui/react-streamdown';
 import { Feedback } from './feedback.tsx';
+import {
+  GUARDRAIL_TRIGGERED_PART,
+  GuardrailNotice,
+  hasGuardrailTriggered,
+} from './guardrail-notice.tsx';
 
 export function Thread({ isNewConversation }: { isNewConversation: boolean }) {
   return (
@@ -48,10 +54,28 @@ function UserMessage() {
   );
 }
 
+const ACTIVITY_NOTICES = {
+  by_name: { [GUARDRAIL_TRIGGERED_PART]: GuardrailNotice },
+};
+
+// The guardrail's notice takes the place of the text the run streamed, which
+// may be the answer it blocked.
+function HiddenText() {
+  return <></>;
+}
+
 function AssistantMessage() {
+  const isBlocked = useAuiState((state) =>
+    hasGuardrailTriggered(state.message.content),
+  );
   return (
     <MessagePrimitive.Root className="message message-assistant">
-      <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
+      <MessagePrimitive.Parts
+        components={{
+          Text: isBlocked ? HiddenText : MarkdownText,
+          data: ACTIVITY_NOTICES,
+        }}
+      />
       <AuiIf
         condition={(state) =>
           state.thread.isRunning && state.message.content.length === 0
@@ -82,6 +106,7 @@ function MarkdownText() {
       mode="streaming"
       smooth
       linkSafety={{ enabled: false }}
+      containerClassName="message-text"
     />
   );
 }

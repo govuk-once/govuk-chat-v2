@@ -21,6 +21,10 @@ export function Chat({ threadId, isNewConversation }: ChatProps) {
   const [agent] = useState(() => createAgent(threadId));
   const runtime = useAgUiRuntime({
     agent,
+    // A run that writes a preamble, then searches, streams two text
+    // messages. The Chat API stores them as one assistant message, so the
+    // page shows them as one too, rather than only after a reload.
+    joinStrategy: 'concat-content',
     adapters: isNewConversation ? {} : { history: threadHistory },
   });
 
