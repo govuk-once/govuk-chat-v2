@@ -3,6 +3,7 @@ import {
   type ActivitySnapshotEvent,
   type BaseEvent,
 } from '@ag-ui/core';
+import { GuardrailTriggeredSchema } from '../schemas/guardrail-triggered.ts';
 import type { AssistantTurnMessages } from '../schemas/turn-messages.ts';
 
 type ActivityMessage = Extract<
@@ -20,6 +21,7 @@ export class MessageAccumulator {
   private messageCount = 0;
   private lastMessageId: string | undefined;
   private activities: ActivityMessage[] = [];
+  private guardrailContent: string | undefined;
   private firstOutputAt: string | undefined;
 
   process(event: BaseEvent): void {
@@ -49,6 +51,10 @@ export class MessageAccumulator {
           activityType,
           content,
         });
+        if (activityType === 'guardrailTriggered') {
+          this.guardrailContent =
+            GuardrailTriggeredSchema.parse(content).content;
+        }
         break;
       }
     }
@@ -61,7 +67,9 @@ export class MessageAccumulator {
   // The run's text messages are stored as one, under the id of the last,
   // which is the one a client streaming several shows their text in. Its
   // activities follow it, as a client loading the thread shows each activity
-  // on the nearest assistant message before it.
+  // on the nearest assistant message before it. When the guardrail blocked
+  // the run, the message holds the guardrail's content instead, so an
+  // assistant message it blocked is never stored.
   getAssistantTurn(): AccumulatedAssistantTurn | undefined {
     if (!this.lastMessageId || !this.firstOutputAt) {
       return undefined;
@@ -72,7 +80,7 @@ export class MessageAccumulator {
         {
           id: this.lastMessageId,
           role: 'assistant',
-          content: this.getContent(),
+          content: this.guardrailContent ?? this.getContent(),
         },
         ...this.activities,
       ],
