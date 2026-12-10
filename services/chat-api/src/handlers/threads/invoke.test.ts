@@ -3,7 +3,7 @@ import type { APIGatewayProxyEvent } from 'aws-lambda';
 import { EventType, type BaseEvent, type CustomEvent } from '@ag-ui/core';
 import { logger } from '../../logging/logger.ts';
 import type { ResolvedThread, ThreadKey } from '../../persistence/threads.ts';
-import type { MessageInput, RunClaim, RunKey } from '../../persistence/runs.ts';
+import type { RunClaim, RunKey } from '../../persistence/runs.ts';
 import type { RunTurns, TurnIds } from '../../persistence/turns.ts';
 import {
   send,
@@ -57,10 +57,7 @@ const resolveThread = vi
   .fn<(key: ThreadKey) => Promise<ResolvedThread>>()
   .mockResolvedValue({ systemThreadId: SYSTEM_THREAD_ID });
 const beginRun = vi.fn<(key: RunKey) => Promise<RunClaim>>();
-const finishRun =
-  vi.fn<
-    (key: RunKey, messages: MessageInput[], turns: RunTurns) => Promise<TurnIds>
-  >();
+const finishRun = vi.fn<(key: RunKey, turns: RunTurns) => Promise<TurnIds>>();
 const releaseRun = vi.fn<(key: Omit<RunKey, 'messageId'>) => Promise<void>>();
 
 beforeAll(async () => {
@@ -369,20 +366,6 @@ describe('handler', () => {
           systemThreadId: SYSTEM_THREAD_ID,
           runId: VALID_RUN_ID,
         }),
-        [
-          {
-            messageId: VALID_MESSAGES[0].id,
-            role: 'user',
-            content: 'Tell me about SSP',
-            createdAt: expect.any(String),
-          },
-          {
-            messageId: 'msg-2',
-            role: 'assistant',
-            content: 'Searching for SSP\n\nSSP is a weekly payment.',
-            createdAt: expect.any(String),
-          },
-        ],
         {
           userTurnMessages: [
             {
@@ -443,7 +426,7 @@ describe('handler', () => {
       });
     });
 
-    it('times the user message and turn from when the claim returns', async () => {
+    it('times the user turn from when the claim returns', async () => {
       const claimedAt = new Date('2026-11-09T10:00:00.040Z');
       vi.useFakeTimers({ toFake: ['Date'] });
       beginRun.mockImplementationOnce(async () => {
@@ -465,12 +448,6 @@ describe('handler', () => {
 
       expect(finishRun).toHaveBeenCalledWith(
         expect.anything(),
-        expect.arrayContaining([
-          expect.objectContaining({
-            role: 'user',
-            createdAt: claimedAt.toISOString(),
-          }),
-        ]),
         expect.objectContaining({
           turnStartedAt: claimedAt.toISOString(),
         }),

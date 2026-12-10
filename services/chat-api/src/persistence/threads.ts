@@ -15,6 +15,18 @@ export interface ResolvedThread {
   systemThreadId: string;
 }
 
+export async function lookupThread(
+  key: ThreadKey,
+): Promise<ResolvedThread | undefined> {
+  const { data: mapping } = await threadStore.entities.threadMapping
+    .get(key)
+    .go({ consistent: true });
+
+  return !mapping || mapping.expiresAt <= epochSeconds(new Date())
+    ? undefined
+    : { systemThreadId: mapping.systemThreadId };
+}
+
 async function refreshExpiry(
   key: ThreadKey,
   systemThreadId: string,

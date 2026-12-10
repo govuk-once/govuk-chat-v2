@@ -30,7 +30,7 @@ const getTurnPage = vi
   .mockResolvedValue({ turns: [] });
 
 beforeAll(async () => {
-  vi.doMock('../../persistence/messages.ts', () => ({ lookupThread }));
+  vi.doMock('../../persistence/threads.ts', () => ({ lookupThread }));
   vi.doMock('../../persistence/turns.ts', () => ({ getTurnPage }));
   vi.stubEnv('CHAT_API_TABLE_NAME', 'test-chat-api');
 

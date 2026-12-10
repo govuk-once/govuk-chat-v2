@@ -284,22 +284,6 @@ export class ChatApiStack extends cdk.Stack {
       },
     );
 
-    const messagesFunction = this.lambdaHandler('threads/messages.ts', {
-      CHAT_API_TABLE_NAME: table.tableName,
-    });
-
-    table.grantReadData(messagesFunction);
-
-    const messagesLambda = new apigateway.LambdaIntegration(messagesFunction);
-
-    const feedbackFunction = this.lambdaHandler('threads/feedback.ts', {
-      CHAT_API_TABLE_NAME: table.tableName,
-    });
-
-    table.grantReadWriteData(feedbackFunction);
-
-    const feedbackLambda = new apigateway.LambdaIntegration(feedbackFunction);
-
     const turnsFunction = this.lambdaHandler('threads/turns.ts', {
       CHAT_API_TABLE_NAME: table.tableName,
     });
@@ -326,18 +310,8 @@ export class ChatApiStack extends cdk.Stack {
     const invoke = threads.addResource('invoke');
     invoke.addMethod('POST', agentStreamLambda);
 
-    // GET /v1/threads/{threadId}/messages
-    const threadById = threads.addResource('{threadId}');
-    const messages = threadById.addResource('messages');
-    messages.addMethod('GET', messagesLambda);
-
-    // POST /v1/threads/{threadId}/messages/{messageId}/feedback
-    const feedback = messages
-      .addResource('{messageId}')
-      .addResource('feedback');
-    feedback.addMethod('POST', feedbackLambda);
-
     // GET /v1/threads/{threadId}/turns
+    const threadById = threads.addResource('{threadId}');
     const turns = threadById.addResource('turns');
     turns.addMethod('GET', turnsLambda);
 
