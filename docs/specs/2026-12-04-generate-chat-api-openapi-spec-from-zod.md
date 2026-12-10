@@ -128,7 +128,10 @@ task gets a script in `services/chat-api/scripts`, wired into
 - Changing what the API accepts or returns.
 - Publishing or hosting the spec, or generating demo-ui's types from it.
 - Serving clients on older app versions. How the API learns what a client
-  can handle is being agreed with the app team.
+  can handle is being agreed with the app team. Once this work is done, a
+  spike will check how serving several versions of a response fits with
+  generating from Zod, especially for turns, where stored data must be
+  shown to older clients.
 - Documenting each AG-UI event, which CHAT-1403 will do by picking the
   relayed events from `@ag-ui/core`'s schemas, as for turns, and deriving
   the relay's allowed event types from them.
