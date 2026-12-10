@@ -91,8 +91,6 @@ break.
   `401` and `403` with API Gateway's `{ message }` body, the WAF and
   throttling `429`s, and middy's `415` for a non-JSON body.
 - **Redocly's telemetry is off,** with `REDOCLY_TELEMETRY=off`.
-- **The spec follows the turns migration.** It documents what's live, and
-  each turns pull request regenerates it.
 
 ## Following precedent
 
@@ -150,8 +148,7 @@ which has working versions of most of this.
 **Pull request 1: generate the spec.**
 
 1. Add dev dependencies `zod-openapi`, `yaml` and `@redocly/cli`.
-2. Add `src/schemas/responses.ts`: success bodies for messages, turns and
-   feedback, and the `{ error }`, `{ error, details }` and gateway
+2. Add `src/schemas/responses.ts`: success bodies for turns and feedback, and the `{ error }`, `{ error, details }` and gateway
    `{ message }` error bodies. Describe what the API sends, not AG-UI's
    broadest shapes: user turns hold text only.
 3. Add `src/schemas/agent-events.ts`, picking the relayed events from
@@ -161,7 +158,8 @@ which has working versions of most of this.
    `createDocument`. It holds:
    - the Cognito client credentials security scheme, with the
      `chat-api/invoke` scope
-   - the four live endpoints, with headers, parameters and bodies
+   - the three live endpoints, invoke, turns and feedback, with headers,
+     parameters and bodies
    - shared error responses for `401`, `403`, `404`, `409`, `415`, `422`,
      `429` and `500`, used where each endpoint returns them
 5. Add `src/openapi/generate.ts` and `scripts/openapi-generate.sh`, writing
@@ -179,7 +177,7 @@ which has working versions of most of this.
 
 1. Add `buildJsonResponse(statusCode, schema, body)` in
    `src/http/json-response.ts`, parsing the body before returning it.
-2. Build the messages, turns and feedback success responses with it.
+2. Build the turns and feedback success responses with it.
 3. Add a contract test helper that the handler tests' `runHandler` goes
    through, failing when the response's status code isn't in the document
    for that operation.
@@ -218,7 +216,5 @@ Raise one for each, after confirming it:
   and `metadata`, and `RUN_STARTED.input` may carry internal ids
 - the agent's `CUSTOM` guardrail event is dropped
 - a stream can end without `RUN_FINISHED` or `RUN_ERROR`
-- assistant message ids aren't checked to be UUIDs, but feedback
-  requires one
 - error bodies differ: `{ message }` from API Gateway, and a `422`
   without `details` for malformed JSON
