@@ -95,6 +95,16 @@ body {
   margin-top: 1em;
 }
 
+.guardrail-notice {
+  padding-left: 0.75rem;
+  border-left: 4px solid #f47738;
+}
+
+.guardrail-notice-label {
+  font-size: 0.875rem;
+  color: #505a5f;
+}
+
 /* Streamdown renders bold as a span with a Tailwind class, which this app
    does not load. */
 [data-streamdown='strong'] {

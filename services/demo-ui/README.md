@@ -6,10 +6,13 @@ streams the answer back. The server keeps the conversation's thread in a
 cookie, so refreshing the page carries on the same conversation. The page
 shows the conversation's earlier messages when it loads. The "New
 conversation" button starts a new one. Each finished answer has 👍 and 👎
-buttons for giving feedback on it once, and shows the reaction given. It
-also serves a `/api/chat/turns` route that returns the conversation's
-turns, and a `/api/chat/threads/{threadId}/turns/{turnId}/feedback` route
-that gives feedback on an assistant turn.
+buttons for giving feedback on it once, and shows the reaction given. When
+the agent's guardrail blocks a message, the Chat API sends a
+`guardrailTriggered` activity, and the page shows a notice with the
+guardrail's message in place of the text that streamed. It also serves a
+`/api/chat/turns` route that returns the conversation's turns, and a
+`/api/chat/threads/{threadId}/turns/{turnId}/feedback` route that gives
+feedback on an assistant turn.
 
 ## Usage
 
