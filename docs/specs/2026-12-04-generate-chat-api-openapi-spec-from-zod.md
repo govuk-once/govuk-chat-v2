@@ -30,11 +30,9 @@ and CI fails when code and spec drift apart.
 **Building a client.** You open `services/chat-api/openapi.yaml` from the
 Chat API README. It covers every live endpoint: Cognito auth, the
 `end-user-id` header, parameters, bodies, and every error response,
-including those API Gateway sends before the lambda runs. The invoke
-stream is documented as server-sent events of JSON with a `type`, linking
-to AG-UI's events, until
-[CHAT-1403](https://gdsgovukagents.atlassian.net/browse/CHAT-1403)
-documents each event.
+including those API Gateway sends before the lambda runs. Stream events
+are documented only as JSON with a `type`, until
+[CHAT-1403](https://gdsgovukagents.atlassian.net/browse/CHAT-1403).
 
 **Changing the API.** You change a Zod schema, run
 `scripts/openapi-generate.sh` and commit the regenerated file. Forget, and
@@ -64,14 +62,12 @@ message schemas, which matters because our next contract changes are
 mostly AG-UI: storing AG-UI objects and streaming more kinds of event.
 CHAT-1403 can document events the same way.
 
-It costs readability and a workaround. Reusing AG-UI's broadest schemas
-made the output long: in the spike a user turn took about 250 lines,
-allowing image and audio parts we never store. We'll narrow them to what
-we send, picking fields from AG-UI's schemas so they stay AG-UI messages:
-a turn's messages have an `id`, a `role` and string `content`. That also
-drops AG-UI's `z.custom()` metadata, which zod-openapi can't render. It
-still needs an override for the regexes Zod adds beside `format: uuid`,
-which an upgrade could break.
+It costs readability and a workaround. AG-UI's broadest schemas made the
+output long: in the spike a user turn took about 250 lines, allowing image
+and audio parts we never store. We'll pick just `id`, `role` and string
+`content` from them, which also drops the `z.custom()` metadata
+zod-openapi can't render. The regexes Zod adds beside `format: uuid` still
+need an override, which an upgrade could break.
 
 - **Alternative:** write `openapi.yaml` by hand and check every handler
   test's requests and responses against it, as
@@ -86,25 +82,24 @@ which an upgrade could break.
 
 ### 2. What should the API do when a response doesn't match the spec?
 
-**Recommended:** fail closed, with no mode that only warns. Handlers build
-JSON success bodies through a helper that parses them with the strict
-schema the spec is generated from, and a mismatch becomes a logged `500`,
-even on a path no test covers. Error bodies are typed against their
-schemas, as they're only ever built from a string or Zod's issues.
+**Recommended:** fail closed, with no warning mode. Handlers build JSON
+success bodies through a helper that parses them with the schema the spec
+is generated from, so a mismatch becomes a logged `500`, even on a path no
+test covers. Error bodies are typed against their schemas, as they're
+only built from a string or Zod's issues.
 
-This is what the ticket asks for: the API can't send a response the spec
-doesn't describe. Handler tests go through the same check, so CI catches
-a mismatch before it ships.
+That way the API can't send a response the spec doesn't describe, as the
+ticket asks. Handler tests go through the same check, so CI catches a
+mismatch before it ships.
 
 The stream is CHAT-1403's to decide, as its `200` has gone before any
-event is sent. The plan is to fail closed there too: an event that fails
-its schema ends the run with `RUN_ERROR`, as other stream failures do.
+event. The plan is to fail closed there too, ending the run with
+`RUN_ERROR` as other stream failures do.
 
-- **Alternative:** log a warning and send the body anyway, by default or
-  behind an environment variable, and drop stream events that fail. A
-  schema slip would never cost a client a `500`, but clients would get
-  bodies and partial answers the spec doesn't describe, with the logs the
-  only sign. We can add a switch if fail closed proves too strict.
+- **Alternative:** warn and send the body anyway, perhaps behind an
+  environment variable, and drop stream events that fail. A schema slip
+  would never cost a client a `500`, but clients would get bodies and
+  partial answers the spec doesn't describe.
 
 ## Know
 
@@ -123,33 +118,25 @@ its schema ends the run with `RUN_ERROR`, as other stream failures do.
 
 ## Following precedent
 
-Zod validates requests, and vitest tests sit beside the code. Each new task gets a script in `services/chat-api/scripts`, wired
-into `dev-checks.sh` and `chat-api-ci.yaml`, with the lint script shared
-from `scripts/shared`. Dependencies go in the single `pnpm-lock.yaml`.
+Zod validates requests, and vitest tests sit beside the code. Each new
+task gets a script in `services/chat-api/scripts`, wired into
+`dev-checks.sh` and `chat-api-ci.yaml`, with the lint script shared from
+`scripts/shared`. Dependencies go in the single `pnpm-lock.yaml`.
 
 ## Not in this change
 
 - Changing what the API accepts or returns.
 - Publishing or hosting the spec, or generating demo-ui's types from it.
-- How we serve clients on older app versions. Once Chat V2 is in the app,
-  several app versions will use the API at once, so `openapi.yaml` becomes
-  the contract they all rely on, and every change to it shows up as a diff
-  to review. How the API learns what a client can handle, such as a client
-  version or a list of capabilities, is being agreed with the app team.
-- Documenting each AG-UI event the stream can carry, which
-  [CHAT-1403](https://gdsgovukagents.atlassian.net/browse/CHAT-1403)
-  will do. The plan is to narrow the events the relay passes on from
-  `@ag-ui/core`'s schemas, as for turns, derive the relay's allowed event
-  types from them, and check each event before it is sent.
+- Serving clients on older app versions. How the API learns what a client
+  can handle is being agreed with the app team.
+- Documenting each AG-UI event, which CHAT-1403 will do by picking the
+  relayed events from `@ag-ui/core`'s schemas, as for turns, and deriving
+  the relay's allowed event types from them.
 - The issues the spikes found, listed under
   [Follow-up tickets](#follow-up-tickets), which get separate tickets.
 
 ## What could bite us
 
-- **A forgotten schema update breaks an endpoint.** The runtime check
-  fails closed, so a field added to a handler but not its schema returns
-  `500` on every request. The handler's tests go through the same check,
-  so CI catches it first.
 - **Viewer support for 3.2 is unconfirmed.** Swagger UI or a team's code
   generator may not render `itemSchema` well.
 - **Upgrades move the generated file.** A Dependabot pull request for Zod,
