@@ -74,15 +74,18 @@ export function userTurnCommits(
 }
 
 // For use inside a threadStore.transaction.write callback, as userTurnCommits is.
-export function assistantTurnCommit(
-  { assistantTurn }: Pick<TransactionEntities, 'assistantTurn'>,
+export function assistantTurnCommits(
+  {
+    assistantTurn,
+    messagePointer,
+  }: Pick<TransactionEntities, 'assistantTurn' | 'messagePointer'>,
   {
     systemThreadId,
     runId,
     turnId,
     messages,
     firstOutputAt,
-    createdAt,
+    now,
     expiresAt,
   }: {
     systemThreadId: string;
@@ -90,22 +93,32 @@ export function assistantTurnCommit(
     turnId: string;
     messages: AssistantTurnMessages;
     firstOutputAt: string;
-    createdAt: string;
+    now: Date;
     expiresAt: number;
   },
 ) {
-  return assistantTurn
-    .put({
-      systemThreadId,
-      turnId,
-      sender: 'assistant',
-      runId,
-      messages: AssistantTurnMessagesSchema.parse(messages),
-      createdAt,
-      firstOutputAt,
-      expiresAt,
-    })
-    .commit();
+  const assistantMessages = AssistantTurnMessagesSchema.parse(messages);
+
+  return [
+    assistantTurn
+      .put({
+        systemThreadId,
+        turnId,
+        sender: 'assistant',
+        runId,
+        messages: assistantMessages,
+        createdAt: now.toISOString(),
+        firstOutputAt,
+        expiresAt,
+      })
+      .commit(),
+    ...assistantMessages.map((message) =>
+      messagePointer
+        .put({ systemThreadId, messageId: message.id, turnId, expiresAt })
+        .where(absentOrExpired(now))
+        .commit(),
+    ),
+  ];
 }
 
 export {

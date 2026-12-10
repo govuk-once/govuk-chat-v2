@@ -44,6 +44,9 @@ client's `threadId`. Threads expire a year after their last message.
 A `runId` and the id of the last message in a request must each be unused
 within their thread. They are user input, so they are not expected to be
 unique across threads or users, and nothing here looks them up by id alone.
+A message id counts as used once a message stored in the thread has it,
+whether the user or the agent sent it. At the moment the agent's messages in
+a run are stored as one, under the last one's id, so only that id counts.
 
 A thread runs one message at a time. Invoking a thread that is already
 running, reusing a `runId`, or reusing a message id all return `409`. The

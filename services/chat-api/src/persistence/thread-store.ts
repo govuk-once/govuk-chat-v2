@@ -158,8 +158,9 @@ const AssistantTurn = new Entity({
   },
 });
 
-// Maps a user message's id to the turn it's in, so a reused id can be
-// refused without reading turns. The agent's message ids aren't checked yet.
+// Maps each stored message's id to the turn it's in, whether the user or the
+// agent sent it, so a new message reusing one can be refused without reading
+// turns.
 const MessagePointer = new Entity({
   model: { service: 'chat-api', entity: 'messagePointer', version: '1' },
   attributes: {
