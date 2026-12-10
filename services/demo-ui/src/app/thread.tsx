@@ -4,9 +4,15 @@ import {
   ErrorPrimitive,
   MessagePrimitive,
   ThreadPrimitive,
+  useAuiState,
 } from '@assistant-ui/react';
 import { StreamdownTextPrimitive } from '@assistant-ui/react-streamdown';
 import { Feedback } from './feedback.tsx';
+import {
+  GUARDRAIL_TRIGGERED_PART,
+  GuardrailNotice,
+  isAssistantMessageBlocked,
+} from './guardrail-notice.tsx';
 
 export function Thread({ isNewConversation }: { isNewConversation: boolean }) {
   return (
@@ -48,10 +54,26 @@ function UserMessage() {
   );
 }
 
+const ACTIVITY_NOTICES = {
+  by_name: { [GUARDRAIL_TRIGGERED_PART]: GuardrailNotice },
+};
+
+function HiddenText() {
+  return <></>;
+}
+
 function AssistantMessage() {
+  const isBlocked = useAuiState((state) =>
+    isAssistantMessageBlocked(state.message.content),
+  );
   return (
     <MessagePrimitive.Root className="message message-assistant">
-      <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
+      <MessagePrimitive.Parts
+        components={{
+          Text: isBlocked ? HiddenText : MarkdownText,
+          data: ACTIVITY_NOTICES,
+        }}
+      />
       <AuiIf
         condition={(state) =>
           state.thread.isRunning && state.message.content.length === 0
