@@ -28,16 +28,21 @@ and CI fails when code and spec drift apart.
 ## What you'll experience
 
 **Building a client.** You open `services/chat-api/openapi.yaml` from the
-Chat API README. It covers every live endpoint: Cognito auth, the `end-user-id` header, parameters, bodies, the
-stream of AG-UI events, and every error response, including those API
-Gateway sends before the lambda runs.
+Chat API README. It covers every live endpoint: Cognito auth, the
+`end-user-id` header, parameters, bodies, and every error response,
+including those API Gateway sends before the lambda runs. The invoke
+stream is documented as server-sent events of JSON with a `type`, linking
+to AG-UI's events, until
+[CHAT-1403](https://gdsgovukagents.atlassian.net/browse/CHAT-1403)
+documents each event.
 
 **Changing the API.** You change a Zod schema, run
 `scripts/openapi-generate.sh` and commit the regenerated file. Forget, and
 a test tells you to run it. Change a handler's response but not its
 schema, and its tests fail with a `500`. Return a status code the spec
 doesn't list, and a contract test fails. An `@ag-ui/core` upgrade that
-changes its event schemas fails the drift test in the upgrade pull request.
+changes its message schemas fails the drift test in the upgrade pull
+request.
 
 ## Decide
 
@@ -53,18 +58,20 @@ We spiked both against the same brief:
 - [`spike/openapi-hand-written`](https://github.com/govuk-once/govuk-chat-v2/commit/8aaf028d9af88c3a3dc144497e1a024f6cf7ec04)
 
 Generating keeps the contract in one place. Requests are already validated
-with Zod, and responses get schemas the handlers use. A test regenerates the spec and compares, so it can't
-drift. The stream's events reuse `@ag-ui/core`'s schemas, which matters
-because our next contract changes are mostly AG-UI: storing AG-UI objects
-and streaming more kinds of event. The list of events the API passes on
-comes from the same schema, so the two can't disagree.
+with Zod, and responses get schemas the handlers use. A test regenerates
+the spec and compares, so it can't drift. Turns reuse `@ag-ui/core`'s
+message schemas, which matters because our next contract changes are
+mostly AG-UI: storing AG-UI objects and streaming more kinds of event.
+CHAT-1403 can document events the same way.
 
-It costs readability and some workarounds. Reusing AG-UI's broadest
-schemas makes the output long: in the spike a user turn took about 250
-lines, allowing image and audio parts we never store. We'll write narrower schemas for what we
-send. zod-openapi also needed overrides for AG-UI's `z.custom()` metadata
-and the regexes Zod adds beside `format: uuid`, which an upgrade could
-break.
+It costs readability and a workaround. Reusing AG-UI's broadest schemas
+made the output long: in the spike a user turn took about 250 lines,
+allowing image and audio parts we never store. We'll narrow them to what
+we send, picking fields from AG-UI's schemas so they stay AG-UI messages:
+a turn's messages have an `id`, a `role` and string `content`. That also
+drops AG-UI's `z.custom()` metadata, which zod-openapi can't render. It
+still needs an override for the regexes Zod adds beside `format: uuid`,
+which an upgrade could break.
 
 - **Alternative:** write `openapi.yaml` by hand and check every handler
   test's requests and responses against it, as
@@ -107,6 +114,11 @@ from `scripts/shared`. Dependencies go in the single `pnpm-lock.yaml`.
   the contract they all rely on, and every change to it shows up as a diff
   to review. How the API learns what a client can handle, such as a client
   version or a list of capabilities, is being agreed with the app team.
+- Documenting each AG-UI event the stream can carry, which
+  [CHAT-1403](https://gdsgovukagents.atlassian.net/browse/CHAT-1403)
+  will do. The plan is to narrow the events the relay passes on from
+  `@ag-ui/core`'s schemas, as for turns, derive the relay's allowed event
+  types from them, and check each event before it is sent.
 - The issues the spikes found, listed under
   [Follow-up tickets](#follow-up-tickets), which get separate tickets.
 
@@ -148,12 +160,14 @@ which has working versions of most of this.
 **Pull request 1: generate the spec.**
 
 1. Add dev dependencies `zod-openapi`, `yaml` and `@redocly/cli`.
-2. Add `src/schemas/responses.ts`: success bodies for turns and feedback, and the `{ error }`, `{ error, details }` and gateway
-   `{ message }` error bodies. Describe what the API sends, not AG-UI's
-   broadest shapes: user turns hold text only.
-3. Add `src/schemas/agent-events.ts`, picking the relayed events from
-   `@ag-ui/core/schemas`. Derive the relay's allowed event types in
-   `src/streaming/agent-event-stream.ts` from it.
+2. Add `src/schemas/responses.ts`: success bodies for turns and feedback,
+   and the `{ error }`, `{ error, details }` and gateway
+   `{ message }` error bodies. Turn messages pick `id`, `role` and
+   `content` from AG-UI's user and assistant message schemas, with
+   `content` a string. Narrow `src/schemas/turn-messages.ts` to them, so
+   stored and documented turns share one schema.
+3. Describe the invoke `200` as `text/event-stream`, with an `itemSchema`
+   whose `data` is JSON with a string `type`, linking to AG-UI's events.
 4. Add `src/openapi/document.ts`, building the document with
    `createDocument`. It holds:
    - the Cognito client credentials security scheme, with the
@@ -187,16 +201,10 @@ which has working versions of most of this.
 
 - If a success body fails its schema, then the handler logs the Zod issues
   and returns `500` with `{ error }`. The body isn't logged.
-- If a schema uses `z.custom()`, then the document override renders it as
-  `type: object`.
-- If `RUN_STARTED.input` would need AG-UI's `RunAgentInput` with its
-  transforms, then `input` is left out of the documented event.
 - If an assistant message id isn't a UUID, then the schema still accepts
   it: assistant ids are documented as strings.
 - If the request schema transforms its input, such as `cursor`, then the
   document shows the input side, as a base64url string.
-- Stream events aren't parsed at runtime. Once the `200` has gone, a bad
-  event can't become an error response.
 
 ### Checks
 
