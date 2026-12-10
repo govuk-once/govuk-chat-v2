@@ -4,7 +4,7 @@
 **Status:** accepted
 **Ticket:** [CHAT-1160](https://gdsgovukagents.atlassian.net/browse/CHAT-1160)
 
-**3-minute read, 2 decisions.** The [build sheet](#build-sheet) is for
+**3-minute read, 1 decision.** The [build sheet](#build-sheet) is for
 whoever builds it. The
 [draft API spec comparison](./2026-12-04-generate-chat-api-openapi-spec-from-zod/draft-api-spec-comparison.md)
 records which endpoints from the draft we built, dropped or left for later.
@@ -22,7 +22,7 @@ and CI fails when code and spec drift apart.
 | ---------------------------------------------------------- | ------------------------------------------------------------ |
 | Zod describes requests; responses exist only in handlers   | Zod describes both, and `openapi.yaml` is generated from it  |
 | Client teams work from a draft spec that no longer matches | Client teams are linked to `openapi.yaml` on GitHub          |
-| A handler can send a body nothing describes                | A body that doesn't match its schema fails as a logged `500` |
+| A handler can send a body nothing describes                | Handlers' bodies are typed against the spec's schemas        |
 | Nothing checks the contract in CI                          | CI lints the spec and fails when it differs from the schemas |
 
 ## What you'll experience
@@ -37,8 +37,7 @@ are documented only as JSON with a `type`, until
 **Changing the API.** You change a Zod schema, run
 `scripts/openapi-generate.sh` and commit the regenerated file. Forget, and
 a test tells you to run it. Change a handler's response but not its
-schema, and its tests fail with a `500`. Return a status code the spec
-doesn't list, and a contract test fails. An `@ag-ui/core` upgrade that
+schema, and type-checking flags it. An `@ag-ui/core` upgrade that
 changes its message schemas fails the drift test in the upgrade pull
 request.
 
@@ -80,31 +79,8 @@ need an override, which an upgrade could break.
   drift a test produces: adding a field to a handler without a new test
   passed.
 
-### 2. What should the API do when a response doesn't match the spec?
-
-**Recommended:** fail closed, with no warning mode. Handlers build JSON
-success bodies through a helper that parses them with the schema the spec
-is generated from, so a mismatch becomes a logged `500`, even on a path no
-test covers. Error bodies are typed against their schemas, as they're
-only built from a string or Zod's issues.
-
-That way the API can't send a response the spec doesn't describe, as the
-ticket asks. Handler tests go through the same check, so CI catches a
-mismatch before it ships.
-
-The stream is CHAT-1403's to decide, as its `200` has gone before any
-event. The plan is to fail closed there too, ending the run with
-`RUN_ERROR` as other stream failures do.
-
-- **Alternative:** warn and send the body anyway, perhaps behind an
-  environment variable, and drop stream events that fail. A schema slip
-  would never cost a client a `500`, but clients would get bodies and
-  partial answers the spec doesn't describe.
-
 ## Know
 
-- **A contract test fails** when a handler test gets a status code the
-  spec doesn't list.
 - **The spec is OpenAPI 3.2,** the first version that can describe each
   item of an event stream, with `itemSchema`. Redocly lints it.
 - **Gateway responses are documented as they behave today:** Cognito's
@@ -126,6 +102,11 @@ task gets a script in `services/chat-api/scripts`, wired into
 ## Not in this change
 
 - Changing what the API accepts or returns.
+- Enforcing the spec, so the API can't send a response it doesn't
+  describe, which
+  [CHAT-1404](https://gdsgovukagents.atlassian.net/browse/CHAT-1404) will
+  do. It will decide what enforcing means and how, for the JSON endpoints
+  and the stream.
 - Publishing or hosting the spec, or generating demo-ui's types from it.
 - Serving clients on older app versions. How the API learns what a client
   can handle is being agreed with the app team. Once this work is done, a
@@ -148,14 +129,9 @@ task gets a script in `services/chat-api/scripts`, wired into
 
 ## Delivery
 
-1. **Generate the spec:** response schemas, `openapi.yaml`, linting, the
-   drift test and the README link. Handlers only change to type their
-   responses.
-2. **Enforce it:** the runtime response check and the status code contract
-   test.
-
-The split lets reviewers judge the document before the runtime check
-changes how the API behaves.
+One pull request: response schemas, `openapi.yaml`, linting, the drift
+and version checks, and the README link. Handlers only change to type
+their responses.
 
 ---
 
@@ -168,8 +144,6 @@ Versions: Zod 4.6.7, `@ag-ui/core` 1.0.3. Start from
 which has working versions of most of this.
 
 ### Steps
-
-**Pull request 1: generate the spec.**
 
 1. Add dev dependencies `zod-openapi`, `yaml` and `@redocly/cli`.
 2. Add `src/schemas/responses.ts`: success bodies for turns and feedback,
@@ -202,21 +176,10 @@ which has working versions of most of this.
    `dev-checks.sh` and in `chat-api-ci.yaml`.
 9. Type each handler's response bodies against `responses.ts`.
 10. Link `openapi.yaml` from the Chat API README.
-
-**Pull request 2: enforce it.**
-
-1. Add `buildJsonResponse(statusCode, schema, body)` in
-   `src/http/json-response.ts`, parsing the body before returning it.
-2. Build the turns and feedback success responses with it.
-3. Add a contract test helper that the handler tests' `runHandler` goes
-   through, failing when the response's status code isn't in the document
-   for that operation.
-4. Mark this spec implemented.
+11. Mark this spec implemented.
 
 ### Edge cases
 
-- If a success body fails its schema, then the handler logs the Zod issues
-  and returns `500` with `{ error }`. The body isn't logged.
 - If an assistant message id isn't a UUID, then the schema still accepts
   it: assistant ids are documented as strings.
 - If the request schema transforms its input, such as `cursor`, then the
@@ -224,15 +187,12 @@ which has working versions of most of this.
 
 ### Checks
 
-- **Pull request 1:** `scripts/dev-checks.sh` passes, including the drift
-  test, Redocly lint and the version check. Changing a schema and
-  regenerating without changing `info.version` fails the version check.
-  Open `openapi.yaml` in Swagger UI and Redocly's preview, and check the
+- `scripts/dev-checks.sh` passes, including the drift test, Redocly lint
+  and the version check.
+- Changing a schema and regenerating without changing `info.version`
+  fails the version check.
+- Open `openapi.yaml` in Swagger UI and Redocly's preview, and check the
   invoke stream renders.
-- **Pull request 2:** handler tests pass through the contract helper.
-  Removing a field from a response schema makes that handler's tests fail
-  with `500`, and removing a status code from the document makes the
-  contract test fail.
 
 ### Follow-up tickets
 
