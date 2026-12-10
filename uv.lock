@@ -33,7 +33,7 @@ wheels = [
 
 [[package]]
 name = "ag-ui-strands"
-version = "1.0.4"
+version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ag-ui-a2ui-toolkit" },
@@ -42,9 +42,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "strands-agents" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fc/8b/60299bdee1e73b73cb2b63a6d5221dc0e9964d13da41818b793fb3991c54/ag_ui_strands-1.0.4.tar.gz", hash = "sha256:df1d9dd75b510becd5fe57e85f8da32d705fd1b833a5f5a7e81594670f975cca", size = 629842, upload-time = "2026-11-12T01:54:40.126Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cd/3a/decda9c5c27b2dd8e7c9f3cd2bed01fa97b957cf9a28e88b8a166cce0ff4/ag_ui_strands-1.1.0.tar.gz", hash = "sha256:dcdc0279dfac124880efd0f285a27ad0a922486521930163cec4e3dd7cb448f1", size = 639758, upload-time = "2026-12-01T23:01:48.501Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e3/ba/034b097a02462a916e481dde5650f68d3f166d0cc7522e63e041ebd58c8f/ag_ui_strands-1.0.4-py3-none-any.whl", hash = "sha256:3e773804facaa8900c49a01cfba1fbe80fef53a2039554e02ba7ea9b11df950f", size = 192008, upload-time = "2026-11-12T01:54:38.443Z" },
+    { url = "https://files.pythonhosted.org/packages/73/9d/30b6beefb522c63bfc3dcc58e74ceac8c088297dcd7634aff59897528e7d/ag_ui_strands-1.1.0-py3-none-any.whl", hash = "sha256:53c626316bbcff409b6bbf539a604476eb11a068cbe444effd23ded7a616c64e", size = 194903, upload-time = "2026-12-01T23:01:47.316Z" },
 ]
 
 [[package]]
