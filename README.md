@@ -31,6 +31,15 @@ The Claude Code skills for this repository are listed in
 
 ## Technical documentation
 
+### Prerequisites
+
+- To install the dependencies of this repository, you'll need access to
+  [govuk-chat-v2-private](https://github.com/govuk-once/govuk-chat-v2-private)
+- To run the agentic-answers-agent on an AWS account other than
+  `once-chat-development`, you'll need the OpenSearch credentials in that
+  account's [AWS Secrets Manager](https://aws.amazon.com/secrets-manager). Ask a
+  developer on the Chat team for help.
+
 ### Working on your local machine
 
 This project uses Python and Node.js, which are installed with
@@ -66,6 +75,17 @@ few ways:
 - A service you run in the sandbox, such as the Demo UI, is only reachable
   from your host once you publish its port, by running
   `sbx port publish <sandbox-name> <port>:<port>` on your host.
+
+### Using Chat
+
+This project has several deployed services, each in its own directory in
+[services](services). You can run each one on its own, and each has its own
+README.
+
+If you want to try Chat, use [demo-ui](services/demo-ui/README.md). It's a web
+interface for Chat that talks to the [chat-api](services/chat-api/README.md),
+which calls the
+[agentic-answers-agent](services/agentic-answers-agent/README.md).
 
 ## Decisions
 
