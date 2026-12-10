@@ -730,7 +730,7 @@ source = { virtual = "." }
 [[package]]
 name = "govuk-chat-v2-private"
 version = "0.1.0"
-source = { git = "https://github.com/govuk-once/govuk-chat-v2-private.git#c2c382cfdf31c5fc1fec1cd593fb31700a3ebb42" }
+source = { git = "https://github.com/govuk-once/govuk-chat-v2-private.git#671ee3c788fbe62c67e6096e9266e584a263e7b3" }
 dependencies = [
     { name = "pyyaml" },
 ]
