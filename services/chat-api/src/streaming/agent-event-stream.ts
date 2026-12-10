@@ -12,6 +12,7 @@ import type { z } from 'zod';
 import { logger } from '../logging/logger.ts';
 import type { TurnIds } from '../persistence/turns.ts';
 import { GuardrailTriggeredSchema } from '../schemas/guardrail-triggered.ts';
+import { OutOfScopeSchema } from '../schemas/out-of-scope.ts';
 
 const encoder = new EventEncoder();
 
@@ -30,8 +31,12 @@ const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
 ]);
 
 // The content each relayed activity type carries.
-const RELAYED_ACTIVITIES: ReadonlyMap<string, z.ZodType> = new Map([
+const RELAYED_ACTIVITIES: ReadonlyMap<string, z.ZodType> = new Map<
+  string,
+  z.ZodType
+>([
   ['guardrailTriggered', GuardrailTriggeredSchema],
+  ['outOfScope', OutOfScopeSchema],
 ]);
 
 type RelayedEvent = BaseEvent & { threadId?: string };

@@ -70,12 +70,12 @@ client, and expire alongside the thread.
 
 Of the events the agent sends, the stream carries only `RUN_STARTED`,
 `RUN_FINISHED`, `RUN_ERROR`, `TEXT_MESSAGE_*` and `ACTIVITY_SNAPSHOT` for
-the activity types in `RELAYED_ACTIVITIES`, such as the agent's
-`guardrailTriggered`. The agent already sends only these. The API checks
-again, and drops and logs the type of anything else, such as tool calls and
-`RAW` events, before it streams or stores anything. It checks a relayed
-activity, and its content against the schema for its type, and ends the run
-with `RUN_ERROR` if it can't read either.
+the activity types in `RELAYED_ACTIVITIES`: the agent's
+`guardrailTriggered` and `outOfScope`. The agent already sends only these.
+The API checks again, and drops and logs the type of anything else, such as
+tool calls and `RAW` events, before it streams or stores anything. It checks
+a relayed activity, and its content against the schema for its type, and
+ends the run with `RUN_ERROR` if it can't read either.
 
 ## Turns
 
