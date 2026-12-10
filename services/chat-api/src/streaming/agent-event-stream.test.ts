@@ -72,7 +72,8 @@ describe('relayAgentEventStream', () => {
     );
   });
 
-  it('passes on only allowlisted event types, to the client and to onEvent', async () => {
+  it('passes on only allowlisted event types, to the client and to onEvent, and logs the types it drops', async () => {
+    const logWarn = vi.spyOn(logger, 'warn');
     const textContent: BaseEvent = {
       type: EventType.TEXT_MESSAGE_CONTENT,
       messageId: 'msg-1',
@@ -104,9 +105,14 @@ describe('relayAgentEventStream', () => {
       encoder.encode(textContent),
     );
     expect(onEvent.mock.calls.map((call) => call[0])).toEqual([textContent]);
+    expect(logWarn.mock.calls.map(([, context]) => context)).toEqual([
+      expect.objectContaining({ eventType: EventType.TOOL_CALL_START }),
+      expect.objectContaining({ eventType: EventType.TOOL_CALL_RESULT }),
+      expect.objectContaining({ eventType: EventType.RAW }),
+    ]);
   });
 
-  it('passes on only well-formed activities of allowlisted types', async () => {
+  it('passes on only activities of allowlisted types', async () => {
     const guardrailTriggered: BaseEvent = {
       type: EventType.ACTIVITY_SNAPSHOT,
       messageId: 'activity-1',
@@ -121,11 +127,6 @@ describe('relayAgentEventStream', () => {
         activityType: 'somethingElse',
         content: {},
       },
-      {
-        type: EventType.ACTIVITY_SNAPSHOT,
-        activityType: 'guardrailTriggered',
-        content: { blocked: 'user', content: 'Blocked' },
-      },
     ];
 
     const sseStream = relayAgentEventStream(
@@ -136,6 +137,52 @@ describe('relayAgentEventStream', () => {
       encoder.encode(guardrailTriggered),
     );
   });
+
+  it.each([
+    {
+      problem: 'content it cannot read',
+      unreadableGuardrailTriggered: {
+        type: EventType.ACTIVITY_SNAPSHOT,
+        messageId: 'activity-1',
+        activityType: 'guardrailTriggered',
+        content: { blocked: 'everyone', content: 'Blocked' },
+      },
+    },
+    {
+      problem: 'no message id',
+      unreadableGuardrailTriggered: {
+        type: EventType.ACTIVITY_SNAPSHOT,
+        activityType: 'guardrailTriggered',
+        content: { blocked: 'user', content: 'Blocked' },
+      },
+    },
+  ])(
+    'ends the stream with RUN_ERROR and reports the run as failed when a relayed activity has $problem',
+    async ({ unreadableGuardrailTriggered }) => {
+      const runStartedEvent: RunStartedEvent = {
+        type: EventType.RUN_STARTED,
+        threadId: SYSTEM_THREAD_ID,
+        runId: RUN_ID,
+      };
+
+      const sseStream = relayAgentEventStream(
+        relayParameters(
+          aguiEventStream([runStartedEvent, unreadableGuardrailTriggered]),
+        ),
+      );
+
+      const expectedErrorEvent: RunErrorEvent = {
+        type: EventType.RUN_ERROR,
+        message: 'Agent invocation error',
+      };
+      expect(await collectStreamText(sseStream)).toBe(
+        encoder.encode({ ...runStartedEvent, threadId: USER_THREAD_ID }) +
+          encoder.encode(expectedErrorEvent),
+      );
+      expect(onRunFailed).toHaveBeenCalled();
+      expect(onRunFinished).not.toHaveBeenCalled();
+    },
+  );
 
   it('emits synthetic RUN_STARTED followed by RUN_ERROR when the source fails before RUN_STARTED', async () => {
     const logError = vi.spyOn(logger, 'error');

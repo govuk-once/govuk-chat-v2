@@ -60,9 +60,12 @@ client, and expire alongside the thread.
 
 Of the events the agent sends, the stream carries only `RUN_STARTED`,
 `RUN_FINISHED`, `RUN_ERROR`, `TEXT_MESSAGE_*` and `ACTIVITY_SNAPSHOT` for
-the activity types in `RELAYED_ACTIVITY_TYPES`, such as the agent's
-`guardrailTriggered`. The API drops the rest, such as tool calls and `RAW`
-events, before it streams or stores anything.
+the activity types in `RELAYED_ACTIVITIES`, such as the agent's
+`guardrailTriggered`. The agent already sends only these. The API checks
+again, and drops and logs the type of anything else, such as tool calls and
+`RAW` events, before it streams or stores anything. It checks a relayed
+activity, and its content against the schema for its type, and ends the run
+with `RUN_ERROR` if it can't read either.
 
 ## Turns
 
@@ -71,8 +74,11 @@ Each run is stored as a user turn and an assistant turn.
 Each has an `id`, a `sender` of `user` or `assistant`, a `createdAt` and
 its `messages`, as AG-UI message objects. An assistant turn has one
 assistant message, holding the run's text, followed by its activities, as
-clients show an activity on the assistant message before it. A page holds up to 100 turns,
-with `earlierTurnsUrl` and `laterTurnsUrl` to reach the rest.
+clients show an activity on the assistant message before it. When the run
+has a `guardrailTriggered` activity, the assistant message holds the
+activity's `content` instead, so the text the guardrail blocked is never
+stored. A page holds up to 100 turns, with `earlierTurnsUrl` and
+`laterTurnsUrl` to reach the rest.
 
 Just before `RUN_FINISHED`, the stream has a `CUSTOM` event named
 `turnIds`, with the run's `userTurnId` and `assistantTurnId`.

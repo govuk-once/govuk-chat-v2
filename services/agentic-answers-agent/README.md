@@ -47,7 +47,8 @@ event for clients needs adding in both places: to `BROADCAST_EVENTS` in
 `src/agentic_answers_agent/agent_events.py`, and to the Chat API's
 `src/streaming/agent-event-stream.ts`. List an `ACTIVITY_SNAPSHOT` event
 with its `activity_type`, as `guardrailTriggered` is, so that only the
-activities we expect go out.
+activities we expect go out. The Chat API also needs a schema for each
+activity's content.
 
 Anything of our own for a client to show goes out as an
 [activity](https://docs.ag-ui.com/concepts/messages#activity-messages)
