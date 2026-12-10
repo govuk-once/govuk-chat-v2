@@ -30,6 +30,7 @@ const RELAYED_EVENT_TYPES: ReadonlySet<EventType> = new Set([
 
 const RELAYED_ACTIVITY_TYPES: ReadonlySet<string> = new Set([
   'guardrailTriggered',
+  'outOfScope',
 ]);
 
 type RelayedEvent = BaseEvent & { threadId?: string };
