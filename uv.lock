@@ -101,14 +101,14 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ag-ui-protocol", specifier = ">=1.0.0" },
-    { name = "ag-ui-strands", specifier = ">=1.0.4" },
+    { name = "ag-ui-strands", specifier = ">=1.1.0" },
     { name = "aws-opentelemetry-distro", specifier = ">=0.24.0" },
-    { name = "bedrock-agentcore", specifier = ">=1.28.0" },
-    { name = "boto3", specifier = ">=1.44.6" },
-    { name = "botocore", specifier = ">=1.44.12" },
+    { name = "bedrock-agentcore", specifier = ">=1.30.0" },
+    { name = "boto3", specifier = ">=1.44.22" },
+    { name = "botocore", specifier = ">=1.44.22" },
     { name = "govuk-chat-v2-private", git = "https://github.com/govuk-once/govuk-chat-v2-private.git" },
     { name = "opensearch-py", specifier = ">=3.2.0" },
-    { name = "strands-agents", specifier = ">=1.67.0" },
+    { name = "strands-agents", specifier = ">=1.69.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -149,11 +149,11 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ag-ui-protocol", specifier = ">=1.0.0" },
-    { name = "ag-ui-strands", specifier = ">=1.0.4" },
+    { name = "ag-ui-strands", specifier = ">=1.1.0" },
     { name = "aws-opentelemetry-distro", specifier = ">=0.24.0" },
-    { name = "bedrock-agentcore", specifier = ">=1.28.0" },
+    { name = "bedrock-agentcore", specifier = ">=1.30.0" },
     { name = "govuk-chat-v2-private", git = "https://github.com/govuk-once/govuk-chat-v2-private.git" },
-    { name = "strands-agents", specifier = ">=1.67.0" },
+    { name = "strands-agents", specifier = ">=1.69.0" },
     { name = "strands-agents-tools", specifier = ">=0.9.0" },
 ]
 
