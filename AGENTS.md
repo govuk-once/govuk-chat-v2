@@ -370,6 +370,8 @@ that explains that change.
   package's setup) in their own commits, ahead of the change that needs them,
   so they don't hide the changes that need review. A body that explains
   several separate parts of the diff is a sign the commit should be split.
+  Scaffolding shouldn't include dependencies, exports or docs for code that
+  isn't there yet.
 - Where a commit has to be large, such as one adding several new files or
   many tests, start the body with where to begin reviewing it, then explain
   the change. For example: "Start with finishRun in runs.ts; the entities in
