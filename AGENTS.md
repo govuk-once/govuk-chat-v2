@@ -289,6 +289,9 @@ When an agent opens or edits a pull request, it should:
   `thing.ts` and `thing.test.ts`), and run with `vitest`.
 - `prettier` formats, `eslint` lints — see the [Formatting](#formatting)
   guidance; don't hand-format or disable rules for taste.
+- Write comments with `//`, on one line where you can. Use `/** */` only for
+  what a caller needs to see when hovering over a name; eslint's unicorn rules
+  will strip its `*` line prefixes, which is expected.
 - Share code via `libs/typescript`. When TypeScript needs to be reused across
   packages, put it in a module under `libs/typescript` rather than reaching
   across package boundaries.
