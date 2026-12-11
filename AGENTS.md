@@ -179,6 +179,9 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
   or handling for a case, should be needed by something in the branch, or by
   something a human has told you is coming. If unsure, ask. Only guard against
   something that can happen and would break something.
+- Check library behaviour you code around against the installed version, not
+  memory. Handling for what an older version did is dead code with a
+  misleading comment.
 
 #### Testing
 
