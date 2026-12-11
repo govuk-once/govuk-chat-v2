@@ -65,6 +65,9 @@ prompts as sensitive, as they can advance jailbreaks: **don't write or commit
 production prompts** — only dummy prompts that don't represent the production
 system.
 
+Keep LLM prompts and conversation content out of logs and error messages. Check
+what a library puts in its errors too, as they can end up in logs.
+
 Prefer consistency with the existing codebase over individual preference. Before
 any routine development decision, check the codebase for precedent and follow
 it. If you think the precedent is a poor choice, flag it to a human rather than
