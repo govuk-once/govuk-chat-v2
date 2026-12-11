@@ -186,6 +186,10 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
 - Check library behaviour you code around against the installed version, not
   memory. Handling for what an older version did is dead code with a
   misleading comment.
+- Prefer restrictive type signatures over documentation. A precise type tells a
+  developer (and their IDE) how to use a function far more reliably than prose
+  describing parameters. Check what callers have, and accept that, rather than
+  leaving each of them to convert it.
 
 #### Testing
 
@@ -270,9 +274,6 @@ For code itself:
   what removes it, such as a copy that replaces something being deleted,
   placeholder content, or a workaround for an upstream bug. Without one, a
   reader takes it for the intended design.
-- Prefer restrictive type signatures over documentation. A precise type tells a
-  developer (and their IDE) how to use a function far more reliably than prose
-  describing parameters. Reach for tighter typing before reaching for docs.
 
 #### Pull requests
 
