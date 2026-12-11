@@ -509,9 +509,12 @@ else already handles it and that the change introduced it or made it worse.
 For a bug or security problem, you should be able to say what input or state
 triggers it; for anything else, which rule it breaks. Drop anything that fails.
 
-If you can't confirm the triggering input or state happens, such as whether an
-external service ever sends it, don't suggest a fix. Ask the author whether
-the case is real instead.
+Ask the author, rather than suggesting a fix, if you can't confirm that:
+
+- the triggering input or state happens, such as whether an external service
+  ever sends it
+- something isn't needed, as there may be a need coming that isn't in the code
+  yet
 
 Don't raise:
 
