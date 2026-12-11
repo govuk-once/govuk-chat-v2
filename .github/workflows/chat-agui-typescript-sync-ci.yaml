@@ -1,0 +1,45 @@
+name: Chat AG-UI TypeScript sync CI
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/actions/setup-python-uv-env/*'
+      - '.github/actions/setup-node-pnpm-env/*'
+      - '.github/workflows/chat-agui-typescript-sync-ci.yaml'
+      - 'uv.lock'
+      - '.nvmrc'
+      - '.python-version'
+      - 'pnpm-lock.yaml'
+      - 'libs/python/chat-agui/**'
+      - 'libs/typescript/chat-agui/**'
+  pull_request:
+    paths:
+      - '.github/actions/setup-python-uv-env/*'
+      - '.github/actions/setup-node-pnpm-env/*'
+      - '.github/workflows/chat-agui-typescript-sync-ci.yaml'
+      - 'uv.lock'
+      - '.nvmrc'
+      - '.python-version'
+      - 'pnpm-lock.yaml'
+      - 'libs/python/chat-agui/**'
+      - 'libs/typescript/chat-agui/**'
+
+jobs:
+  sync:
+    name: Python package in sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - uses: $/.github/actions/setup-python-uv-env
+        with:
+          private_repo_app_client_id: ${{ secrets.CHAT_V2_REPO_CONNECTOR_APP_CLIENT_ID }}
+          private_repo_app_private_key: ${{ secrets.CHAT_V2_REPO_CONNECTOR_APP_PRIVATE_KEY }}
+
+      - name: Check the Python package is in sync
+        run: libs/typescript/chat-agui/scripts/sync-python-package.sh --check

@@ -1,6 +1,7 @@
 packages:
   - cdk
   - cloud-tests
+  - libs/typescript/*
   - services/*
 
 strictPeerDependencies: true
