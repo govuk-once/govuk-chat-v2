@@ -3,9 +3,6 @@
 This directory records the architecture decisions made for GOV.UK Chat V2, in
 the format described by the
 [GDS Way](https://gds-way.digital.cabinet-office.gov.uk/standards/architecture-decisions.html).
-It is the same structure used by
-[GOV.UK Chat V1](https://github.com/alphagov/govuk-chat/tree/main/docs/adr), so
-the two repositories read alike.
 
 ## Index
 
