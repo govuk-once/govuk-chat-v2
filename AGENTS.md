@@ -181,10 +181,9 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
 - Avoid file names that differ by only one character, such as `message.ts`
   and `messages.ts`, as it's hard to spot the difference. If separate files
   are needed, prefer a noun for the plural, such as `message-collection.ts`.
-- Don't duplicate code more than twice. Before writing a helper, type or test
-  fixture, search the codebase for others that do the same job. Two copies are
-  fine while the shared shape is still unclear, but share it rather than add a
-  third.
+- Share code rather than write a third copy. Before writing a helper, type or
+  test fixture, search the codebase for others that do the same job. Two copies
+  are fine while the shared shape is still unclear.
 - Build for what's needed now. Anything you add, such as an option, a dependency
   or handling for a case, should be needed by something in the branch, or by
   something a human has told you is coming. If unsure, ask. Only guard against
