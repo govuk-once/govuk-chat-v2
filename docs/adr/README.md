@@ -28,10 +28,10 @@ repository, that shape this codebase.
 
 ## When to write one
 
-Write an ADR when a decision affects the architecture of the service and a
-future reader would otherwise have to guess why things are the way they are —
-choosing a framework, a language, a storage technology, a protocol, or
-deliberately rejecting one.
+Write an ADR when a decision shapes how the service is built and a future reader
+would otherwise have to guess why things are the way they are — such as
+choosing or rejecting a technology, a protocol, a pattern or a codebase-wide
+convention.
 
 Routine decisions don't need an ADR. Git history is our primary documentation
 (see [AGENTS.md](../../AGENTS.md)), so if a good commit message covers the
