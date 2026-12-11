@@ -222,6 +222,11 @@ the effort where it stays accurate. In order of what we rely on most:
   - **Ask before writing one.** Whether a decision is significant enough to
     warrant an ADR is a judgement for the team, not a side effect of a task.
 
+  Keep the index in [docs/adr/README.md](docs/adr/README.md) up to date in
+  the same pull request as the change: list a new ADR there, note it when one
+  supersedes another, and list any Technical Advisory Group (TAG) ADR that the
+  change follows.
+
 - Larger pieces of work are planned as specs in [docs/specs](docs/specs) and
   reviewed before implementation starts — see
   [docs/specs/README.md](docs/specs/README.md). Like ADRs, specs are a

@@ -7,6 +7,28 @@ It is the same structure used by
 [GOV.UK Chat V1](https://github.com/alphagov/govuk-chat/tree/main/docs/adr), so
 the two repositories read alike.
 
+## Index
+
+### GOV.UK Chat V2
+
+- [ADR-0001: Use Amazon Strands as the agentic framework SDK](0001-use-amazon-strands-as-the-agentic-framework-sdk.md)
+- [ADR-0002: Use Python for AI and data science, TypeScript elsewhere](0002-use-python-for-ai-and-typescript-elsewhere.md)
+- [ADR-0003: Use DynamoDB via ElectroDB for Chat API persistence](0003-use-dynamodb-via-electrodb-for-chat-api-persistence.md)
+- [ADR-0004: Transform and filter AG-UI events in the agent](0004-transform-and-filter-ag-ui-events-in-the-agent.md)
+
+### Technical Advisory Group (TAG)
+
+Decisions made by the Technical Advisory Group, recorded outside this
+repository, that shape this codebase.
+
+- [TAG ADR 006: CDK as IaC tool](https://gdsgovukagents.atlassian.net/wiki/spaces/TAG/pages/48463873/006+-+CDK+as+IaC+Tool)
+- [TAG ADR 010: High-level operating model for agentic GOV.UK Chat](https://gdsgovukagents.atlassian.net/wiki/spaces/TAG/pages/83329025/010+-+Architecture+Decision+Record+ADR+High+level+operating+model+for+agentic+GOV.UK+Chat)
+- [TAG ADR 011: Use Python as the default language for AI projects](https://gdsgovukagents.atlassian.net/wiki/spaces/TAG/pages/159318076/011+-+Use+Python+as+the+default+language+for+AI+Projects)
+- [TAG ADR 013: AWS resource tagging standards](https://gdsgovukagents.atlassian.net/wiki/spaces/TAG/pages/205291567/013+-+AWS+Resource+Tagging+Standards)
+- [TAG ADR 014: Adopt AG-UI for GOV.UK Chat V2](https://gdsgovukagents.atlassian.net/wiki/spaces/TAG/pages/263782515/014+-+Adopt+AG-UI+for+GOV.UK+Chat+V2+-+ADR)
+- [TAG ADR 015: Use AWS Dublin as the default AWS region for AI teams](https://gdsgovukagents.atlassian.net/wiki/spaces/TAG/pages/263979136/015+-+Use+AWS+Dublin+as+default+AWS+region+for+AI+teams+-+ADR)
+- [TAG ADR 018: Agent orchestration approach](https://gdsgovukagents.atlassian.net/wiki/spaces/TAG/pages/340099513/018+-+Agent+Orchestration+approach)
+
 ## When to write one
 
 Write an ADR when a decision affects the architecture of the service and a

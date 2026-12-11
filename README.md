@@ -69,7 +69,7 @@ few ways:
 
 ## Decisions
 
-Architecture decisions are recorded as ADRs in [docs/adr](docs/adr).
+Architecture decisions are recorded as ADRs in [docs/adr](docs/adr/README.md).
 
 ## Licence
 
