@@ -94,6 +94,10 @@ it up to date when installation needs a new command. `scripts/dev-prepare.sh`
 checks a developer has the CLI tools we expect, then runs
 `install-dependencies.sh`; add any new required CLI tool there.
 
+Language versions and lockfiles are shared by the whole project, so don't add
+per-package ones. `mise` installs the Node version in the root `.nvmrc`, and the
+Python version in the root `.python-version`.
+
 Generate lockfiles with their tool, never by hand: `pnpm install`, `uv lock`,
 and `gh actions-lock` for `.github/workflows/actions.lock`. If the tool isn't
 available, stop and ask rather than writing the entry yourself.
@@ -307,12 +311,8 @@ wrote. Edit it in place, without a `<details>` element.
 
 #### TypeScript
 
-- Single Node version, installed by `mise`. One version covers the whole
-  project, pinned in the root `.nvmrc` — change it there, don't add per-package
-  versions.
-- `pnpm` for dependency management, in workspace mode. There is a single
-  `pnpm-lock.yaml` for the whole project — **don't add per-package lockfiles**. A
-  new package must be registered in `pnpm-workspace.yaml`.
+- `pnpm` for dependency management, in workspace mode. A new package must be
+  registered in `pnpm-workspace.yaml`.
 - No build step. We run TypeScript directly and use `tsc` only for type checking
   (`--noEmit`) — **don't introduce a compile/bundle step or emit JavaScript**.
   Bundling at deploy time by CDK or Docker is fine, as nothing built is
@@ -335,15 +335,13 @@ wrote. Edit it in place, without a `<details>` element.
 #### Python
 
 - Python 3.14+. Modern syntax and standard-library features are available; use
-  them. A single version covers the whole project, pinned in the root
-  `.python-version` — change it there, don't add per-package versions.
+  them.
 - `src/` layout. Package code lives in a `src/` directory, with the
   `pyproject.toml` configured (`setuptools` build backend,
   `[tool.setuptools.packages.find]`) so that layout resolves.
 - Unit tests go in a `tests/` directory, run with `pytest`.
-- `uv` for dependency management, in workspace mode. There is a single `uv.lock`
-  for the whole project — **don't add per-package lockfiles**. A new package must
-  be registered in `[tool.uv.workspace].members` in the root `pyproject.toml`.
+- `uv` for dependency management, in workspace mode. A new package must be
+  registered in `[tool.uv.workspace].members` in the root `pyproject.toml`.
 - `pyright` for type checking, `ruff` for formatting and linting — see the
   [Formatting](#formatting) guidance. Both run on default config; don't add
   per-package tool overrides.
