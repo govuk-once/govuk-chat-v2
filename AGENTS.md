@@ -240,10 +240,11 @@ the effort where it stays accurate. In order of what we rely on most:
 
 For code itself:
 
-- Prefer self-documenting code over comments. Clear names and structure don't go
-  out of date the way comments do. Use a comment only where code is genuinely
-  cryptic, or to explain an unobvious decision that the code can't express on
-  its own.
+- Prefer self-documenting code over comments, including docstrings. Clear names
+  and structure don't go out of date the way comments do. Use a comment only
+  where code is genuinely cryptic, to explain an unobvious decision that the
+  code can't express on its own, or to tell a caller something that the name,
+  type or default values don't.
 - Mark temporary code with a `TODO:` comment saying what it's waiting on and
   what removes it, such as a copy that replaces something being deleted,
   placeholder content, or a workaround for an upstream bug. Without one, a
@@ -251,9 +252,6 @@ For code itself:
 - Prefer restrictive type signatures over documentation. A precise type tells a
   developer (and their IDE) how to use a function far more reliably than prose
   describing parameters. Reach for tighter typing before reaching for docs.
-- Docstrings and similar IDE hints are fine, but keep them low maintenance. They
-  should give useful hints on usage without becoming something that has to be
-  kept in sync with the code as it changes.
 
 #### Pull requests
 
