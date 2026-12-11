@@ -416,6 +416,9 @@ that explains that change.
   history; amend and rebase your commits so that, once merged, they read as the
   changes that actually affected main.
 - **Rebase, don't merge**, to bring a branch up to date with its base.
+- When revising a branch commit by commit, change only the commit being worked
+  on, and keep a backup branch of where you started. If rebasing the later
+  commits conflicts, change only what's needed to keep them working.
 - One `.gitignore` for the whole project, ignoring artefacts produced by this
   codebase and the development tooling the team commonly uses with it (e.g.
   virtual environments, coding agents). Personal or device-specific ignores,
