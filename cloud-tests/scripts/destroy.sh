@@ -35,3 +35,7 @@ fi
 cd "$SCRIPTS_DIR/../../cdk"
 
 pnpm exec cdk destroy --all --force "${CDK_ARGS[@]}"
+
+# Last, as the other stacks read the private config while they build
+pnpm exec cdk --app "pnpm bin/private-config-app.ts" \
+  --output cdk.out/private-config destroy --all --force "${CDK_ARGS[@]}"

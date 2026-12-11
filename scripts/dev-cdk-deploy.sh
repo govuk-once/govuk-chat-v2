@@ -11,6 +11,7 @@ SCRIPTS_DIR="$(dirname "${BASH_SOURCE[0]}")"
 
 ${SCRIPTS_DIR}/check-dev-aws-credentials.sh
 ${SCRIPTS_DIR}/clean-orphaned-cdk-assets.sh
+${SCRIPTS_DIR}/deploy-private-config.sh --skip-credentials
 
 cd "$SCRIPTS_DIR/../cdk"
 

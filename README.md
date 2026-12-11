@@ -46,6 +46,14 @@ If you need to use a different AWS role than the default
 (`once-chat-development-admin`) you can export this as a variable
 `export AWS_ROLE=your-aws-role`.
 
+Deploys need a clone of
+[govuk-chat-v2-private](https://github.com/govuk-once/govuk-chat-v2-private)
+next to this repo, or `GOVUK_CHAT_V2_PRIVATE_DIR` set to one. Each deploy
+uploads the agent's prompts and guardrail topics, from the private commit that
+`private-config-version` pins, to your environment's private config bucket. To
+try another private commit, such as one on a branch, set
+`PRIVATE_CONFIG_VERSION` to its full SHA.
+
 ### Working in a Docker SBX sandbox
 
 There is a

@@ -8,6 +8,8 @@ on:
       - '.nvmrc'
       - '.python-version'
       - 'pnpm-lock.yaml'
+      - 'private-config-version'
+      - 'scripts/deploy-private-config.sh'
       - 'tsconfig.json'
       - 'uv.lock'
       - 'cdk/**'
@@ -46,6 +48,19 @@ jobs:
           repositories: govuk-chat-v2-private
           permission-contents: read
 
+      - name: Read the pinned private config version
+        id: private-config-version
+        run: echo "sha=$(cat private-config-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the private repo at the pinned version
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: govuk-once/govuk-chat-v2-private
+          ref: ${{ steps.private-config-version.outputs.sha }}
+          token: ${{ steps.private-repo-token.outputs.token }}
+          path: govuk-chat-v2-private
+          persist-credentials: false
+
       - uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           audience: sts.amazonaws.com
@@ -60,6 +75,7 @@ jobs:
       - name: Deploy
         env:
           CDK_GITHUB_TOKEN: ${{ steps.private-repo-token.outputs.token }}
+          GOVUK_CHAT_V2_PRIVATE_DIR: ${{ github.workspace }}/govuk-chat-v2-private
         run: cloud-tests/scripts/deploy.sh --skip-credentials
 
       - name: Install Playwright Chromium

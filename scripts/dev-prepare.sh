@@ -43,6 +43,14 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 docker --version
 
+echo "== Checking jq is installed =="
+if ! command -v jq >/dev/null 2>&1; then
+    echo "Error: 'jq' is not installed." >&2
+    echo "Install it via Homebrew: brew install jq" >&2
+    exit 1
+fi
+jq --version
+
 echo "== Checking GDS CLI is installed =="
 if ! command -v gds >/dev/null 2>&1; then
     echo "Error: GDS CLI is not installed, go to https://github.com/alphagov/gds-cli to install" >&2
