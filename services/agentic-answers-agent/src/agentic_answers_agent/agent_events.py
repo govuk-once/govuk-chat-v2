@@ -7,7 +7,11 @@ from ag_ui.core import (
     CustomEvent,
     EventType,
     RawEvent,
+    RunErrorEvent,
+    RunFinishedEvent,
 )
+
+from agentic_answers_agent.tools.search_govuk import SearchFailure
 
 # Each has the same wording as the guardrail's own message, in
 # cdk/src/bedrock-guardrail-configs/basic-guardrail.ts, which Bedrock streams
@@ -22,6 +26,10 @@ BLOCKED_OUTPUT_MESSAGE = (
     "The generated response did not meet our quality standards, "
     "please rephrase and ask again."
 )
+
+# Fixed, as the search's own error can include the OpenSearch host.
+SEARCH_FAILED_ERROR_CODE = "SEARCH_FAILED"
+SEARCH_FAILED_ERROR_MESSAGE = "The agent could not search GOV.UK."
 
 type BlockedRole = Literal["user", "assistant"]
 
@@ -56,6 +64,7 @@ BROADCAST_EVENTS: frozenset[BroadcastEvent] = frozenset(
 class AgentEvents:
     def __init__(self) -> None:
         self._last_guardrail_trace: dict[str, Any] | None = None
+        self.search_failure = SearchFailure()
 
     def handle(self, strands_event: BaseEvent) -> list[BaseEvent]:
         event = self._transform(strands_event)
@@ -71,6 +80,13 @@ class AgentEvents:
                 name="AgentStopped", value={"stop_reason": "guardrail_intervened"}
             ):
                 return self._guardrail_triggered(self._blocked_role())
+            case RunFinishedEvent(usage=usage) if self.search_failure.happened:
+                return RunErrorEvent(
+                    type=EventType.RUN_ERROR,
+                    message=SEARCH_FAILED_ERROR_MESSAGE,
+                    code=SEARCH_FAILED_ERROR_CODE,
+                    usage=usage,
+                )
         return strands_event
 
     def _is_broadcast(self, event: BaseEvent) -> bool:

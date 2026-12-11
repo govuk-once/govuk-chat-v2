@@ -13,6 +13,7 @@ from agentic_answers_agent.main import (
     app,
     session_manager_provider,
 )
+from agentic_answers_agent.tools.search_govuk import SEARCH_FAILURE_STATE_KEY
 
 
 def input_data():
@@ -162,9 +163,31 @@ async def test_run_passes_its_arguments_on_to_ag_ui_strands(mocker):
     mocker.patch.object(StrandsAgent, "run", fake_run)
     agent_input = run_agent_input()
 
-    [_ async for _ in agentic_answers_agent.run(agent_input, trusted_guidance=True)]
+    [
+        _
+        async for _ in agentic_answers_agent.run(
+            agent_input, invocation_state={"caller": "state"}, trusted_guidance=True
+        )
+    ]
 
-    assert received == {"input_data": agent_input, "trusted_guidance": True}
+    assert received["input_data"] == agent_input
+    assert received["trusted_guidance"] is True
+    assert received["invocation_state"]["caller"] == "state"
+
+
+@pytest.mark.asyncio
+async def test_run_gives_the_search_tool_somewhere_to_mark_a_failed_search(mocker):
+    async def fake_run(_self, _input_data, *, invocation_state):
+        from ag_ui.core import RunFinishedEvent
+
+        invocation_state[SEARCH_FAILURE_STATE_KEY].happened = True
+        yield RunFinishedEvent(thread_id="session-123", run_id="run-456")
+
+    mocker.patch.object(StrandsAgent, "run", fake_run)
+
+    events = [_ async for _ in agentic_answers_agent.run(run_agent_input())]
+
+    assert [event.type for event in events] == ["RUN_ERROR"]
 
 
 @pytest.mark.asyncio

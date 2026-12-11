@@ -8,17 +8,21 @@ from ag_ui.core import (
     CustomEvent,
     EventType,
     RawEvent,
+    RunErrorEvent,
     RunFinishedEvent,
     RunStartedEvent,
     TextMessageContentEvent,
     TextMessageEndEvent,
     TextMessageStartEvent,
+    TokenUsage,
     ToolCallResultEvent,
 )
 
 from agentic_answers_agent.agent_events import (
     BLOCKED_INPUT_MESSAGE,
     BLOCKED_OUTPUT_MESSAGE,
+    SEARCH_FAILED_ERROR_CODE,
+    SEARCH_FAILED_ERROR_MESSAGE,
     AgentEvents,
 )
 
@@ -203,4 +207,20 @@ class TestAgentEvents:
 
         assert handled([raw_event, search_result, max_tokens, run_finished]) == [
             run_finished
+        ]
+
+    def test_handle_ends_a_run_with_a_failed_search_with_an_error(self):
+        usage = [TokenUsage(input_tokens=100, output_tokens=20)]
+        agent_events = AgentEvents()
+        agent_events.search_failure.happened = True
+
+        assert agent_events.handle(
+            run_finished.model_copy(update={"usage": usage})
+        ) == [
+            RunErrorEvent(
+                type=EventType.RUN_ERROR,
+                message=SEARCH_FAILED_ERROR_MESSAGE,
+                code=SEARCH_FAILED_ERROR_CODE,
+                usage=usage,
+            )
         ]

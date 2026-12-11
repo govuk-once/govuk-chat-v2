@@ -16,6 +16,7 @@ from strands.models import BedrockModel
 
 from agentic_answers_agent.agent_events import AgentEvents
 from agentic_answers_agent.tools.search_govuk import (
+    SEARCH_FAILURE_STATE_KEY,
     chunked_content_retriever,
     search_govuk_content,
 )
@@ -94,10 +95,21 @@ class AgenticAnswersStrandsAgent(StrandsAgent):
     # Passes any other arguments straight on, such as the trusted_guidance
     # that ag-ui-strands 1.1.0 adds, so an upgrade doesn't break the override.
     async def run(
-        self, input_data: RunAgentInput, **kwargs: Any
+        self,
+        input_data: RunAgentInput,
+        *,
+        invocation_state: dict[str, Any] | None = None,
+        **kwargs: Any,
     ) -> AsyncGenerator[BaseEvent]:
         agent_events = AgentEvents()
-        strands_events = super().run(input_data, **kwargs)
+        strands_events = super().run(
+            input_data,
+            invocation_state={
+                **(invocation_state or {}),
+                SEARCH_FAILURE_STATE_KEY: agent_events.search_failure,
+            },
+            **kwargs,
+        )
         # run is typed as an AsyncIterator, but it's an async generator, which
         # has the aclose we need. Closing it as soon as this one closes, rather
         # than leaving it to the garbage collector, frees the thread for its
