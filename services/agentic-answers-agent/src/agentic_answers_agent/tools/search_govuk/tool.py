@@ -1,4 +1,5 @@
 import logging
+from dataclasses import dataclass
 from functools import cache
 
 from strands import tool
@@ -17,6 +18,9 @@ RETRIEVED_FROM_INDEX = 80
 MAX_RESULTS = 20
 MINIMUM_SCORE = 0.75
 
+# The key the run's SearchFailure is under in its invocation state.
+SEARCH_FAILURE_STATE_KEY = "search_failure"
+
 # The model doesn't see this until the user's next message. It ends the turn
 # with an assistant message, so the conversation doesn't go straight from the
 # failed search's result to the next user message.
@@ -31,6 +35,13 @@ logger = logging.getLogger(__name__)
 class GovukSearchFailedError(Exception):
     def __init__(self) -> None:
         super().__init__("GOV.UK search failed")
+
+
+# Marked when the run's search fails, so the agent can end the run with an
+# error rather than RUN_FINISHED.
+@dataclass
+class SearchFailure:
+    happened: bool = False
 
 
 @cache
@@ -63,6 +74,7 @@ def search_govuk_content(
         # so this ends the run before the model is called again. Any other
         # searches it asked for in the same turn still finish first.
         tool_context.agent.cancel(message=UNANSWERED_MESSAGE, after_current_tools=True)
+        tool_context.invocation_state[SEARCH_FAILURE_STATE_KEY].happened = True
         raise GovukSearchFailedError() from error
     ranked = rerank(
         search_results=candidates,

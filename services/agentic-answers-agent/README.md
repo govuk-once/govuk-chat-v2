@@ -6,6 +6,11 @@ OpenSearch index, using the connection details in the
 `govuk-chat-v2-opensearch` secret. That secret is only in the dev account
 for now.
 
+If a search fails, such as when OpenSearch is down, the agent doesn't
+answer. It logs why and ends the run with a `RUN_ERROR` whose code is
+`SEARCH_FAILED`. The error's message is fixed, as the search's own error can
+include the OpenSearch host.
+
 A Bedrock guardrail, created by the agent's stack, checks each user message
 and each assistant message. When it steps in, the agent sends a
 `guardrailTriggered` activity, which [Events](#events) describes.
