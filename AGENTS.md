@@ -198,7 +198,9 @@ for tests that are necessary and sufficient to test our logic paths.
   framework behaviour through it.
 - Keep existing tests in scope — when behaviour changes, update or delete
   the tests that covered it rather than leaving them in place and adding
-  more alongside.
+  more alongside. When code moves to another module, move its tests too: a
+  function exported from a module is tested in that module's test file, not
+  only through its callers elsewhere.
 - Follow existing test patterns; ask before introducing a new framework,
   harness or fixture style.
 - LLMs tend to over-generate tests - really think about whether new tests or
