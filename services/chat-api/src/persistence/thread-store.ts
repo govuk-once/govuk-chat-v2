@@ -52,8 +52,6 @@ const UniqueSystemThreadId = new Entity({
   model: { service: 'chat-api', entity: 'uniqueSystemThreadId', version: '1' },
   attributes: {
     systemThreadId: { type: 'string', required: true },
-    endUserId: { type: 'string', required: true, readOnly: true },
-    createdAt: { type: 'string', required: true, readOnly: true },
     expiresAt: { type: 'number', required: true },
   },
   indexes: {

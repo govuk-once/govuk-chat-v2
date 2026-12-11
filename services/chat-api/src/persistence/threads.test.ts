@@ -149,7 +149,6 @@ describe('resolveThread', () => {
       expect(systemThreadIdPut.Item).toMatchObject({
         pk: `$chat-api#systemthreadid_${systemThreadId}`,
         sk: '$uniquesystemthreadid_1',
-        endUserId: KEY.endUserId,
         expiresAt: A_YEAR_AHEAD,
       });
       for (const put of [mappingPut, systemThreadIdPut]) {

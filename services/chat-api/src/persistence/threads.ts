@@ -94,7 +94,7 @@ async function resolveThreadOnce(
         .where(absentOrExpired(now))
         .commit(),
       uniqueSystemThreadId
-        .put({ systemThreadId, endUserId: key.endUserId, createdAt, expiresAt })
+        .put({ systemThreadId, expiresAt })
         .where(absentOrExpired(now))
         .commit(),
     ])
