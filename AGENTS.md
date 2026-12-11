@@ -135,7 +135,7 @@ stay consistent across the project:
   action workflow
 
 After changing code in a package, run its `scripts/dev-checks.sh` (format, lint,
-type-check, test) before committing — this is what CI runs per package. The
+type-check, test) before pushing — this is what CI runs per package. The
 exception is `cloud-tests`: every test there needs AWS, so its `dev-checks.sh`
 and CI workflow don't run them.
 
