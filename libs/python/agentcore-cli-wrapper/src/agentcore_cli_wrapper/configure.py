@@ -31,6 +31,8 @@ def prepare_agent_configuration(
 OPTIONAL_ENVIRONMENT_OUTPUTS = {
     "GUARDRAIL_ID": "GuardrailId",
     "GUARDRAIL_VERSION": "GuardrailVersion",
+    "PRIVATE_CONFIG_BUCKET": "PrivateConfigBucket",
+    "PRIVATE_CONFIG_VERSION": "PrivateConfigVersion",
 }
 
 

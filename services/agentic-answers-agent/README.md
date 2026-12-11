@@ -10,6 +10,13 @@ A Bedrock guardrail, created by the agent's stack, checks each user message
 and each assistant message. When it steps in, the agent sends a
 `guardrailTriggered` activity, which [Events](#events) describes.
 
+Its system prompt and the guardrail's denied topics are private. Deploying
+uploads them from
+[govuk-chat-v2-private](https://github.com/govuk-once/govuk-chat-v2-private)
+to your environment's private config bucket, at the commit that
+`private-config-version`, at the root of this repo, pins. The agent reads its
+prompt from there when it starts.
+
 ## Usage
 
 Deploy the agent's infrastructure with:

@@ -83,8 +83,8 @@ dependencies = [
     { name = "bedrock-agentcore" },
     { name = "boto3" },
     { name = "botocore" },
-    { name = "govuk-chat-v2-private" },
     { name = "opensearch-py" },
+    { name = "pyyaml" },
     { name = "strands-agents" },
 ]
 
@@ -106,8 +106,8 @@ requires-dist = [
     { name = "bedrock-agentcore", specifier = ">=1.30.0" },
     { name = "boto3", specifier = ">=1.44.22" },
     { name = "botocore", specifier = ">=1.44.22" },
-    { name = "govuk-chat-v2-private", git = "https://github.com/govuk-once/govuk-chat-v2-private.git" },
     { name = "opensearch-py", specifier = ">=3.2.0" },
+    { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "strands-agents", specifier = ">=1.69.0" },
 ]
 

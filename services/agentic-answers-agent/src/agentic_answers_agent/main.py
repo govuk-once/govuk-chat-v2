@@ -9,12 +9,12 @@ from bedrock_agentcore.memory.integrations.strands.config import AgentCoreMemory
 from bedrock_agentcore.memory.integrations.strands.session_manager import (
     AgentCoreMemorySessionManager,
 )
-from govuk_chat_v2_private import load_prompts
 from strands import Agent
 from strands.agent.conversation_manager import SlidingWindowConversationManager
 from strands.models import BedrockModel
 
 from agentic_answers_agent.agent_events import AgentEvents
+from agentic_answers_agent.private_config import read_agent_prompts
 from agentic_answers_agent.tools.search_govuk import (
     chunked_content_retriever,
     search_govuk_content,
@@ -28,7 +28,7 @@ THINKING_EFFORT = "low"
 # the whole conversation.
 CONVERSATION_WINDOW_SIZE = 40
 
-system_prompt = load_prompts()["agentic_answers_agent"]["system_prompt"]
+system_prompt = read_agent_prompts()["system_prompt"]
 
 # Read the OpenSearch connection details now, so the agent fails to start without them.
 chunked_content_retriever()

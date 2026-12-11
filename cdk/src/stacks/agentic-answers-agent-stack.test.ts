@@ -126,6 +126,33 @@ describe('AgenticAnswersAgentStack', () => {
       template.hasOutput('ShortTermMemoryArn', {});
     });
 
+    it("gives the runtime the private config's bucket and version", () => {
+      const template = stackTemplate();
+
+      template.hasResourceProperties('AWS::BedrockAgentCore::Runtime', {
+        EnvironmentVariables: Match.objectLike({
+          PRIVATE_CONFIG_BUCKET: 'testing-govuk-chat-private-config',
+          PRIVATE_CONFIG_VERSION: 'abc123',
+        }),
+      });
+    });
+
+    it("lets the runtime read only the pinned version's prompts", () => {
+      const template = stackTemplate();
+
+      template.hasResourceProperties('AWS::IAM::Policy', {
+        PolicyDocument: {
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Action: 's3:GetObject',
+              Resource:
+                'arn:aws:s3:::testing-govuk-chat-private-config/abc123/prompts/*',
+            }),
+          ]),
+        },
+      });
+    });
+
     it('lets the runtime delete memory events, so Strands can redact blocked turns', () => {
       const template = stackTemplate();
 
@@ -180,6 +207,13 @@ describe('AgenticAnswersAgentStack', () => {
           ]),
         },
       });
+    });
+
+    it('outputs the private config bucket and version, for local runs', () => {
+      const template = stackTemplate();
+
+      template.hasOutput('PrivateConfigBucket', {});
+      template.hasOutput('PrivateConfigVersion', {});
     });
 
     it('outputs the guardrail id and version', () => {

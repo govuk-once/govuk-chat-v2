@@ -44,6 +44,7 @@ export class AgenticAnswersAgentStack extends cdk.Stack {
       shortTermMemory.memoryId,
       guardrail,
       props.githubToken,
+      props.privateConfig,
     );
     this.agentRuntimeArn = runtime.agentRuntimeArn;
 
@@ -74,6 +75,14 @@ export class AgenticAnswersAgentStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'GuardrailVersion', {
       value: guardrail.guardrailVersion,
     });
+
+    new cdk.CfnOutput(this, 'PrivateConfigBucket', {
+      value: props.privateConfig.bucketName,
+    });
+
+    new cdk.CfnOutput(this, 'PrivateConfigVersion', {
+      value: props.privateConfig.version,
+    });
   }
 
   createGuardrail(topics: GuardrailTopic[]): VersionedBedrockGuardrail {
@@ -100,6 +109,7 @@ export class AgenticAnswersAgentStack extends cdk.Stack {
     shortTermMemoryId: string,
     guardrail: VersionedBedrockGuardrail,
     githubToken: string,
+    privateConfig: PrivateConfig,
   ): agentcore.Runtime {
     const name = `${getResourceNamePrefix()}-agentic-answers-runtime`;
 
@@ -111,8 +121,19 @@ export class AgenticAnswersAgentStack extends cdk.Stack {
         BEDROCK_AGENTCORE_MEMORY_ID: shortTermMemoryId,
         GUARDRAIL_ID: guardrail.guardrailId,
         GUARDRAIL_VERSION: guardrail.guardrailVersion,
+        PRIVATE_CONFIG_BUCKET: privateConfig.bucketName,
+        PRIVATE_CONFIG_VERSION: privateConfig.version,
       },
     });
+
+    agentcoreRuntime.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['s3:GetObject'],
+        resources: [
+          `arn:aws:s3:::${privateConfig.bucketName}/${privateConfig.version}/prompts/*`,
+        ],
+      }),
+    );
 
     agentcoreRuntime.addToRolePolicy(
       new iam.PolicyStatement({
