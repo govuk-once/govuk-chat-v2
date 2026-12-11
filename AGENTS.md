@@ -206,8 +206,8 @@ for tests that are necessary and sufficient to test our logic paths.
   only through its callers elsewhere.
 - Follow existing test patterns; ask before introducing a new framework,
   harness or fixture style.
-- LLMs tend to over-generate tests - really think about whether new tests or
-  assertions meet the guidelines here.
+- LLMs tend to over-generate tests. Before adding one, name the logic path it
+  covers. Once it's written, confirm it fails when that logic is broken.
 
 We use cloud tests for system testing and are opinionated on when we add
 them - see:
