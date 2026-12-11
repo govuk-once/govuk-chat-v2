@@ -128,13 +128,13 @@ stay consistent across the project:
     ones. The exception is `dev-checks.sh`: it composes a package's own checks
     and is expected to vary per package (e.g. cdk adds a synth step), so each
     package keeps its own copy.
-- avoid project-specific dotfiles; use global ones, and only add a local one
+- avoid package-specific dotfiles; use global ones, and only add a local one
   where a global one causes a conflict
 - share code between packages through `libs/typescript` or `libs/python`, rather
   than reaching across package boundaries
-- each one should have a GitHub action named after the tool with a ci suffix, for
-  example a `chat-api` file should have a `chat-api-ci.yaml` GitHub
-  action workflow
+- each has a GitHub Actions workflow named after it with a `-ci` suffix, such as
+  `chat-api-ci.yaml` for `chat-api`. If packages in different languages share a
+  name, add the language before the suffix.
 
 After changing code in a package, run its `scripts/dev-checks.sh` (format, lint,
 type-check, test) before pushing — this is what CI runs per package. The
