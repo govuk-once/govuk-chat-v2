@@ -62,12 +62,7 @@ export function userTurnCommits(
       })
       .commit(),
     messagePointer
-      .put({
-        systemThreadId,
-        messageId: userMessages[0].id,
-        turnId,
-        expiresAt,
-      })
+      .put({ systemThreadId, messageId: userMessages[0].id, expiresAt })
       .where(absentOrExpired(now))
       .commit(),
   ];
@@ -114,7 +109,7 @@ export function assistantTurnCommits(
       .commit(),
     ...assistantMessages.map((message) =>
       messagePointer
-        .put({ systemThreadId, messageId: message.id, turnId, expiresAt })
+        .put({ systemThreadId, messageId: message.id, expiresAt })
         .where(absentOrExpired(now))
         .commit(),
     ),
