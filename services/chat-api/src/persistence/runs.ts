@@ -107,12 +107,7 @@ export async function finishRun(
   const result = await threadStore.transaction
     .write(({ runLock, run, ...turnEntities }) => [
       run
-        .put({
-          systemThreadId,
-          runId,
-          createdAt: now.toISOString(),
-          expiresAt,
-        })
+        .put({ systemThreadId, runId, expiresAt })
         .where(absentOrExpired(now))
         .commit(),
       ...userTurnCommits(turnEntities, {

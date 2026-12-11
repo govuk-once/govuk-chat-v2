@@ -84,7 +84,6 @@ const Run = new Entity({
   attributes: {
     systemThreadId: { type: 'string', required: true },
     runId: { type: 'string', required: true },
-    createdAt: { type: 'string', required: true, readOnly: true },
     expiresAt: { type: 'number', required: true },
   },
   indexes: {
