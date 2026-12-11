@@ -91,6 +91,10 @@ it up to date when installation needs a new command. `scripts/dev-prepare.sh`
 checks a developer has the CLI tools we expect, then runs
 `install-dependencies.sh`; add any new required CLI tool there.
 
+Generate lockfiles with their tool, never by hand: `pnpm install`, `uv lock`,
+and `gh actions-lock` for `.github/workflows/actions.lock`. If the tool isn't
+available, stop and ask rather than writing the entry yourself.
+
 When writing development shell scripts:
 
 - Write them in bash (`#!/usr/bin/env bash`). A script that must be sourced to
