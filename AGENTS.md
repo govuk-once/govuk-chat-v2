@@ -168,7 +168,8 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
   third.
 - Build for what's needed now. Anything you add, such as an option, a dependency
   or handling for a case, should be needed by something in the branch, or by
-  something a human has told you is coming. If unsure, ask.
+  something a human has told you is coming. If unsure, ask. Only guard against
+  something that can happen and would break something.
 
 #### Testing
 
