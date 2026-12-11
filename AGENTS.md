@@ -345,7 +345,7 @@ wrote. Edit it in place, without a `<details>` element.
   [Formatting](#formatting) guidance. Both run on default config; don't add
   per-package tool overrides.
 - We use `prettier` for non-Python file formatting in Python services.
-- All Python code is typed, with proper type hints.
+- All Python code except tests is typed, with proper type hints.
 - When writing pytest tests make sure the unit under test is identifiable, we
   follow the convention that tests functions are prefixed with
   `def test_<function_name>_<behaviour_tested>`. If that is too verbose for a
