@@ -157,6 +157,9 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
   place over a chain where each function calls the next.
 - Follow the SOLID principles where appropriate, single responsibility above
   all: each function, class or module should have one reason to change.
+- Keep a type and the definitions made from it, such as a list of schemas, in
+  one file, and the functions that work over them in another. Don't give each
+  small piece its own file.
 - Name things for what they are or do. Module, file, function, class and
   variable names should explain their purpose where they're used, not only
   where they're defined, and shouldn't imply more than they do — the wider the
