@@ -130,6 +130,8 @@ stay consistent across the project:
     package keeps its own copy.
 - avoid project-specific dotfiles; use global ones, and only add a local one
   where a global one causes a conflict
+- share code between packages through `libs/typescript` or `libs/python`, rather
+  than reaching across package boundaries
 - each one should have a GitHub action named after the tool with a ci suffix, for
   example a `chat-api` file should have a `chat-api-ci.yaml` GitHub
   action workflow
@@ -325,9 +327,6 @@ wrote. Edit it in place, without a `<details>` element.
 - Write comments with `//`, on one line where you can. Use `/** */` only for
   what a caller needs to see when hovering over a name; eslint's unicorn rules
   will strip its `*` line prefixes, which is expected.
-- Share code via `libs/typescript`. When TypeScript needs to be reused across
-  packages, put it in a module under `libs/typescript` rather than reaching
-  across package boundaries.
 - Don't duplicate script commands in `package.json`. Where a `package.json`
   script runs the same task as a file in the package's `scripts/` directory,
   reference the script file rather than repeating the command inline.
@@ -347,9 +346,6 @@ wrote. Edit it in place, without a `<details>` element.
   per-package tool overrides.
 - We use `prettier` for non-Python file formatting in Python services.
 - All Python code is typed, with proper type hints.
-- Share code via `libs/python`. When Python needs to be reused across packages,
-  put it in a module under `libs/python` rather than reaching across package
-  boundaries.
 - When writing pytest tests make sure the unit under test is identifiable, we
   follow the convention that tests functions are prefixed with
   `def test_<function_name>_<behaviour_tested>`. If that is too verbose for a
