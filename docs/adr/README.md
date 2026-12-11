@@ -52,15 +52,16 @@ named after its number (e.g. `0001/`).
 
 ## Status
 
-An ADR moves through the following states:
+An ADR is written with the status **accepted**. The pull request review is
+where it actually gets accepted, so merging it to `main` is the acceptance. We
+don't use a **proposed** status, as it's easy to forget to change it at the end
+of the review.
 
-- **proposed** — open as a pull request for discussion
-- **accepted** — merged to `main`
-- **superseded** — replaced by a later decision
-
-Don't edit an accepted ADR to change its decision. Write a new one and mark the
-old as `superseded by [ADR-NNNN](NNNN-title-in-kebab-case.md)`, so the record of
-what we thought at the time survives.
+When a decision in a later ADR replaces an earlier one, the earlier ADR's status
+becomes **superseded**. Don't edit an accepted ADR to change its decision.
+Write a new one and mark the old as
+`superseded by [ADR-NNNN](NNNN-title-in-kebab-case.md)`, so the record of what
+we thought at the time survives.
 
 Correcting a typo or a broken link in an accepted ADR is fine.
 
