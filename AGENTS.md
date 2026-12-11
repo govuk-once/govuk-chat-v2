@@ -244,10 +244,10 @@ the effort where it stays accurate. In order of what we rely on most:
 
 - Git history is our primary documentation — see [Git](#git).
 - Architectural decisions are documented at the point in time they are made,
-  as ADRs in [docs/adr](docs/adr). When you make a similarly significant
-  decision, add one — see [docs/adr/README.md](docs/adr/README.md) for the
-  format, naming and when a decision warrants an ADR at all. Don't restate that
-  guidance here; it lives in one place so it can't drift.
+  as ADRs in [docs/adr](docs/adr) — see
+  [docs/adr/README.md](docs/adr/README.md) for the format, naming and when a
+  decision warrants an ADR at all. Don't restate that guidance here; it lives in
+  one place so it can't drift.
 
   Three things an agent writing an ADR tends to get wrong:
 
