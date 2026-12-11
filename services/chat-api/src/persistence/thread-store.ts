@@ -31,6 +31,10 @@ export function chatRegularRetention(now: Date): number {
   return epochSeconds(now) + RETENTION_PERIOD_IN_SECONDS;
 }
 
+// Finds the thread for an end user's own thread id. Clients choose thread ids,
+// so they're only unique per end user. Every other record is keyed by the
+// systemThreadId we generate, which is also the agent runtime's session id, so
+// the agent's memory isn't keyed by a value the client controls.
 const ThreadMapping = new Entity({
   model: { service: 'chat-api', entity: 'threadMapping', version: '1' },
   attributes: {
@@ -48,12 +52,14 @@ const ThreadMapping = new Entity({
   },
 });
 
-const Thread = new Entity({
-  model: { service: 'chat-api', entity: 'thread', version: '1' },
+// Makes sure no two threads get the same systemThreadId, as threads sharing
+// one would share the agent's memory and turns. Creating a thread fails if
+// this already exists, and its expiry is moved on with the mapping's, so the
+// id stays taken for as long as the thread lasts.
+const UniqueSystemThreadId = new Entity({
+  model: { service: 'chat-api', entity: 'uniqueSystemThreadId', version: '1' },
   attributes: {
     systemThreadId: { type: 'string', required: true },
-    endUserId: { type: 'string', required: true, readOnly: true },
-    createdAt: { type: 'string', required: true, readOnly: true },
     expiresAt: { type: 'number', required: true },
   },
   indexes: {
@@ -64,6 +70,13 @@ const Thread = new Entity({
   },
 });
 
+// Stops a thread running more than one agent invocation at once. It's
+// created when an invocation starts, and creating it fails if one is already
+// running. It's deleted when the invocation completes, but only by the run
+// that created it. Its expiresAt is a lease as long as the streaming lambda's
+// timeout, so a lambda that dies without releasing it can't block the thread
+// for longer than the run could have lasted. A lease that has run out counts
+// as unclaimed.
 const RunLock = new Entity({
   model: { service: 'chat-api', entity: 'runLock', version: '1' },
   attributes: {
@@ -79,12 +92,14 @@ const RunLock = new Entity({
   },
 });
 
-const Run = new Entity({
-  model: { service: 'chat-api', entity: 'run', version: '1' },
+// Records that a run id has been used in the thread, so a reused one is
+// refused. It's only written when the run finishes, so a run that ends in an
+// error leaves no record and can be retried with the same id.
+const UniqueRunId = new Entity({
+  model: { service: 'chat-api', entity: 'uniqueRunId', version: '1' },
   attributes: {
     systemThreadId: { type: 'string', required: true },
     runId: { type: 'string', required: true },
-    createdAt: { type: 'string', required: true, readOnly: true },
     expiresAt: { type: 'number', required: true },
   },
   indexes: {
@@ -158,15 +173,13 @@ const AssistantTurn = new Entity({
   },
 });
 
-// Maps each stored message's id to the turn it's in, whether the user or the
-// agent sent it, so a new message reusing one can be refused without reading
-// turns.
-const MessagePointer = new Entity({
-  model: { service: 'chat-api', entity: 'messagePointer', version: '1' },
+// Records each stored message's id, whether the user or the agent sent it, so
+// a new message reusing one can be refused without reading turns.
+const UniqueMessageId = new Entity({
+  model: { service: 'chat-api', entity: 'uniqueMessageId', version: '1' },
   attributes: {
     systemThreadId: { type: 'string', required: true },
     messageId: { type: 'string', required: true },
-    turnId: { type: 'string', required: true, readOnly: true },
     expiresAt: { type: 'number', required: true },
   },
   indexes: {
@@ -199,12 +212,12 @@ const TurnFeedback = new Entity({
 export const threadStore = new Service(
   {
     threadMapping: ThreadMapping,
-    thread: Thread,
+    uniqueSystemThreadId: UniqueSystemThreadId,
     runLock: RunLock,
-    run: Run,
+    uniqueRunId: UniqueRunId,
     userTurn: UserTurn,
     assistantTurn: AssistantTurn,
-    messagePointer: MessagePointer,
+    uniqueMessageId: UniqueMessageId,
     turnFeedback: TurnFeedback,
   },
   { table, client },

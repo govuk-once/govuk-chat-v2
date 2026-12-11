@@ -27,8 +27,8 @@ type TransactionEntities = Parameters<
 export function userTurnCommits(
   {
     userTurn,
-    messagePointer,
-  }: Pick<TransactionEntities, 'userTurn' | 'messagePointer'>,
+    uniqueMessageId,
+  }: Pick<TransactionEntities, 'userTurn' | 'uniqueMessageId'>,
   {
     systemThreadId,
     runId,
@@ -61,13 +61,8 @@ export function userTurnCommits(
         expiresAt,
       })
       .commit(),
-    messagePointer
-      .put({
-        systemThreadId,
-        messageId: userMessages[0].id,
-        turnId,
-        expiresAt,
-      })
+    uniqueMessageId
+      .put({ systemThreadId, messageId: userMessages[0].id, expiresAt })
       .where(absentOrExpired(now))
       .commit(),
   ];
@@ -77,8 +72,8 @@ export function userTurnCommits(
 export function assistantTurnCommits(
   {
     assistantTurn,
-    messagePointer,
-  }: Pick<TransactionEntities, 'assistantTurn' | 'messagePointer'>,
+    uniqueMessageId,
+  }: Pick<TransactionEntities, 'assistantTurn' | 'uniqueMessageId'>,
   {
     systemThreadId,
     runId,
@@ -113,8 +108,8 @@ export function assistantTurnCommits(
       })
       .commit(),
     ...assistantMessages.map((message) =>
-      messagePointer
-        .put({ systemThreadId, messageId: message.id, turnId, expiresAt })
+      uniqueMessageId
+        .put({ systemThreadId, messageId: message.id, expiresAt })
         .where(absentOrExpired(now))
         .commit(),
     ),
