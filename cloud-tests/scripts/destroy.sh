@@ -34,7 +34,10 @@ fi
 
 cd "$SCRIPTS_DIR/../../cdk"
 
-pnpm exec cdk destroy --all --force "${CDK_ARGS[@]}"
+# Destroying deploys nothing, so it needn't read the private guardrail topics,
+# which may never have been uploaded if the deploy failed
+PRIVATE_CONFIG_TOPICS_FILE=src/private-config/placeholder-guardrail-topics.json \
+  pnpm exec cdk destroy --all --force "${CDK_ARGS[@]}"
 
 # Last, as the other stacks read the private config while they build
 pnpm exec cdk --app "pnpm bin/private-config-app.ts" \

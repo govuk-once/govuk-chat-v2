@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Placeholder topic",
+    "definition": "Stands in for the private guardrail topics in builds that deploy nothing that reads them.",
+    "examples": [],
+    "type": "DENY",
+    "inputEnabled": true,
+    "inputAction": "BLOCK",
+    "outputEnabled": true,
+    "outputAction": "BLOCK"
+  }
+]

@@ -18,6 +18,13 @@ describe('AgenticAnswersAgentStack', () => {
     repositoryUrl: 'https://example.com/repo',
     environment: 'testing',
     githubToken: 'fake-token',
+    privateConfig: {
+      bucketName: 'testing-govuk-chat-private-config',
+      version: 'abc123',
+      guardrailTopics: [
+        { name: 'A topic', definition: 'About a topic', type: 'DENY' },
+      ],
+    },
   };
 
   function stackTemplate() {
@@ -150,6 +157,16 @@ describe('AgenticAnswersAgentStack', () => {
           GUARDRAIL_ID: Match.anyValue(),
           GUARDRAIL_VERSION: Match.anyValue(),
         }),
+      });
+    });
+
+    it('adds the private guardrail topics to the guardrail', () => {
+      const template = stackTemplate();
+
+      template.hasResourceProperties('AWS::Bedrock::Guardrail', {
+        TopicPolicyConfig: {
+          TopicsConfig: [Match.objectLike({ Name: 'A topic' })],
+        },
       });
     });
 

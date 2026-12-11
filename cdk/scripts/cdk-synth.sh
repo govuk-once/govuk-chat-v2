@@ -8,4 +8,7 @@ set -e
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-pnpm exec cdk synth --quiet "$@"
+# The synth check deploys nothing, so it needn't read the private guardrail
+# topics from an environment's bucket
+PRIVATE_CONFIG_TOPICS_FILE=src/private-config/placeholder-guardrail-topics.json \
+  pnpm exec cdk synth --quiet "$@"

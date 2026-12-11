@@ -109,5 +109,6 @@ a tag key named after its environment and Chat stacks tag
 `Environment=<name>`. To destroy it, from the `cdk` directory:
 
 ```
-pnpm exec cdk destroy DemoUiStack
+PRIVATE_CONFIG_TOPICS_FILE=src/private-config/placeholder-guardrail-topics.json \
+  pnpm exec cdk destroy DemoUiStack
 ```

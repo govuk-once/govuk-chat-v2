@@ -9,6 +9,7 @@ import { AgenticAnswersAgentStack } from '../src/stacks/agentic-answers-agent-st
 import { AguiAgentStack } from '../src/stacks/agui-agent-stack.ts';
 import { ChatApiStack } from '../src/stacks/chat-api-stack.ts';
 import { DemoUiStack } from '../src/stacks/demo-ui-stack.ts';
+import { loadPrivateConfig } from '../src/private-config/private-config.ts';
 
 const app = new cdk.App();
 const githubToken = process.env.CDK_GITHUB_TOKEN;
@@ -22,6 +23,8 @@ const env = {
   account: process.env.CDK_DEFAULT_ACCOUNT,
   region: process.env.CDK_DEFAULT_REGION || 'eu-west-1',
 };
+
+const privateConfig = await loadPrivateConfig(env.region);
 
 new AguiAgentStack(app, 'AguiAgentStack', {
   env: env,
@@ -38,6 +41,7 @@ const agenticAnswersAgentStack = new AgenticAnswersAgentStack(
     env: env,
     environment: getEnvironment(),
     githubToken: githubToken,
+    privateConfig,
     stackName: `${getResourceNamePrefix()}-AgenticAnswersAgentStack`,
     ...serviceMetadata,
   },

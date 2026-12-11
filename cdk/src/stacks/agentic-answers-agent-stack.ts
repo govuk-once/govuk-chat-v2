@@ -7,6 +7,10 @@ import { agentCoreCodeAsset } from '../bundling/python.ts';
 import { getResourceNamePrefix } from '../constants/environment.ts';
 import { basicGuardrailConfig } from '../bedrock-guardrail-configs/basic-guardrail.ts';
 import { VersionedBedrockGuardrail } from '../constructs/versioned-bedrock-guardrail.ts';
+import type {
+  GuardrailTopic,
+  PrivateConfig,
+} from '../private-config/private-config.ts';
 
 const OPENSEARCH_SECRET_NAME = 'govuk-chat-v2-opensearch';
 
@@ -16,6 +20,7 @@ export interface AgenticAnswersAgentStackProps extends cdk.StackProps {
   repositoryUrl: string;
   environment: string;
   githubToken: string;
+  privateConfig: PrivateConfig;
 }
 
 export class AgenticAnswersAgentStack extends cdk.Stack {
@@ -34,7 +39,7 @@ export class AgenticAnswersAgentStack extends cdk.Stack {
     cdk.Tags.of(this).add('Environment', props.environment);
 
     const shortTermMemory = this.createShortTermMemory();
-    const guardrail = this.createGuardrail();
+    const guardrail = this.createGuardrail(props.privateConfig.guardrailTopics);
     const runtime = this.agentcoreRuntime(
       shortTermMemory.memoryId,
       guardrail,
@@ -71,10 +76,13 @@ export class AgenticAnswersAgentStack extends cdk.Stack {
     });
   }
 
-  createGuardrail(): VersionedBedrockGuardrail {
+  createGuardrail(topics: GuardrailTopic[]): VersionedBedrockGuardrail {
     return new VersionedBedrockGuardrail(this, 'Guardrail', {
       name: `${getResourceNamePrefix()}-agentic-answers-guardrail`,
-      config: basicGuardrailConfig,
+      config: {
+        ...basicGuardrailConfig,
+        topicPolicyConfig: { topicsConfig: topics },
+      },
     });
   }
 
