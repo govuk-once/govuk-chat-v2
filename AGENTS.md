@@ -89,6 +89,9 @@ infrastructure must be tagged separately from the other tests for that package.
 Tests of the system as a whole, which need a deployed environment, belong in
 `cloud-tests/`.
 
+Put the logic for a CI check in a script that can be run locally, not in the
+workflow file.
+
 `scripts/install-dependencies.sh` installs the project's dependencies; keep
 it up to date when installation needs a new command. `scripts/dev-prepare.sh`
 checks a developer has the CLI tools we expect, then runs
