@@ -256,6 +256,10 @@ For code itself:
   where code is genuinely cryptic, to explain an unobvious decision that the
   code can't express on its own, or to tell a caller something that the name,
   type or default values don't.
+- When a comment explains a decision, say why the code does what it does, not
+  only what prompted it. For example, where several schemas are combined: not
+  "an event can match several schemas", but "combined so that one parse checks
+  them all".
 - Mark temporary code with a `TODO:` comment saying what it's waiting on and
   what removes it, such as a copy that replaces something being deleted,
   placeholder content, or a workaround for an upstream bug. Without one, a
