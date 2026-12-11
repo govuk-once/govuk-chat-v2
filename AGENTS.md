@@ -264,6 +264,8 @@ For code itself:
   only what prompted it. For example, where several schemas are combined: not
   "an event can match several schemas", but "combined so that one parse checks
   them all".
+- When code has to match how a library behaves, say so in a comment with a
+  link to the library's source, pinned to the version we use.
 - Mark temporary code with a `TODO:` comment saying what it's waiting on and
   what removes it, such as a copy that replaces something being deleted,
   placeholder content, or a workaround for an upstream bug. Without one, a
