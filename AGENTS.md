@@ -346,10 +346,10 @@ wrote. Edit it in place, without a `<details>` element.
   per-package tool overrides.
 - We use `prettier` for non-Python file formatting in Python services.
 - All Python code except tests is typed, with proper type hints.
-- When writing pytest tests make sure the unit under test is identifiable, we
-  follow the convention that tests functions are prefixed with
-  `def test_<function_name>_<behaviour_tested>`. If that is too verbose for a
-  function we group them under a class of `Test<FunctionName>`.
+- Make the unit under test identifiable in pytest tests, by naming them
+  `test_<function_name>_<behaviour_tested>`. If that is too verbose, group a
+  function's tests under a class of `Test<FunctionName>` and leave its name out
+  of theirs.
 
 #### CDK
 
