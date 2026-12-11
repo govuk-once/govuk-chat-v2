@@ -2,8 +2,10 @@ import pytest
 
 from agentic_answers_agent.tools.search_govuk.models import SearchResult
 from agentic_answers_agent.tools.search_govuk.tool import (
+    SEARCH_FAILURE_STATE_KEY,
     UNANSWERED_MESSAGE,
     GovukSearchFailedError,
+    SearchFailure,
     chunked_content_retriever,
     search_govuk_content,
 )
@@ -20,7 +22,7 @@ def clear_cached_retriever():
 
 @pytest.fixture
 def tool_context(mocker):
-    return mocker.Mock()
+    return mocker.Mock(invocation_state={SEARCH_FAILURE_STATE_KEY: SearchFailure()})
 
 
 @pytest.fixture
@@ -90,7 +92,7 @@ def test_search_govuk_content_logs_a_failed_search_and_hides_its_cause(
     assert "opensearch.example.com" in caplog.text
 
 
-def test_search_govuk_content_ends_the_run_when_the_search_fails(
+def test_search_govuk_content_ends_the_run_and_marks_it_failed_when_the_search_fails(
     retriever, tool_context
 ):
     retriever.retrieve.side_effect = ConnectionError()
@@ -101,3 +103,4 @@ def test_search_govuk_content_ends_the_run_when_the_search_fails(
     tool_context.agent.cancel.assert_called_once_with(
         message=UNANSWERED_MESSAGE, after_current_tools=True
     )
+    assert tool_context.invocation_state[SEARCH_FAILURE_STATE_KEY].happened
