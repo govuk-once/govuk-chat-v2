@@ -36,9 +36,6 @@ Out of scope — don't add these here:
 - the supporting services of GOV.UK Chat V2 (owned by their respective teams)
 - tools shared across teams (MCP servers, agents)
 
-All code must be production quality: readable, maintainable, secure, and
-covered by automated tests.
-
 ### Directory structure
 
 - `services/` — production service components, one per sub-directory
@@ -127,7 +124,6 @@ stay consistent across the project:
     ones. The exception is `dev-checks.sh`: it composes a package's own checks
     and is expected to vary per package (e.g. cdk adds a synth step), so each
     package keeps its own copy.
-  - follow existing naming conventions
 - avoid project-specific dotfiles; use global ones, and only add a local one
   where a global one causes a conflict
 - each one should have a GitHub action named after the tool with a ci suffix, for
