@@ -3,7 +3,6 @@ name = "agui-agent"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.14.9"
 dependencies = [
     "ag-ui-strands >= 1.1.0",
     "ag-ui-protocol >= 1.0.0",

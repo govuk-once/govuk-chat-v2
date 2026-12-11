@@ -3,7 +3,6 @@ name = "agentic-answers-agent"
 version = "0.1.0"
 description = "Answers GOV.UK questions using search results from GOV.UK Chat V1's OpenSearch index"
 readme = "README.md"
-requires-python = ">=3.14.9"
 dependencies = [
     "ag-ui-strands >= 1.1.0",
     "ag-ui-protocol >= 1.0.0",
