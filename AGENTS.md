@@ -295,6 +295,9 @@ When an agent opens or edits a pull request, it should:
   introduction in place.
 - Write nothing else outside that element.
 
+The exception is when a human asks for small corrections to a description they
+wrote. Edit it in place, without a `<details>` element.
+
 ### Technology specific
 
 #### TypeScript
