@@ -139,6 +139,10 @@ type-check, test) before pushing — this is what CI runs per package. The
 exception is `cloud-tests`: every test there needs AWS, so its `dev-checks.sh`
 and CI workflow don't run them.
 
+Before handing over a change, review it yourself as [Code review](#code-review)
+describes. Fix what you find, and ask the human about anything you'd ask the
+author.
+
 #### Formatting
 
 Code should be readable and consistent, so that code review doesn't get spent on
