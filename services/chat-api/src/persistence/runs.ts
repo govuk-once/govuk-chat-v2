@@ -50,7 +50,7 @@ export async function beginRun(key: RunKey): Promise<RunClaim> {
   const { systemThreadId, runId, messageId } = key;
 
   const result = await threadStore.transaction
-    .write(({ runLock, run, messagePointer }) => [
+    .write(({ runLock, uniqueRunId, uniqueMessageId }) => [
       runLock
         .put({
           systemThreadId,
@@ -62,8 +62,11 @@ export async function beginRun(key: RunKey): Promise<RunClaim> {
             `(${operation.notExists(attribute.runId)} OR ${operation.lte(attribute.expiresAt, nowSeconds)})`,
         )
         .commit(),
-      run.check({ systemThreadId, runId }).where(absentOrExpired(now)).commit(),
-      messagePointer
+      uniqueRunId
+        .check({ systemThreadId, runId })
+        .where(absentOrExpired(now))
+        .commit(),
+      uniqueMessageId
         .check({ systemThreadId, messageId })
         .where(absentOrExpired(now))
         .commit(),
@@ -105,8 +108,8 @@ export async function finishRun(
   };
 
   const result = await threadStore.transaction
-    .write(({ runLock, run, ...turnEntities }) => [
-      run
+    .write(({ runLock, uniqueRunId, ...turnEntities }) => [
+      uniqueRunId
         .put({ systemThreadId, runId, expiresAt })
         .where(absentOrExpired(now))
         .commit(),

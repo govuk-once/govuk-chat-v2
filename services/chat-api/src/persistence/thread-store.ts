@@ -48,8 +48,8 @@ const ThreadMapping = new Entity({
   },
 });
 
-const Thread = new Entity({
-  model: { service: 'chat-api', entity: 'thread', version: '1' },
+const UniqueSystemThreadId = new Entity({
+  model: { service: 'chat-api', entity: 'uniqueSystemThreadId', version: '1' },
   attributes: {
     systemThreadId: { type: 'string', required: true },
     endUserId: { type: 'string', required: true, readOnly: true },
@@ -79,8 +79,8 @@ const RunLock = new Entity({
   },
 });
 
-const Run = new Entity({
-  model: { service: 'chat-api', entity: 'run', version: '1' },
+const UniqueRunId = new Entity({
+  model: { service: 'chat-api', entity: 'uniqueRunId', version: '1' },
   attributes: {
     systemThreadId: { type: 'string', required: true },
     runId: { type: 'string', required: true },
@@ -159,8 +159,8 @@ const AssistantTurn = new Entity({
 
 // Records each stored message's id, whether the user or the agent sent it, so
 // a new message reusing one can be refused without reading turns.
-const MessagePointer = new Entity({
-  model: { service: 'chat-api', entity: 'messagePointer', version: '1' },
+const UniqueMessageId = new Entity({
+  model: { service: 'chat-api', entity: 'uniqueMessageId', version: '1' },
   attributes: {
     systemThreadId: { type: 'string', required: true },
     messageId: { type: 'string', required: true },
@@ -196,12 +196,12 @@ const TurnFeedback = new Entity({
 export const threadStore = new Service(
   {
     threadMapping: ThreadMapping,
-    thread: Thread,
+    uniqueSystemThreadId: UniqueSystemThreadId,
     runLock: RunLock,
-    run: Run,
+    uniqueRunId: UniqueRunId,
     userTurn: UserTurn,
     assistantTurn: AssistantTurn,
-    messagePointer: MessagePointer,
+    uniqueMessageId: UniqueMessageId,
     turnFeedback: TurnFeedback,
   },
   { table, client },

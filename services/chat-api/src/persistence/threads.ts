@@ -33,7 +33,7 @@ async function refreshExpiry(
   expiresAt: number,
 ): Promise<void> {
   const result = await threadStore.transaction
-    .write(({ threadMapping, thread }) => [
+    .write(({ threadMapping, uniqueSystemThreadId }) => [
       threadMapping
         .update(key)
         .set({ expiresAt })
@@ -41,7 +41,7 @@ async function refreshExpiry(
           operation.exists(attribute.systemThreadId),
         )
         .commit(),
-      thread
+      uniqueSystemThreadId
         .update({ systemThreadId })
         .set({ expiresAt })
         .where((attribute, operation) =>
@@ -88,12 +88,12 @@ async function resolveThreadOnce(
   const systemThreadId = crypto.randomUUID();
   const createdAt = now.toISOString();
   const result = await threadStore.transaction
-    .write(({ threadMapping, thread }) => [
+    .write(({ threadMapping, uniqueSystemThreadId }) => [
       threadMapping
         .put({ ...key, systemThreadId, createdAt, expiresAt })
         .where(absentOrExpired(now))
         .commit(),
-      thread
+      uniqueSystemThreadId
         .put({ systemThreadId, endUserId: key.endUserId, createdAt, expiresAt })
         .where(absentOrExpired(now))
         .commit(),
