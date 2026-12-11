@@ -207,6 +207,9 @@ for tests that are necessary and sufficient to test our logic paths.
   scenario earns its place. Say so in the test name or the commit.
 - Stay inside the unit under test. Don't re-test collaborators, libraries or
   framework behaviour through it.
+- Don't tie tests to data that's expected to change, such as a list of schemas,
+  unless that data is what's being tested. Give them their own small examples,
+  so that only a change in behaviour breaks them.
 - Keep existing tests in scope — when behaviour changes, update or delete
   the tests that covered it rather than leaving them in place and adding
   more alongside. When code moves to another module, move its tests too: a
