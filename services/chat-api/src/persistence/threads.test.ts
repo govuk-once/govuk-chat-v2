@@ -87,13 +87,13 @@ describe('resolveThread', () => {
       expect(result).toEqual({ systemThreadId: STORED_SYSTEM_THREAD_ID });
       const [read, write] = sentInputs();
       expect(read.Key).toEqual(MAPPING_KEY);
-      const [mappingUpdate, threadUpdate] = writes(write, 'Update');
+      const [mappingUpdate, systemThreadIdUpdate] = writes(write, 'Update');
       expect(mappingUpdate.Key).toEqual(MAPPING_KEY);
-      expect(threadUpdate.Key).toEqual({
+      expect(systemThreadIdUpdate.Key).toEqual({
         pk: `$chat-api#systemthreadid_${STORED_SYSTEM_THREAD_ID}`,
-        sk: '$thread_1',
+        sk: '$uniquesystemthreadid_1',
       });
-      for (const update of [mappingUpdate, threadUpdate]) {
+      for (const update of [mappingUpdate, systemThreadIdUpdate]) {
         expect(update.ConditionExpression).toMatch(/attribute_exists/);
         expect(Object.values(update.ExpressionAttributeValues)).toContain(
           A_YEAR_AHEAD,
@@ -140,19 +140,18 @@ describe('resolveThread', () => {
       const { systemThreadId } = await testEnv.resolveThread(KEY);
 
       const [, write] = sentInputs();
-      const [mappingPut, threadPut] = writes(write, 'Put');
+      const [mappingPut, systemThreadIdPut] = writes(write, 'Put');
       expect(mappingPut.Item).toMatchObject({
         ...MAPPING_KEY,
         systemThreadId,
         expiresAt: A_YEAR_AHEAD,
       });
-      expect(threadPut.Item).toMatchObject({
+      expect(systemThreadIdPut.Item).toMatchObject({
         pk: `$chat-api#systemthreadid_${systemThreadId}`,
-        sk: '$thread_1',
-        endUserId: KEY.endUserId,
+        sk: '$uniquesystemthreadid_1',
         expiresAt: A_YEAR_AHEAD,
       });
-      for (const put of [mappingPut, threadPut]) {
+      for (const put of [mappingPut, systemThreadIdPut]) {
         expect(put.ConditionExpression).toMatch(
           /attribute_not_exists\(.+\) OR .+ <= /,
         );

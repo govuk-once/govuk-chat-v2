@@ -96,23 +96,27 @@ describe('beginRun', () => {
       status: 'claimed',
     });
 
-    const [lock, run, pointer] = transactItems();
+    const [lock, uniqueRunIdCheck, uniqueMessageIdCheck] = transactItems();
     expect(lock.Put?.Item).toMatchObject({
       pk: THREAD_PK,
       sk: '$runlock_1',
       runId: KEY.runId,
       expiresAt: NOW_SECONDS + LEASE_SECONDS,
     });
-    expect(run.ConditionCheck?.Key).toEqual({
+    expect(uniqueRunIdCheck.ConditionCheck?.Key).toEqual({
       pk: THREAD_PK,
-      sk: '$run_1#runid_run-1',
+      sk: '$uniquerunid_1#runid_run-1',
     });
-    expect(pointer.ConditionCheck?.Key).toEqual({
+    expect(uniqueMessageIdCheck.ConditionCheck?.Key).toEqual({
       pk: THREAD_PK,
-      sk: '$messagepointer_1#messageid_message-1',
+      sk: '$uniquemessageid_1#messageid_message-1',
     });
 
-    for (const item of [lock.Put, run.ConditionCheck, pointer.ConditionCheck]) {
+    for (const item of [
+      lock.Put,
+      uniqueRunIdCheck.ConditionCheck,
+      uniqueMessageIdCheck.ConditionCheck,
+    ]) {
       expect(item?.ConditionExpression).toMatch(
         /attribute_not_exists\(.+\) OR .+ <= /,
       );
@@ -157,14 +161,19 @@ describe('finishRun', () => {
     firstOutputAt: '2026-09-08T11:59:59.000Z',
   } as const satisfies RunTurns;
 
-  it('records the run and releases the lock in one transaction', async () => {
+  it('marks the run id as used and releases the lock in one transaction', async () => {
     send.mockResolvedValueOnce({});
 
     await testEnv.finishRun(KEY, TURNS);
 
-    const run = putItems().find((item) => item.sk === '$run_1#runid_run-1');
+    const uniqueRunIdItem = putItems().find(
+      (item) => item.sk === '$uniquerunid_1#runid_run-1',
+    );
     const lock = transactItems().find((item) => item.Delete)?.Delete;
-    expect(run).toMatchObject({ pk: THREAD_PK, expiresAt: A_YEAR_AHEAD });
+    expect(uniqueRunIdItem).toMatchObject({
+      pk: THREAD_PK,
+      expiresAt: A_YEAR_AHEAD,
+    });
     expect(lock?.Key).toEqual({ pk: THREAD_PK, sk: '$runlock_1' });
     expect(Object.values(lock?.ExpressionAttributeValues ?? {})).toContain(
       KEY.runId,
@@ -181,7 +190,7 @@ describe('finishRun', () => {
     );
   });
 
-  it("gives each turn a new id, and points each stored message's id at its turn if it's unused", async () => {
+  it('gives each turn a new id', async () => {
     send.mockResolvedValueOnce({});
 
     const turnIds = await testEnv.finishRun(KEY, TURNS);
@@ -189,26 +198,26 @@ describe('finishRun', () => {
     const items = putItems();
     const userTurn = items.find((item) => item.sender === 'user');
     const assistantTurn = items.find((item) => item.sender === 'assistant');
-    const pointerPuts = transactItems().flatMap((item) =>
-      item.Put?.Item?.messageId ? [item.Put] : [],
-    );
-    const pointers = pointerPuts.map((put) => put.Item);
     expect(userTurn?.turnId).not.toBe(assistantTurn?.turnId);
     expect(turnIds).toEqual({
       userTurnId: userTurn?.turnId,
       assistantTurnId: assistantTurn?.turnId,
     });
-    expect(pointers).toEqual([
-      expect.objectContaining({
-        messageId: KEY.messageId,
-        turnId: userTurn?.turnId,
-      }),
-      expect.objectContaining({
-        messageId: 'message-2',
-        turnId: assistantTurn?.turnId,
-      }),
+  });
+
+  it("records each stored message's id, on condition the thread hasn't used it", async () => {
+    send.mockResolvedValueOnce({});
+
+    await testEnv.finishRun(KEY, TURNS);
+
+    const uniqueMessageIdPuts = transactItems().flatMap((item) =>
+      item.Put?.Item?.messageId ? [item.Put] : [],
+    );
+    expect(uniqueMessageIdPuts.map((put) => put.Item?.messageId)).toEqual([
+      KEY.messageId,
+      'message-2',
     ]);
-    for (const put of pointerPuts) {
+    for (const put of uniqueMessageIdPuts) {
       expect(put.ConditionExpression).toMatch(
         /attribute_not_exists\(.+\) OR .+ <= /,
       );
