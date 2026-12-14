@@ -22,6 +22,7 @@ import { logger } from '../../logging/logger.ts';
 import { lookupThread } from '../../persistence/threads.ts';
 import { getTurnPage, type StoredTurn } from '../../persistence/turns.ts';
 import type { TurnCursor } from '../../schemas/turn-cursor.ts';
+import type { ResponseTurn, TurnsPage } from '../../schemas/responses.ts';
 
 type ListTurnsEvent = ValidatedHeadersEvent<ClientInputHeaders> &
   ValidatedPathParametersEvent<ThreadTurnsPathParameters> &
@@ -35,23 +36,19 @@ function feedbackUrl(threadId: string, turnId: string): string {
   return `/v1/threads/${threadId}/turns/${turnId}/feedback`;
 }
 
-function feedbackFields(threadId: string, turn: StoredTurn) {
-  if (turn.sender !== 'assistant') {
-    return {};
+function toResponseTurn(threadId: string, turn: StoredTurn): ResponseTurn {
+  const position = { id: turn.turnId, createdAt: turn.createdAt };
+  if (turn.sender === 'user') {
+    return { ...position, sender: turn.sender, messages: turn.messages };
   }
-  return turn.feedback
-    ? { feedback: turn.feedback }
-    : { feedbackUrl: feedbackUrl(threadId, turn.turnId) };
-}
-
-function toResponseTurn(threadId: string, turn: StoredTurn) {
-  return {
-    id: turn.turnId,
+  const assistantTurn = {
+    ...position,
     sender: turn.sender,
-    createdAt: turn.createdAt,
     messages: turn.messages,
-    ...feedbackFields(threadId, turn),
   };
+  return turn.feedback
+    ? { ...assistantTurn, feedback: turn.feedback }
+    : { ...assistantTurn, feedbackUrl: feedbackUrl(threadId, turn.turnId) };
 }
 
 async function listTurns(
@@ -77,7 +74,7 @@ async function listTurns(
       turns: page.turns.map((turn) => toResponseTurn(threadId, turn)),
       earlierTurnsUrl: page.earlier && turnsPageUrl(threadId, page.earlier),
       laterTurnsUrl: page.later && turnsPageUrl(threadId, page.later),
-    }),
+    } satisfies TurnsPage),
   };
 }
 

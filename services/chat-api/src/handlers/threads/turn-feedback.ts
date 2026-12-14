@@ -25,6 +25,7 @@ import {
   recordTurnFeedback,
   type TurnFeedbackOutcome,
 } from '../../persistence/feedback.ts';
+import type { FeedbackRecorded } from '../../schemas/responses.ts';
 
 const REJECTIONS: Record<
   Exclude<TurnFeedbackOutcome['status'], 'recorded'>,
@@ -67,7 +68,7 @@ async function giveFeedback(
   return {
     statusCode: 201,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({}),
+    body: JSON.stringify({} satisfies FeedbackRecorded),
   };
 }
 
