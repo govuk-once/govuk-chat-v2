@@ -7,10 +7,12 @@
     "format": "scripts/format.sh",
     "lint": "scripts/lint.sh",
     "openapi-generate": "scripts/openapi-generate.sh",
+    "openapi-lint": "scripts/openapi-lint.sh",
     "test": "scripts/test.sh",
     "type-check": "scripts/type-check.sh"
   },
   "devDependencies": {
+    "@redocly/cli": "2.91.0",
     "@types/aws-lambda": "^8.10.164",
     "prettier": "3.10.1",
     "yaml": "2.9.1",
