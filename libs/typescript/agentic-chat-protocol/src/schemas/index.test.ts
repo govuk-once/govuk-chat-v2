@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import type { ApiVersion } from '../api-versions.ts';
-import { registerSchema } from './index.ts';
+import { apiVersionSchemas, fetchSchema } from './index.ts';
+import { registerSchema } from './register.ts';
 
 // Typed as ApiVersion, which the real versions define, so the helpers accept
 // these stand-ins.
@@ -18,49 +19,35 @@ vi.mock('../api-versions.ts', () => ({
   ],
 }));
 
-describe('registerSchema', () => {
-  it('returns the schema it registers', () => {
-    const schema = z.string();
+// Stops the real schema modules registering, so these tests only see
+// their own schemas.
+vi.mock('./all.ts', () => ({}));
 
-    expect(registerSchema('Returned', schema)).toBe(schema);
+describe('apiVersionSchemas', () => {
+  it('returns the schemas used in a version, by name', () => {
+    const older = registerSchema('ListedOlder', z.string(), [versions.older]);
+    registerSchema('ListedNewer', z.string(), [versions.newer]);
+
+    const schemas = apiVersionSchemas(versions.older);
+
+    expect(schemas.ListedOlder).toBe(older);
+    expect(schemas).not.toHaveProperty('ListedNewer');
+  });
+});
+
+describe('fetchSchema', () => {
+  it('returns the schema of a name for a version', () => {
+    const newer = registerSchema('Fetched', z.number(), [versions.newer]);
+    registerSchema('Fetched', z.string(), [versions.older]);
+
+    expect(fetchSchema('Fetched', versions.newer)).toBe(newer);
   });
 
-  it('throws for a name OpenAPI does not allow', () => {
-    expect(() => registerSchema('Not allowed', z.string())).toThrow(
-      'Invalid schema name',
+  it('throws for a name not registered for the version', () => {
+    registerSchema('NotInOlder', z.string(), [versions.newer]);
+
+    expect(() => fetchSchema('NotInOlder', versions.older)).toThrow(
+      'No schema registered',
     );
-  });
-
-  it('registers the schema for every version by default', () => {
-    registerSchema('EveryVersion', z.string());
-
-    expect(() =>
-      registerSchema('EveryVersion', z.string(), [versions.older]),
-    ).toThrow('Schema already registered');
-  });
-
-  it('allows the same name for different versions', () => {
-    registerSchema('Versioned', z.string(), [versions.older]);
-
-    expect(() =>
-      registerSchema('Versioned', z.number(), [versions.newer]),
-    ).not.toThrow();
-  });
-
-  it('throws for a name already registered for one of the versions', () => {
-    registerSchema('Duplicate', z.string(), [versions.newer]);
-
-    expect(() =>
-      registerSchema('Duplicate', z.number(), [versions.older, versions.newer]),
-    ).toThrow('Schema already registered');
-  });
-
-  it('registers none of the versions when one is already taken', () => {
-    registerSchema('PartlyTaken', z.string(), [versions.newer]);
-    expect(() => registerSchema('PartlyTaken', z.number())).toThrow();
-
-    expect(() =>
-      registerSchema('PartlyTaken', z.number(), [versions.older]),
-    ).not.toThrow();
   });
 });
