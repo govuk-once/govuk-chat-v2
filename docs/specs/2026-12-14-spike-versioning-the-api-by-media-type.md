@@ -35,7 +35,7 @@ Accept: application/vnd.agentic-chat+json; version=2026-12-01
 {}
 ```
 
-You get a `201` back, labelled with the version you asked for:
+You get a `201` back, labelled with your version:
 
 ```json
 {
@@ -47,9 +47,9 @@ You get a `201` back, labelled with the version you asked for:
 
 You repeat it with `version=2027-03-01`. Now `{}` is refused with a `422`,
 as this version requires `firstMessageAt`. Send one and the response adds
-`firstMessageAt` and `lastMessageAt`, with `lastMessageAt` `null`. Leave the
-headers out and you get `2027-03-01`. Name a version that doesn't exist and
-you get a `415` or `406`.
+`firstMessageAt` and `lastMessageAt`, with `lastMessageAt` `null`. Leave
+the headers out and you get `2026-12-01`, the default. Name a version that
+doesn't exist and you get a `415` or `406`.
 
 Nothing is merged. Findings go in Kevin Dew's notes, to feed the decision
 on replacing AG-UI.
@@ -65,8 +65,7 @@ on replacing AG-UI.
 Every version shares one URL per resource, and the version travels with
 each request in both directions. It costs visibility: API Gateway, its
 logs and WAF route on the path, so they can't tell versions apart, and the
-Lambda does all the negotiation. It is also harder to try from a browser
-than a path.
+Lambda does all the negotiation.
 
 - **Alternative:** a path prefix, such as `/v2/...`, as `/v1` is today, or
   a custom `API-Version` header. A path is easy to see and route, but each
@@ -75,27 +74,30 @@ than a path.
 
 ### 2. What version does a request without one get?
 
-**Recommended:** the latest, `2027-03-01`.
+**Recommended:** the version a constant names as the default, starting
+at `2026-12-01`.
 
-A client that sends no version always gets current behaviour, without
-tracking version names. The cost is that it moves with every release. The
-spike shows this directly: a client sending `{}` with no headers gets a
-`422` once `2027-03-01` exists.
+Adding a version doesn't change what an unversioned client gets. Moving
+the default is a deliberate, one-line change. The cost is that an
+unversioned client stays on old behaviour until the default moves, and
+moving it is a breaking change for that client.
 
-- **Alternative:** the oldest version, so an unversioned client never
-  breaks but never gets anything new. Or reject the request, so every
-  client must choose.
+- **Alternative:** always the latest, so an unversioned client gets new
+  behaviour without asking, but breaks whenever a version adds a rule.
+  Or reject the request, so every client must choose.
 
 ### 3. How should the code hold several versions?
 
 **Recommended:** each version gets its own complete request and response
-schemas in `services/chat-api/src/agentic-chat-protocol`, keyed by
-version. Middleware picks the pair a request asked for, and one handler
-serves every version.
+schemas in `services/chat-api/src/agentic-chat-protocol`. A function
+returns the schemas for a given version, and one handler serves every
+version, working with a union of the versions' bodies.
 
 You can read a version's contract on its own, and adding one means adding
 an entry, not editing branches. It costs repetition, as most fields are
-the same in each version.
+the same in each version. The handler must narrow the union by version
+before it can read a field only some versions have, such as
+`firstMessageAt`.
 
 - **Alternative:** one schema per endpoint, with the handler branching on
   version for the fields that differ. Less repeated, but each version's
@@ -103,18 +105,16 @@ the same in each version.
 
 ## Know
 
-- **Versions are dates,** `2026-12-01` and `2027-03-01`, the day a
-  contract was fixed.
+- **Versions are dates,** `2026-12-01` and `2027-03-01`.
 - **Plain `application/json` and `*/*` count as no version,** so default
-  clients such as curl and `fetch` get the latest.
+  clients such as curl and `fetch` get the default version.
 - **An unknown version is refused:** `415` when `Content-Type` names it,
   `406` when `Accept` does. `Content-Type` and `Accept` naming different
   versions is a `406`.
 - **The response's `Content-Type` names the version served,** so a client
   can check what it got.
-- **Access is unchanged.** Cognito auth and the `end-user-id` header apply
-  as on every endpoint, and WAF's per-user limit for other requests covers
-  it.
+- **Access is unchanged.** Cognito auth, the `end-user-id` header and
+  WAF's per-user limit for other requests all apply.
 - **Conversations go in a new ElectroDB service, `conversation-store`,**
   on the existing chat-api table, with the same one-year expiry as threads.
 - **`/agentic-chat` has no `/v1` prefix,** as the media type carries the
@@ -138,8 +138,9 @@ in `chat-api-stack.ts`, with vitest tests beside the code.
 ## What could bite us
 
 - **The shared validators take one schema, fixed when the handler is
-  built.** Picking a schema per request may make the event's body a union
-  that's awkward to type. How awkward is one of the spike's findings.
+  built.** The versioned one gets its schema per request, so the event's
+  body is a union. Narrowing it by version may be awkward to type. How
+  awkward is one of the spike's findings.
 
 ## Delivery
 
@@ -156,15 +157,18 @@ Reference for the implementer. It records agreed facts, not arguments.
 
 1. Branch `spike/agentic-chat-api-versioning` from `main`.
 2. Add `src/agentic-chat-protocol/versions.ts`: the media type, the
-   versions as a const tuple, and the latest.
+   versions as a const tuple, and a `DEFAULT_VERSION` constant set to
+   `2026-12-01`.
 3. Add `src/agentic-chat-protocol/conversation-schemas.ts`, keyed by
    version:
    - `2026-12-01`: request `{}`, strict. Response `id`, `type`
      (`'conversation'`), `messagesUrl`.
    - `2027-03-01`: request `{ firstMessageAt }`, an ISO datetime, strict.
      Response adds `firstMessageAt` and `lastMessageAt`, nullable.
+   - A function returning the request and response schemas for a version,
+     and union types of every version's request and response bodies.
 4. Add `src/http/agentic-chat-version.ts`: middleware that reads the
-   version from `Content-Type` and `Accept`, defaults to the latest,
+   version from `Content-Type` and `Accept`, defaults to `DEFAULT_VERSION`,
    rejects unknown versions, validates the body with that version's
    request schema, and puts the version on the event.
 5. Add `src/persistence/conversation-store.ts`: a `Conversation` entity in
@@ -186,7 +190,7 @@ Reference for the implementer. It records agreed facts, not arguments.
 ### Edge cases
 
 - If `Content-Type` and `Accept` are missing, plain `application/json`
-  or `*/*`, then the request is treated as `2027-03-01`.
+  or `*/*`, then the request is treated as `DEFAULT_VERSION`.
 - If one header names a version and the other doesn't, then the named
   version is used.
 - If they name different versions, then `406`.
