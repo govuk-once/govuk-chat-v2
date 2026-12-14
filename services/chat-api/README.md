@@ -2,6 +2,12 @@
 
 TypeScript Lambda serverless HTTP API.
 
+[`openapi.yaml`](./openapi.yaml) describes the API for client teams. It is
+generated from the Zod schemas in `src/schemas`, by
+`scripts/openapi-generate.sh`, and a test fails until you regenerate it after
+changing them. Change its `info.version` in `src/openapi/document.ts` when
+you do.
+
 ## Usage
 
 To deploy:
