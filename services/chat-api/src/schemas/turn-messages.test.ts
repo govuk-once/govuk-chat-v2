@@ -32,6 +32,11 @@ describe('UserTurnMessagesSchema', () => {
     ['an assistant message', [ASSISTANT_MESSAGE]],
     ['two user messages', [USER_MESSAGE, USER_MESSAGE]],
     ['a field the type does not have', [{ ...USER_MESSAGE, createdAt: 'x' }]],
+    ['an AG-UI field we do not store', [{ ...USER_MESSAGE, name: 'Alex' }]],
+    [
+      'content that is not a string',
+      [{ ...USER_MESSAGE, content: [{ type: 'text', text: 'Hello' }] }],
+    ],
   ])('rejects %s', (_, messages) => {
     expect(UserTurnMessagesSchema.safeParse(messages).success).toBe(false);
   });
