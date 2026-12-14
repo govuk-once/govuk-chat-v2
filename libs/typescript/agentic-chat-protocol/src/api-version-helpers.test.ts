@@ -3,9 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   allApiVersions,
   apiVersions,
+  constantizeApiVersion,
   fetchSupportedApiVersion,
   identifyRequestedApiVersion,
   isSupportedApiVersion,
+  oldestApiVersion,
   UnsupportedApiVersionError,
 } from './api-version-helpers.ts';
 import type { ApiVersion } from './api-versions.ts';
@@ -142,5 +144,25 @@ describe('apiVersions', () => {
     expect(() =>
       apiVersions({ first: newest.version, last: older.version }),
     ).toThrow(RangeError);
+  });
+});
+
+describe('oldestApiVersion', () => {
+  it('returns the oldest of the versions, whatever their order', () => {
+    expect(
+      oldestApiVersion([versions.newest.version, versions.newer.version]),
+    ).toBe(versions.newer.version);
+  });
+
+  it('throws when none of the versions are supported', () => {
+    expect(() => oldestApiVersion([])).toThrow('No supported API versions');
+  });
+});
+
+describe('constantizeApiVersion', () => {
+  it('writes a version as its constant name', () => {
+    expect(constantizeApiVersion('2026-12-14.1' as ApiVersion)).toBe(
+      'V2026_12_14_1',
+    );
   });
 });

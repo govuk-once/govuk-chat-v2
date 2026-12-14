@@ -64,3 +64,16 @@ function positionOf(versions: ApiVersion[], version: ApiVersion): number {
   }
   return position;
 }
+
+export function oldestApiVersion(versions: ApiVersion[]): ApiVersion {
+  const oldest = allApiVersions().find((version) => versions.includes(version));
+  if (!oldest) {
+    throw new Error(`No supported API versions in: ${versions.join(', ')}`);
+  }
+  return oldest;
+}
+
+// Writes a version the way its constant is named, e.g. V2026_12_14.
+export function constantizeApiVersion(version: ApiVersion): string {
+  return `V${version.replaceAll(/[-.]/g, '_')}`;
+}
