@@ -7,14 +7,16 @@ import {
 
 const TurnUserMessageSchema = UserMessageSchema.pick({ id: true, role: true })
   .extend({ content: z.string() })
-  .strict();
+  .strict()
+  .meta({ id: 'UserMessage' });
 
 const TurnAssistantMessageSchema = AssistantMessageSchema.pick({
   id: true,
   role: true,
 })
   .extend({ content: z.string() })
-  .strict();
+  .strict()
+  .meta({ id: 'AssistantMessage' });
 
 const TurnActivityMessageSchema = ActivityMessageSchema.pick({
   id: true,
@@ -22,7 +24,8 @@ const TurnActivityMessageSchema = ActivityMessageSchema.pick({
   activityType: true,
 })
   .extend({ content: z.record(z.string(), z.unknown()) })
-  .strict();
+  .strict()
+  .meta({ id: 'ActivityMessage' });
 
 export const UserTurnMessagesSchema = z.tuple([TurnUserMessageSchema]);
 
