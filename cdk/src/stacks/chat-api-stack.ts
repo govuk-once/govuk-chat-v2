@@ -319,6 +319,23 @@ export class ChatApiStack extends cdk.Stack {
     const turnFeedback = turns.addResource('{turnId}').addResource('feedback');
     turnFeedback.addMethod('POST', turnFeedbackLambda);
 
+    // TODO: spike for versioning the API by media type, never merged. See
+    // docs/specs/2026-12-14-spike-versioning-the-api-by-media-type.md.
+    const createConversationFunction = this.lambdaHandler(
+      'agentic-chat/create-conversation.ts',
+      { CHAT_API_TABLE_NAME: table.tableName },
+    );
+    table.grantWriteData(createConversationFunction);
+
+    // POST /agentic-chat/conversations
+    api.root
+      .addResource('agentic-chat')
+      .addResource('conversations')
+      .addMethod(
+        'POST',
+        new apigateway.LambdaIntegration(createConversationFunction),
+      );
+
     return api;
   }
 

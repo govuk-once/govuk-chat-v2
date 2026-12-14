@@ -253,6 +253,35 @@ describe('ChatApiStack', () => {
       });
     });
 
+    it('routes POST /agentic-chat/conversations to a lambda that can write to the table', () => {
+      const template = stackTemplate();
+
+      const [tableId] = Object.keys(
+        template.findResources('AWS::DynamoDB::Table'),
+      );
+      const [conversationsResourceId] = Object.keys(
+        template.findResources('AWS::ApiGateway::Resource', {
+          Properties: { PathPart: 'conversations' },
+        }),
+      );
+
+      template.hasResourceProperties('AWS::Lambda::Function', {
+        FunctionName: Match.stringLikeRegexp(
+          'chat-api-agentic-chat-create-conversation-ts',
+        ),
+        Environment: {
+          Variables: Match.objectLike({
+            CHAT_API_TABLE_NAME: { Ref: tableId },
+          }),
+        },
+      });
+      template.hasResourceProperties('AWS::ApiGateway::Method', {
+        HttpMethod: 'POST',
+        ResourceId: { Ref: conversationsResourceId },
+        AuthorizationType: 'COGNITO_USER_POOLS',
+      });
+    });
+
     it('creates a REST API', () => {
       const template = stackTemplate();
 
