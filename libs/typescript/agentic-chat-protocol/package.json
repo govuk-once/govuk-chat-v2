@@ -8,5 +8,8 @@
     "lint": "scripts/lint.sh",
     "test": "scripts/test.sh",
     "type-check": "scripts/type-check.sh"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }
