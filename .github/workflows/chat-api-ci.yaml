@@ -66,6 +66,20 @@ jobs:
       - name: Lint the OpenAPI spec
         run: services/chat-api/scripts/openapi-lint.sh
 
+  openapi-version:
+    name: OpenAPI version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # The check compares openapi.yaml with where the branch left main
+          fetch-depth: 0
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Check the OpenAPI spec's version
+        run: services/chat-api/scripts/openapi-check-version.sh
+
   typing:
     name: Type checks
     runs-on: ubuntu-latest

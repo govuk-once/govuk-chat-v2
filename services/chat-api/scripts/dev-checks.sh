@@ -12,6 +12,8 @@ echo "== Formatting =="
 scripts/format.sh
 echo "== Linting OpenAPI =="
 scripts/openapi-lint.sh
+echo "== Checking OpenAPI version =="
+scripts/openapi-check-version.sh
 echo "== Type checking =="
 scripts/type-check.sh
 echo "== Running tests =="
