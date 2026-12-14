@@ -36,9 +36,6 @@ Out of scope — don't add these here:
 - the supporting services of GOV.UK Chat V2 (owned by their respective teams)
 - tools shared across teams (MCP servers, agents)
 
-All code must be production quality: readable, maintainable, secure, and
-covered by automated tests.
-
 ### Directory structure
 
 - `services/` — production service components, one per sub-directory
@@ -65,6 +62,9 @@ prompts as sensitive, as they can advance jailbreaks: **don't write or commit
 production prompts** — only dummy prompts that don't represent the production
 system.
 
+Keep LLM prompts and conversation content out of logs and error messages. Check
+what a library puts in its errors too, as they can end up in logs.
+
 Prefer consistency with the existing codebase over individual preference. Before
 any routine development decision, check the codebase for precedent and follow
 it. If you think the precedent is a poor choice, flag it to a human rather than
@@ -86,10 +86,21 @@ infrastructure must be tagged separately from the other tests for that package.
 Tests of the system as a whole, which need a deployed environment, belong in
 `cloud-tests/`.
 
+Put the logic for a CI check in a script that can be run locally, not in the
+workflow file.
+
 `scripts/install-dependencies.sh` installs the project's dependencies; keep
 it up to date when installation needs a new command. `scripts/dev-prepare.sh`
 checks a developer has the CLI tools we expect, then runs
 `install-dependencies.sh`; add any new required CLI tool there.
+
+Language versions and lockfiles are shared by the whole project, so don't add
+per-package ones. `mise` installs the Node version in the root `.nvmrc`, and the
+Python version in the root `.python-version`.
+
+Generate lockfiles with their tool, never by hand: `pnpm install`, `uv lock`,
+and `gh actions-lock` for `.github/workflows/actions.lock`. If the tool isn't
+available, stop and ask rather than writing the entry yourself.
 
 When writing development shell scripts:
 
@@ -117,17 +128,22 @@ stay consistent across the project:
     ones. The exception is `dev-checks.sh`: it composes a package's own checks
     and is expected to vary per package (e.g. cdk adds a synth step), so each
     package keeps its own copy.
-  - follow existing naming conventions
-- avoid project-specific dotfiles; use global ones, and only add a local one
+- avoid package-specific dotfiles; use global ones, and only add a local one
   where a global one causes a conflict
-- each one should have a GitHub action named after the tool with a ci suffix, for
-  example a `chat-api` file should have a `chat-api-ci.yaml` GitHub
-  action workflow
+- share code between packages through `libs/typescript` or `libs/python`, rather
+  than reaching across package boundaries
+- each has a GitHub Actions workflow named after it with a `-ci` suffix, such as
+  `chat-api-ci.yaml` for `chat-api`. If packages in different languages share a
+  name, add the language before the suffix.
 
 After changing code in a package, run its `scripts/dev-checks.sh` (format, lint,
-type-check, test) before committing — this is what CI runs per package. The
+type-check, test) before pushing — this is what CI runs per package. The
 exception is `cloud-tests`: every test there needs AWS, so its `dev-checks.sh`
 and CI workflow don't run them.
+
+Before handing over a change, review it yourself as [Code review](#code-review)
+describes. Fix what you find, and ask the human about anything you'd ask the
+author.
 
 #### Formatting
 
@@ -157,17 +173,34 @@ Keep code as simple as the problem allows, so it stays easy to read and change:
   place over a chain where each function calls the next.
 - Follow the SOLID principles where appropriate, single responsibility above
   all: each function, class or module should have one reason to change.
+- Keep a type and the definitions made from it, such as a list of schemas, in
+  one file, and the functions that work over them in another. Don't give each
+  small piece its own file.
+- Export only what another module uses, or what's part of a package's public
+  API. Exporting a function just so a test can reach it is a sign the unit
+  under test is wrong; test it through the function that uses it instead.
 - Name things for what they are or do. Module, file, function, class and
   variable names should explain their purpose where they're used, not only
   where they're defined, and shouldn't imply more than they do — the wider the
   scope, the more specific the name. Use the domain's terms, as set out in
   [Terminology](#terminology).
-- Don't duplicate code more than twice. Before writing a helper, type or test
-  fixture, search the codebase for others that do the same job. Two copies are
-  fine while the shared shape is still unclear, but share it rather than add a
-  third.
-- Build for what's needed now. Don't add handling, options or fields for cases
-  that don't happen yet; add them when there's evidence they're needed.
+- Avoid file names that differ by only one character, such as `message.ts`
+  and `messages.ts`, as it's hard to spot the difference. If separate files
+  are needed, prefer a noun for the plural, such as `message-collection.ts`.
+- Share code rather than write a third copy. Before writing a helper, type or
+  test fixture, search the codebase for others that do the same job. Two copies
+  are fine while the shared shape is still unclear.
+- Build for what's needed now. Anything you add, such as an option, a dependency
+  or handling for a case, should be needed by something in the branch, or by
+  something a human has told you is coming. If unsure, ask. Only guard against
+  something that can happen and would break something.
+- Check library behaviour you code around against the installed version, not
+  memory. Handling for what an older version did is dead code with a
+  misleading comment.
+- Prefer restrictive type signatures over documentation. A precise type tells a
+  developer (and their IDE) how to use a function far more reliably than prose
+  describing parameters. Check what callers have, and accept that, rather than
+  leaving each of them to convert it.
 
 #### Testing
 
@@ -185,13 +218,18 @@ for tests that are necessary and sufficient to test our logic paths.
   scenario earns its place. Say so in the test name or the commit.
 - Stay inside the unit under test. Don't re-test collaborators, libraries or
   framework behaviour through it.
+- Don't tie tests to data that's expected to change, such as a list of schemas,
+  unless that data is what's being tested. Give them their own small examples,
+  so that only a change in behaviour breaks them.
 - Keep existing tests in scope — when behaviour changes, update or delete
   the tests that covered it rather than leaving them in place and adding
-  more alongside.
+  more alongside. When code moves to another module, move its tests too: a
+  function exported from a module is tested in that module's test file, not
+  only through its callers elsewhere.
 - Follow existing test patterns; ask before introducing a new framework,
   harness or fixture style.
-- LLMs tend to over-generate tests - really think about whether new tests or
-  assertions meet the guidelines here.
+- LLMs tend to over-generate tests. Before adding one, name the logic path it
+  covers. Once it's written, confirm it fails when that logic is broken.
 
 We use cloud tests for system testing and are opinionated on when we add
 them - see:
@@ -206,10 +244,10 @@ the effort where it stays accurate. In order of what we rely on most:
 
 - Git history is our primary documentation — see [Git](#git).
 - Architectural decisions are documented at the point in time they are made,
-  as ADRs in [docs/adr](docs/adr). When you make a similarly significant
-  decision, add one — see [docs/adr/README.md](docs/adr/README.md) for the
-  format, naming and when a decision warrants an ADR at all. Don't restate that
-  guidance here; it lives in one place so it can't drift.
+  as ADRs in [docs/adr](docs/adr) — see
+  [docs/adr/README.md](docs/adr/README.md) for the format, naming and when a
+  decision warrants an ADR at all. Don't restate that guidance here; it lives in
+  one place so it can't drift.
 
   Three things an agent writing an ADR tends to get wrong:
 
@@ -235,20 +273,21 @@ the effort where it stays accurate. In order of what we rely on most:
 
 For code itself:
 
-- Prefer self-documenting code over comments. Clear names and structure don't go
-  out of date the way comments do. Use a comment only where code is genuinely
-  cryptic, or to explain an unobvious decision that the code can't express on
-  its own.
+- Prefer self-documenting code over comments, including docstrings. Clear names
+  and structure don't go out of date the way comments do. Use a comment only
+  where code is genuinely cryptic, to explain an unobvious decision that the
+  code can't express on its own, or to tell a caller something that the name,
+  type or default values don't.
+- When a comment explains a decision, say why the code does what it does, not
+  only what prompted it. For example, where several schemas are combined: not
+  "an event can match several schemas", but "combined so that one parse checks
+  them all".
+- When code has to match how a library behaves, say so in a comment with a
+  link to the library's source, pinned to the version we use.
 - Mark temporary code with a `TODO:` comment saying what it's waiting on and
   what removes it, such as a copy that replaces something being deleted,
   placeholder content, or a workaround for an upstream bug. Without one, a
   reader takes it for the intended design.
-- Prefer restrictive type signatures over documentation. A precise type tells a
-  developer (and their IDE) how to use a function far more reliably than prose
-  describing parameters. Reach for tighter typing before reaching for docs.
-- Docstrings and similar IDE hints are fine, but keep them low maintenance. They
-  should give useful hints on usage without becoming something that has to be
-  kept in sync with the code as it changes.
 
 #### Pull requests
 
@@ -267,16 +306,15 @@ When an agent opens or edits a pull request, it should:
   introduction in place.
 - Write nothing else outside that element.
 
+The exception is when a human asks for small corrections to a description they
+wrote. Edit it in place, without a `<details>` element.
+
 ### Technology specific
 
 #### TypeScript
 
-- Single Node version, installed by `mise`. One version covers the whole
-  project, pinned in the root `.nvmrc` — change it there, don't add per-package
-  versions.
-- `pnpm` for dependency management, in workspace mode. There is a single
-  `pnpm-lock.yaml` for the whole project — **don't add per-package lockfiles**. A
-  new package must be registered in `pnpm-workspace.yaml`.
+- `pnpm` for dependency management, in workspace mode. A new package must be
+  registered in `pnpm-workspace.yaml`.
 - No build step. We run TypeScript directly and use `tsc` only for type checking
   (`--noEmit`) — **don't introduce a compile/bundle step or emit JavaScript**.
   Bundling at deploy time by CDK or Docker is fine, as nothing built is
@@ -286,9 +324,9 @@ When an agent opens or edits a pull request, it should:
   `thing.ts` and `thing.test.ts`), and run with `vitest`.
 - `prettier` formats, `eslint` lints — see the [Formatting](#formatting)
   guidance; don't hand-format or disable rules for taste.
-- Share code via `libs/typescript`. When TypeScript needs to be reused across
-  packages, put it in a module under `libs/typescript` rather than reaching
-  across package boundaries.
+- Write comments with `//`, on one line where you can. Use `/** */` only for
+  what a caller needs to see when hovering over a name; eslint's unicorn rules
+  will strip its `*` line prefixes, which is expected.
 - Don't duplicate script commands in `package.json`. Where a `package.json`
   script runs the same task as a file in the package's `scripts/` directory,
   reference the script file rather than repeating the command inline.
@@ -296,27 +334,22 @@ When an agent opens or edits a pull request, it should:
 #### Python
 
 - Python 3.14+. Modern syntax and standard-library features are available; use
-  them. A single version covers the whole project, pinned in the root
-  `.python-version` — change it there, don't add per-package versions.
+  them.
 - `src/` layout. Package code lives in a `src/` directory, with the
   `pyproject.toml` configured (`setuptools` build backend,
   `[tool.setuptools.packages.find]`) so that layout resolves.
 - Unit tests go in a `tests/` directory, run with `pytest`.
-- `uv` for dependency management, in workspace mode. There is a single `uv.lock`
-  for the whole project — **don't add per-package lockfiles**. A new package must
-  be registered in `[tool.uv.workspace].members` in the root `pyproject.toml`.
+- `uv` for dependency management, in workspace mode. A new package must be
+  registered in `[tool.uv.workspace].members` in the root `pyproject.toml`.
 - `pyright` for type checking, `ruff` for formatting and linting — see the
   [Formatting](#formatting) guidance. Both run on default config; don't add
   per-package tool overrides.
 - We use `prettier` for non-Python file formatting in Python services.
-- All Python code is typed, with proper type hints.
-- Share code via `libs/python`. When Python needs to be reused across packages,
-  put it in a module under `libs/python` rather than reaching across package
-  boundaries.
-- When writing pytest tests make sure the unit under test is identifiable, we
-  follow the convention that tests functions are prefixed with
-  `def test_<function_name>_<behaviour_tested>`. If that is too verbose for a
-  function we group them under a class of `Test<FunctionName>`.
+- All Python code except tests is typed, with proper type hints.
+- Make the unit under test identifiable in pytest tests, by naming them
+  `test_<function_name>_<behaviour_tested>`. If that is too verbose, group a
+  function's tests under a class of `Test<FunctionName>` and leave its name out
+  of theirs.
 
 #### CDK
 
@@ -357,7 +390,11 @@ that explains that change.
   body wrapped at ~72 characters.
 - Explain the _why_, not the _what_: the reasoning and context the diff can't
   show. If you're an agent and don't know why a change is being made, ask the
-  human rather than guessing.
+  human rather than guessing. Check each reason you give holds for the code
+  as written; a plausible-sounding benefit that isn't real misleads the
+  reader more than no reason at all. Leave out how the change was made,
+  such as the tools an agent had or lacked; that is the branch's journey,
+  not main's.
 - Keep the body in proportion to the change. Open with the problem the commit
   solves, in plain sentences that a reader without the branch's context can
   follow. Then record only what a future reader would question, such as a
@@ -370,6 +407,8 @@ that explains that change.
   package's setup) in their own commits, ahead of the change that needs them,
   so they don't hide the changes that need review. A body that explains
   several separate parts of the diff is a sign the commit should be split.
+  Scaffolding shouldn't include dependencies, exports or docs for code that
+  isn't there yet.
 - Where a commit has to be large, such as one adding several new files or
   many tests, start the body with where to begin reviewing it, then explain
   the change. For example: "Start with finishRun in runs.ts; the entities in
@@ -379,6 +418,9 @@ that explains that change.
   history; amend and rebase your commits so that, once merged, they read as the
   changes that actually affected main.
 - **Rebase, don't merge**, to bring a branch up to date with its base.
+- When revising a branch commit by commit, change only the commit being worked
+  on, and keep a backup branch of where you started. If rebasing the later
+  commits conflicts, change only what's needed to keep them working.
 - One `.gitignore` for the whole project, ignoring artefacts produced by this
   codebase and the development tooling the team commonly uses with it (e.g.
   virtual environments, coding agents). Personal or device-specific ignores,
@@ -460,9 +502,12 @@ else already handles it and that the change introduced it or made it worse.
 For a bug or security problem, you should be able to say what input or state
 triggers it; for anything else, which rule it breaks. Drop anything that fails.
 
-If you can't confirm the triggering input or state happens, such as whether an
-external service ever sends it, don't suggest a fix. Ask the author whether
-the case is real instead.
+Ask the author, rather than suggesting a fix, if you can't confirm that:
+
+- the triggering input or state happens, such as whether an external service
+  ever sends it
+- something isn't needed, as there may be a need coming that isn't in the code
+  yet
 
 Don't raise:
 
