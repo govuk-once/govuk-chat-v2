@@ -35,3 +35,32 @@ export function identifyRequestedApiVersion(version?: string): ApiVersion {
     ? fetchSupportedApiVersion(version).version
     : DEFAULT_API_VERSION;
 }
+
+export function allApiVersions(): ApiVersion[] {
+  return SUPPORTED_API_VERSIONS.map((supported) => supported.version);
+}
+
+export function apiVersions({
+  first,
+  last,
+}: {
+  first?: ApiVersion;
+  last?: ApiVersion;
+}): ApiVersion[] {
+  const versions = allApiVersions();
+  const start = first === undefined ? 0 : positionOf(versions, first);
+  const end =
+    last === undefined ? versions.length - 1 : positionOf(versions, last);
+  if (start > end) {
+    throw new RangeError(`API version ${first} is later than ${last}`);
+  }
+  return versions.slice(start, end + 1);
+}
+
+function positionOf(versions: ApiVersion[], version: ApiVersion): number {
+  const position = versions.indexOf(version);
+  if (position === -1) {
+    throw new UnsupportedApiVersionError(version);
+  }
+  return position;
+}

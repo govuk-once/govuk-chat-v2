@@ -1,19 +1,37 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  allApiVersions,
+  apiVersions,
   fetchSupportedApiVersion,
   identifyRequestedApiVersion,
   isSupportedApiVersion,
   UnsupportedApiVersionError,
 } from './api-version-helpers.ts';
+import type { ApiVersion } from './api-versions.ts';
 
+// Typed as ApiVersion, which the real versions define, so the helpers accept
+// these stand-ins.
 const versions = vi.hoisted(() => ({
-  older: { version: '2000-01-01', status: 'old', summary: 'Older version' },
-  newer: { version: '2000-02-01', status: 'new', summary: 'Newer version' },
+  older: {
+    version: '2000-01-01' as ApiVersion,
+    status: 'old',
+    summary: 'Older version',
+  },
+  newer: {
+    version: '2000-02-01' as ApiVersion,
+    status: 'new',
+    summary: 'Newer version',
+  },
+  newest: {
+    version: '2000-03-01' as ApiVersion,
+    status: 'new',
+    summary: 'Newest version',
+  },
 }));
 
 vi.mock('./api-versions.ts', () => ({
-  SUPPORTED_API_VERSIONS: [versions.older, versions.newer],
+  SUPPORTED_API_VERSIONS: [versions.older, versions.newer, versions.newest],
   DEFAULT_API_VERSION: versions.older.version,
 }));
 
@@ -61,5 +79,68 @@ describe('fetchSupportedApiVersion', () => {
     expect(() => fetchSupportedApiVersion('1999-01-01')).toThrow(
       UnsupportedApiVersionError,
     );
+  });
+});
+
+describe('allApiVersions', () => {
+  it('returns every version, oldest to newest', () => {
+    expect(allApiVersions()).toEqual([
+      versions.older.version,
+      versions.newer.version,
+      versions.newest.version,
+    ]);
+  });
+});
+
+describe('apiVersions', () => {
+  const { older, newer, newest } = versions;
+  const unsupported = '1999-01-01' as ApiVersion;
+
+  it('returns every version when neither first nor last is given', () => {
+    expect(apiVersions({})).toEqual([
+      older.version,
+      newer.version,
+      newest.version,
+    ]);
+  });
+
+  it('returns the versions from first onwards', () => {
+    expect(apiVersions({ first: newer.version })).toEqual([
+      newer.version,
+      newest.version,
+    ]);
+  });
+
+  it('returns the versions up to last', () => {
+    expect(apiVersions({ last: newer.version })).toEqual([
+      older.version,
+      newer.version,
+    ]);
+  });
+
+  it('returns the versions from first to last', () => {
+    expect(apiVersions({ first: older.version, last: newer.version })).toEqual([
+      older.version,
+      newer.version,
+    ]);
+  });
+
+  it('returns one version when first and last are the same', () => {
+    expect(apiVersions({ first: newer.version, last: newer.version })).toEqual([
+      newer.version,
+    ]);
+  });
+
+  it.each([{ first: unsupported }, { last: unsupported }])(
+    'throws for a version that is not supported in %j',
+    (range) => {
+      expect(() => apiVersions(range)).toThrow(UnsupportedApiVersionError);
+    },
+  );
+
+  it('throws when first is later than last', () => {
+    expect(() =>
+      apiVersions({ first: newest.version, last: older.version }),
+    ).toThrow(RangeError);
   });
 });
