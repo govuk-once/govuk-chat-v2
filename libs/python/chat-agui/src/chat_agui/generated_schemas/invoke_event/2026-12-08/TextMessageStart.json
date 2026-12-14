@@ -1,0 +1,33 @@
+{
+  "$id": "urn:chat-agui:invoke-event:2026-12-08:TextMessageStart",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "TEXT_MESSAGE_START"
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "rawEvent": {},
+    "metadata": {},
+    "subagentRunId": {
+      "type": "string"
+    },
+    "messageId": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": ["developer", "system", "assistant", "user"]
+    },
+    "name": {
+      "type": "string"
+    }
+  },
+  "required": ["type", "messageId"],
+  "additionalProperties": {}
+}

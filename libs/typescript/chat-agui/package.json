@@ -1,0 +1,19 @@
+{
+  "name": "@govuk-chat-v2/chat-agui",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "dev-checks": "scripts/dev-checks.sh",
+    "format": "scripts/format.sh",
+    "lint": "scripts/lint.sh",
+    "test": "scripts/test.sh",
+    "type-check": "scripts/type-check.sh"
+  },
+  "dependencies": {
+    "@ag-ui/core": "^1.0.3",
+    "zod": "^4.6.7"
+  }
+}
