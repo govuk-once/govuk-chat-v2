@@ -29,9 +29,16 @@ export function registerSchema<S extends z.ZodType>(
   if (taken) {
     throw new Error(`Schema already registered: ${name} for ${taken}`);
   }
+  const identifiedSchema = withId(schema, name);
   for (const version of apiVersions) {
-    versionedSchemas.set(version, schema);
+    versionedSchemas.set(version, identifiedSchema);
   }
   schemasByName.set(name, versionedSchemas);
-  return schema;
+  return identifiedSchema;
+}
+
+// zod-openapi makes a schema with an id a component of that name, and refers
+// to it by $ref. One that already has an id keeps it.
+function withId<S extends z.ZodType>(schema: S, id: string): S {
+  return schema.meta()?.id === undefined ? schema.meta({ id }) : schema;
 }

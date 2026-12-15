@@ -19,10 +19,19 @@ vi.mock('../api-versions.ts', () => ({
 }));
 
 describe('registerSchema', () => {
-  it('returns the schema it registers', () => {
-    const schema = z.string();
+  it('returns the schema with its name as its id', () => {
+    const schema = z.string().meta({ description: 'Kept' });
 
-    expect(registerSchema('Returned', schema)).toBe(schema);
+    expect(registerSchema('Identified', schema).meta()).toEqual({
+      id: 'Identified',
+      description: 'Kept',
+    });
+  });
+
+  it('returns a schema that already has an id unchanged', () => {
+    const schema = z.string().meta({ id: 'AlreadyIdentified' });
+
+    expect(registerSchema('Renamed', schema)).toBe(schema);
   });
 
   it('throws for a name OpenAPI does not allow', () => {
