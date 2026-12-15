@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import type { ApiVersion } from '../api-versions.ts';
 import { apiVersionSchemas, fetchSchema } from './index.ts';
-import { registerSchema } from './register.ts';
+import { registerSchema } from '../schema-register.ts';
 
 // Typed as ApiVersion, which the real versions define, so the helpers accept
 // these stand-ins.

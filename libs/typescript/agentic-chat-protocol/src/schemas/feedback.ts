@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { registerSchema } from './register.ts';
+import { registerSchema } from '../schema-register.ts';
 
 export const Reaction = registerSchema(
   'Reaction',

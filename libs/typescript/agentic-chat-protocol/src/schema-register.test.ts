@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import type { ApiVersion } from '../api-versions.ts';
-import { registerSchema } from './register.ts';
+import type { ApiVersion } from './api-versions.ts';
+import { registerSchema } from './schema-register.ts';
 
 // Typed as ApiVersion, which the real versions define, so the helpers accept
 // these stand-ins.
@@ -11,7 +11,7 @@ const versions = vi.hoisted(() => ({
   newer: '2000-02-01' as ApiVersion,
 }));
 
-vi.mock('../api-versions.ts', () => ({
+vi.mock('./api-versions.ts', () => ({
   SUPPORTED_API_VERSIONS: [
     { version: versions.older, status: 'old', summary: 'Older version' },
     { version: versions.newer, status: 'new', summary: 'Newer version' },

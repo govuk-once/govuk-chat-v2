@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
-import { allApiVersions } from '../api-version-helpers.ts';
-import type { ApiVersion } from '../api-versions.ts';
+import { allApiVersions } from './api-version-helpers.ts';
+import type { ApiVersion } from './api-versions.ts';
 
 // Names are used as OpenAPI component names, which must match this.
 // https://spec.openapis.org/oas/v3.1.0#components-object
