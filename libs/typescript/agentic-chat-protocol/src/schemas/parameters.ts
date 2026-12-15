@@ -8,7 +8,10 @@ export const EndUserIdHeader = registerSchema(
     description: 'A UUID to represent an end user of the client application',
   }),
 );
-export const conversationIdPath = registerSchema(
+
+export const ConversationIdPath = registerSchema(
   'ConversationIdPath',
   z.uuid(),
 );
+
+export const MessageIdPath = registerSchema('MessageIdPath', z.uuid());

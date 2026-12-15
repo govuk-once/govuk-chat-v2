@@ -63,6 +63,36 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           },
         },
       },
+      '/agentic-chat/conversations/{conversationId}/messages/{messageId}/feedback':
+        {
+          post: {
+            summary: 'Add feedback to a message',
+            requestParams: {
+              path: z.object({
+                messageId: schema('MessageIdPath'),
+                conversationId: schema('ConversationIdPath'),
+              }),
+              header: commonHeaderParameters,
+            },
+            requestBody: {
+              content: {
+                'application/json': {
+                  schema: schema('CreateFeedbackRequest'),
+                },
+              },
+            },
+            responses: {
+              '201': {
+                description: 'A record of the feedback',
+                content: {
+                  'application/json': {
+                    schema: schema('Feedback'),
+                  },
+                },
+              },
+            },
+          },
+        },
     },
   });
 }

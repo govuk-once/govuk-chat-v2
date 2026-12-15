@@ -59,6 +59,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Conversation'
+  /agentic-chat/conversations/{conversationId}/messages/{messageId}/feedback:
+    post:
+      summary: Add feedback to a message
+      parameters:
+        - in: path
+          name: messageId
+          schema:
+            $ref: '#/components/schemas/MessageIdPath'
+          required: true
+        - in: path
+          name: conversationId
+          schema:
+            $ref: '#/components/schemas/ConversationIdPath'
+          required: true
+        - in: header
+          name: end-user-id
+          schema:
+            $ref: '#/components/schemas/EndUserIdHeader'
+          required: true
+          description: A UUID to represent an end user of the client application
+        - in: header
+          name: api-version
+          schema:
+            $ref: '#/components/schemas/ApiVersionHeader'
+          required: true
+          description: The header to provide to be served this API
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFeedbackRequest'
+      responses:
+        '201':
+          description: A record of the feedback
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feedback'
 components:
   schemas:
     EndUserIdHeader:
@@ -78,6 +116,23 @@ components:
       type: string
       format: uuid
       pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+    MessageIdPath:
+      type: string
+      format: uuid
+      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+    CreateFeedbackRequest:
+      type: object
+      properties:
+        reaction:
+          $ref: '#/components/schemas/Reaction'
+      required:
+        - reaction
+      additionalProperties: false
+    Reaction:
+      type: string
+      enum:
+        - positive
+        - negative
     Conversation:
       type: object
       properties:
@@ -117,3 +172,17 @@ components:
         - messagesUrl
       additionalProperties: false
       description: An end user's conversation with the chat agent.
+    Feedback:
+      type: object
+      properties:
+        reaction:
+          $ref: '#/components/schemas/Reaction'
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+      required:
+        - reaction
+        - createdAt
+      additionalProperties: false
+      description: Feedback a user applied to an assistant message
