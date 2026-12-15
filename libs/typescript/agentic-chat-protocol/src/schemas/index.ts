@@ -9,16 +9,11 @@ import { registeredSchemas } from '../schema-register.ts';
 export function apiVersionSchemas(
   apiVersion: ApiVersion,
 ): Record<string, z.ZodType> {
-  return Object.fromEntries(
-    [...registeredSchemas].flatMap(([name, versionedSchemas]) => {
-      const schema = versionedSchemas.get(apiVersion);
-      return schema ? [[name, schema]] : [];
-    }),
-  );
+  return Object.fromEntries(registeredSchemas.get(apiVersion) ?? []);
 }
 
 export function fetchSchema(name: string, apiVersion: ApiVersion): z.ZodType {
-  const schema = registeredSchemas.get(name)?.get(apiVersion);
+  const schema = registeredSchemas.get(apiVersion)?.get(name);
   if (!schema) {
     throw new Error(`No schema registered: ${name} for ${apiVersion}`);
   }

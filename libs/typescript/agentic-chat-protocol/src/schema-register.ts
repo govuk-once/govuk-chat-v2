@@ -9,12 +9,12 @@ const SCHEMA_NAME_PATTERN = /^[\w.-]+$/;
 
 // Each version of a schema shares its name, so names are only unique
 // within a version.
-const schemasByName = new Map<string, Map<ApiVersion, z.ZodType>>();
+const schemasByVersion = new Map<ApiVersion, Map<string, z.ZodType>>();
 
 export const registeredSchemas: ReadonlyMap<
-  string,
-  ReadonlyMap<ApiVersion, z.ZodType>
-> = schemasByName;
+  ApiVersion,
+  ReadonlyMap<string, z.ZodType>
+> = schemasByVersion;
 
 export function registerSchema<S extends z.ZodType>(
   name: string,
@@ -24,16 +24,18 @@ export function registerSchema<S extends z.ZodType>(
   if (!SCHEMA_NAME_PATTERN.test(name)) {
     throw new Error(`Invalid schema name: ${name}`);
   }
-  const versionedSchemas = schemasByName.get(name) ?? new Map();
-  const taken = apiVersions.find((version) => versionedSchemas.has(version));
+  const taken = apiVersions.find((version) =>
+    schemasByVersion.get(version)?.has(name),
+  );
   if (taken) {
     throw new Error(`Schema already registered: ${name} for ${taken}`);
   }
   const identifiedSchema = withId(schema, name);
   for (const version of apiVersions) {
-    versionedSchemas.set(version, identifiedSchema);
+    const schemas = schemasByVersion.get(version) ?? new Map();
+    schemas.set(name, identifiedSchema);
+    schemasByVersion.set(version, schemas);
   }
-  schemasByName.set(name, versionedSchemas);
   return identifiedSchema;
 }
 
