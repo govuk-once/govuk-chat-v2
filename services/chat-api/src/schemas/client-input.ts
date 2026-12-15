@@ -33,12 +33,13 @@ export const RunAgentInputSchema = z
     tools: z.array(z.unknown()).optional(),
     context: z.array(z.unknown()).optional(),
   })
-  .strict();
+  .strict()
+  .meta({ id: 'RunAgentInput' });
 
 export const ClientInputHeadersSchema = z.object({
-  'end-user-id': z.uuid({
-    message: 'end-user-id must be a valid UUID',
-  }),
+  'end-user-id': z
+    .uuid({ message: 'end-user-id must be a valid UUID' })
+    .meta({ param: { description: "The id of the client's end user." } }),
 });
 
 export type RunAgentInputBody = z.infer<typeof RunAgentInputSchema>;
@@ -53,7 +54,13 @@ export type ThreadTurnsPathParameters = z.infer<
 >;
 
 export const ThreadTurnsQuerySchema = z.object({
-  cursor: TurnCursorSchema.optional(),
+  cursor: TurnCursorSchema.optional().meta({
+    param: {
+      description:
+        'An opaque cursor, from `earlierTurnsUrl` or `laterTurnsUrl`. ' +
+        'Without one, the page holds the latest turns.',
+    },
+  }),
 });
 
 export type ThreadTurnsQuery = z.infer<typeof ThreadTurnsQuerySchema>;
@@ -73,6 +80,7 @@ export const TurnFeedbackBodySchema = z
   .object({
     reaction: z.enum(['positive', 'negative']),
   })
-  .strict();
+  .strict()
+  .meta({ id: 'TurnFeedback' });
 
 export type TurnFeedbackBody = z.infer<typeof TurnFeedbackBodySchema>;

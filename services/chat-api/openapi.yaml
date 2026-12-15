@@ -1,0 +1,583 @@
+openapi: 3.2.0
+info:
+  title: GOV.UK Chat API
+  version: 1.0.0
+  description: Lets a client converse with GOV.UK Chat on behalf of its end users.
+servers:
+  - url: https://{restApiId}.execute-api.{region}.amazonaws.com/{stage}
+    variables:
+      restApiId:
+        default: example
+      region:
+        default: eu-west-1
+      stage:
+        default: dev
+tags:
+  - name: Threads
+    description: An end user's conversation with GOV.UK Chat.
+security:
+  - cognito:
+      - chat-api/invoke
+paths:
+  /v1/threads/invoke:
+    post:
+      operationId: invokeThread
+      tags:
+        - Threads
+      summary: Send a message to a thread and stream the reply
+      parameters:
+        - in: header
+          name: end-user-id
+          schema:
+            type: string
+            format: uuid
+          description: The id of the client's end user.
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunAgentInput'
+      responses:
+        '200':
+          description:
+            A stream of AG-UI events, starting with `RUN_STARTED` and ending
+            with `RUN_FINISHED` or `RUN_ERROR`.
+          content:
+            text/event-stream:
+              itemSchema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: string
+                    description: An [AG-UI event](https://docs.ag-ui.com/concepts/events), as JSON.
+                    contentMediaType: application/json
+                    contentSchema:
+                      type: object
+                      required:
+                        - type
+                      properties:
+                        type:
+                          type: string
+                          example: RUN_STARTED
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description:
+            The thread is already running, or the run or message id has been
+            used before on this thread.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/InvalidBody'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/threads/{threadId}/turns:
+    get:
+      operationId: listThreadTurns
+      tags:
+        - Threads
+      summary: List a thread's turns
+      parameters:
+        - in: header
+          name: end-user-id
+          schema:
+            type: string
+            format: uuid
+          description: The id of the client's end user.
+          required: true
+        - in: path
+          name: threadId
+          schema:
+            type: string
+            format: uuid
+          required: true
+        - in: query
+          name: cursor
+          schema:
+            type: string
+            format: base64url
+            contentEncoding: base64url
+          description:
+            An opaque cursor, from `earlierTurnsUrl` or `laterTurnsUrl`.
+            Without one, the page holds the latest turns.
+      responses:
+        '200':
+          description: A page of turns.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnsPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/ThreadNotFound'
+        '422':
+          $ref: '#/components/responses/InvalidParameters'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/threads/{threadId}/turns/{turnId}/feedback:
+    post:
+      operationId: giveTurnFeedback
+      tags:
+        - Threads
+      summary: React to an assistant turn
+      parameters:
+        - in: header
+          name: end-user-id
+          schema:
+            type: string
+            format: uuid
+          description: The id of the client's end user.
+          required: true
+        - in: path
+          name: threadId
+          schema:
+            type: string
+            format: uuid
+          required: true
+        - in: path
+          name: turnId
+          schema:
+            type: string
+            format: uuid
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnFeedback'
+      responses:
+        '201':
+          description: The reaction was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackRecorded'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description:
+            The thread does not exist for this end user, or the turn is not in
+            it, has expired or is a user turn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: The turn already has a reaction.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/InvalidBody'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    RunAgentInput:
+      type: object
+      properties:
+        threadId:
+          type: string
+          format: uuid
+        runId:
+          type: string
+          format: uuid
+        parentRunId:
+          not: {}
+        state:
+          type: object
+          properties: {}
+          additionalProperties: false
+        forwardedProps:
+          type: object
+          properties: {}
+          additionalProperties: false
+        messages:
+          minItems: 1
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              role:
+                type: string
+                enum:
+                  - user
+                  - assistant
+                  - system
+                  - tool
+              content:
+                type: string
+                minLength: 1
+            required:
+              - id
+              - role
+              - content
+            additionalProperties: false
+        tools:
+          type: array
+          items: {}
+        context:
+          type: array
+          items: {}
+      required:
+        - threadId
+        - runId
+        - messages
+      additionalProperties: false
+    TurnFeedback:
+      type: object
+      properties:
+        reaction:
+          type: string
+          enum:
+            - positive
+            - negative
+      required:
+        - reaction
+      additionalProperties: false
+    GatewayError:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+      additionalProperties: false
+      description: API Gateway's default error body.
+      example:
+        message: Unauthorized
+    GatewayAccessDenied:
+      type: object
+      properties:
+        Message:
+          type: string
+      required:
+        - Message
+      additionalProperties: false
+      description: API Gateway's body for a token it rejects, with a capitalised `Message`.
+      example:
+        Message: Access Denied
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Thread not found
+      required:
+        - error
+      additionalProperties: false
+      description: A request the API could not fulfil.
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Unprocessable Content
+        details:
+          type: object
+          properties:
+            formErrors:
+              type: array
+              items:
+                type: string
+            fieldErrors:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+          required:
+            - formErrors
+            - fieldErrors
+          additionalProperties: false
+          description:
+            The validation problems, as `formErrors` for the input as a whole
+            and `fieldErrors` keyed by field name.
+          example:
+            formErrors: []
+            fieldErrors:
+              threadId:
+                - threadId must be a valid UUID
+      required:
+        - error
+        - details
+      additionalProperties: false
+      description: A header, parameter or body that failed validation.
+    TurnsPage:
+      type: object
+      properties:
+        turns:
+          type: array
+          items:
+            anyOf:
+              - $ref: '#/components/schemas/UserTurn'
+              - $ref: '#/components/schemas/AssistantTurnWithFeedback'
+              - $ref: '#/components/schemas/AssistantTurnAwaitingFeedback'
+        earlierTurnsUrl:
+          description: The relative path to the page before this one, if there is one.
+          type: string
+        laterTurnsUrl:
+          description: The relative path to the page after this one, if there is one.
+          type: string
+      required:
+        - turns
+      additionalProperties: false
+      description:
+        Up to 100 of a thread's turns, oldest first, as a user turn and an
+        assistant turn for each run.
+    UserTurn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        sender:
+          type: string
+          const: user
+        messages:
+          type: array
+          prefixItems:
+            - $ref: '#/components/schemas/UserMessage'
+          items: false
+          minItems: 1
+          maxItems: 1
+      required:
+        - id
+        - createdAt
+        - sender
+        - messages
+      additionalProperties: false
+      description: The end user's message in a run.
+    UserMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+          const: user
+        content:
+          type: string
+      required:
+        - id
+        - role
+        - content
+      additionalProperties: false
+    AssistantTurnWithFeedback:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        sender:
+          type: string
+          const: assistant
+        messages:
+          type: array
+          prefixItems:
+            - $ref: '#/components/schemas/AssistantMessage'
+          items:
+            $ref: '#/components/schemas/ActivityMessage'
+          minItems: 1
+        feedback:
+          $ref: '#/components/schemas/Feedback'
+      required:
+        - id
+        - createdAt
+        - sender
+        - messages
+        - feedback
+      additionalProperties: false
+      description:
+        The agent's reply in a run, which the end user has reacted to. Its
+        assistant message is followed by any activities.
+    AssistantMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+          const: assistant
+        content:
+          type: string
+      required:
+        - id
+        - role
+        - content
+      additionalProperties: false
+    ActivityMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+          const: activity
+        activityType:
+          type: string
+        content:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+      required:
+        - id
+        - role
+        - activityType
+        - content
+      additionalProperties: false
+    Feedback:
+      type: object
+      properties:
+        reaction:
+          type: string
+          enum:
+            - positive
+            - negative
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - reaction
+        - createdAt
+      additionalProperties: false
+      description: The end user's reaction to a turn.
+    AssistantTurnAwaitingFeedback:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        sender:
+          type: string
+          const: assistant
+        messages:
+          type: array
+          prefixItems:
+            - $ref: '#/components/schemas/AssistantMessage'
+          items:
+            $ref: '#/components/schemas/ActivityMessage'
+          minItems: 1
+        feedbackUrl:
+          type: string
+          description: The relative path to give feedback on this turn.
+          example: /v1/threads/8f1e6f8a-9f6b-4c1e-9a43-1c5b0f3e2d7a/turns/3d2c1b0a-5e4f-4a6b-8c7d-9e0f1a2b3c4d/feedback
+      required:
+        - id
+        - createdAt
+        - sender
+        - messages
+        - feedbackUrl
+      additionalProperties: false
+      description:
+        The agent's reply in a run, which the end user hasn't reacted to
+        yet. Its assistant message is followed by any activities.
+    FeedbackRecorded:
+      type: object
+      properties: {}
+      additionalProperties: false
+      description: An empty object.
+  responses:
+    Unauthorized:
+      description: The access token is missing, is not a token, or lacks the
+        `chat-api/invoke` scope. Returned by API Gateway.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GatewayError'
+    Forbidden:
+      description: The access token's signature is not valid. Returned by API Gateway.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GatewayAccessDenied'
+    UnsupportedMediaType:
+      description: The request body is not `application/json`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InvalidBody:
+      description:
+        A header, parameter or the body failed validation. A body that is
+        not valid JSON gets an error without `details`.
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: '#/components/schemas/ValidationError'
+              - $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: A rate limit was exceeded. Returned by WAF or API Gateway.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalError:
+      description: An unexpected error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ThreadNotFound:
+      description: The thread does not exist for this end user, or has expired.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InvalidParameters:
+      description: A header or parameter failed validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+  securitySchemes:
+    cognito:
+      type: oauth2
+      description: Cognito client credentials. The token endpoint is the
+        `TokenEndpoint` output of the environment's ChatApiStack.
+      flows:
+        clientCredentials:
+          tokenUrl: https://example.auth.eu-west-1.amazoncognito.com/oauth2/token
+          scopes:
+            chat-api/invoke: Invoke the Chat API
