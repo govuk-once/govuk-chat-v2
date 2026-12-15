@@ -6,6 +6,19 @@ paths:
   /agentic-chat/conversations:
     post:
       summary: Create a conversation
+      parameters:
+        - in: header
+          name: end-user-id
+          schema:
+            $ref: '#/components/schemas/EndUserIdHeader'
+          required: true
+          description: A UUID to represent an end user of the client application
+        - in: header
+          name: api-version
+          schema:
+            $ref: '#/components/schemas/ApiVersionHeader'
+          required: true
+          description: The header to provide to be served this API
       requestBody:
         content:
           application/json:
@@ -25,8 +38,20 @@ paths:
         - in: path
           name: conversationId
           schema:
-            $ref: '#/components/schemas/ConversationId'
+            $ref: '#/components/schemas/ConversationIdPath'
           required: true
+        - in: header
+          name: end-user-id
+          schema:
+            $ref: '#/components/schemas/EndUserIdHeader'
+          required: true
+          description: A UUID to represent an end user of the client application
+        - in: header
+          name: api-version
+          schema:
+            $ref: '#/components/schemas/ApiVersionHeader'
+          required: true
+          description: The header to provide to be served this API
       responses:
         '200':
           description: The conversation.
@@ -36,14 +61,23 @@ paths:
                 $ref: '#/components/schemas/Conversation'
 components:
   schemas:
-    ConversationId:
+    EndUserIdHeader:
       type: string
       format: uuid
       pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      description: A UUID to represent an end user of the client application
+    ApiVersionHeader:
+      type: string
+      const: 2026-12-14
+      description: The header to provide to be served this API
     CreateConversationRequest:
       type: object
       properties: {}
       additionalProperties: false
+    ConversationIdPath:
+      type: string
+      format: uuid
+      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
     Conversation:
       type: object
       properties:

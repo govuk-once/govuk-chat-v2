@@ -2,10 +2,18 @@ import { z } from 'zod';
 import { createDocument } from 'zod-openapi';
 
 import type { ApiVersion } from '../api-versions.ts';
-import { apiVersionSchemas, fetchSchema } from '../schemas/index.ts';
+import { fetchSchema } from '../schemas/index.ts';
 
 export function buildOpenApiDocument(apiVersion: ApiVersion) {
-  const conversationId = z.uuid().meta({ id: 'ConversationId' });
+  const schema = (name: string) => fetchSchema(name, apiVersion);
+
+  const commonHeaderParameters = z.object({
+    'end-user-id': schema('EndUserIdHeader'),
+    'api-version': z.literal(apiVersion).meta({
+      id: 'ApiVersionHeader',
+      description: 'The header to provide to be served this API',
+    }),
+  });
 
   return createDocument({
     openapi: '3.2.0',
@@ -14,10 +22,13 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
       '/agentic-chat/conversations': {
         post: {
           summary: 'Create a conversation',
+          requestParams: {
+            header: commonHeaderParameters,
+          },
           requestBody: {
             content: {
               'application/json': {
-                schema: fetchSchema('CreateConversationRequest', apiVersion),
+                schema: schema('CreateConversationRequest'),
               },
             },
           },
@@ -26,7 +37,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
               description: 'The conversation created.',
               content: {
                 'application/json': {
-                  schema: fetchSchema('Conversation', apiVersion),
+                  schema: schema('Conversation'),
                 },
               },
             },
@@ -37,14 +48,15 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
         get: {
           summary: 'Fetch a conversation',
           requestParams: {
-            path: z.object({ conversationId }),
+            path: z.object({ conversationId: schema('ConversationIdPath') }),
+            header: commonHeaderParameters,
           },
           responses: {
             '200': {
               description: 'The conversation.',
               content: {
                 'application/json': {
-                  schema: fetchSchema('Conversation', apiVersion),
+                  schema: schema('Conversation'),
                 },
               },
             },
@@ -52,6 +64,5 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
         },
       },
     },
-    components: { schemas: apiVersionSchemas(apiVersion) },
   });
 }
