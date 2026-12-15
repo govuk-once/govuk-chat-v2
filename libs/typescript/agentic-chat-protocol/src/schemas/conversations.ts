@@ -11,7 +11,7 @@ export const Conversation = registerSchema(
   'Conversation',
   z
     .strictObject({
-      id: z.uuid().meta({ description: 'Assigned by the server.' }),
+      id: z.uuid(),
       type: z.literal('conversation'),
       firstMessageAt: z.iso.datetime().nullable().meta({
         description:
