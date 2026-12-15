@@ -8,7 +8,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
     openapi: '3.2.0',
     info: { title: 'GOV.UK Chat - Agentic Chat API', version: apiVersion },
     paths: {
-      '/conversations': {
+      '/agentic-chat/conversations': {
         post: {
           summary: 'Create a conversation',
           requestBody: {
@@ -21,6 +21,21 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           responses: {
             '201': {
               description: 'The conversation created.',
+              content: {
+                'application/json': {
+                  schema: fetchSchema('Conversation', apiVersion),
+                },
+              },
+            },
+          },
+        },
+      },
+      '/agentic-chat/conversations/{conversationId}': {
+        get: {
+          summary: 'Fetch a conversation',
+          responses: {
+            '200': {
+              description: 'The conversation.',
               content: {
                 'application/json': {
                   schema: fetchSchema('Conversation', apiVersion),

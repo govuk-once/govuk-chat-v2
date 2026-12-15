@@ -3,7 +3,7 @@ info:
   title: GOV.UK Chat - Agentic Chat API
   version: 2026-12-14
 paths:
-  /conversations:
+  /agentic-chat/conversations:
     post:
       summary: Create a conversation
       requestBody:
@@ -14,6 +14,16 @@ paths:
       responses:
         '201':
           description: The conversation created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+  /agentic-chat/conversations/{conversationId}:
+    get:
+      summary: Fetch a conversation
+      responses:
+        '200':
+          description: The conversation.
           content:
             application/json:
               schema:
