@@ -6,6 +6,7 @@
     "dev-checks": "scripts/dev-checks.sh",
     "format": "scripts/format.sh",
     "lint": "scripts/lint.sh",
+    "openapi-check-version": "scripts/openapi-check-version.sh",
     "openapi-generate": "scripts/openapi-generate.sh",
     "openapi-lint": "scripts/openapi-lint.sh",
     "test": "scripts/test.sh",

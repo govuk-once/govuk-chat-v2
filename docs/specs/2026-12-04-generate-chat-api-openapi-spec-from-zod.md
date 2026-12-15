@@ -1,7 +1,7 @@
 # Generate the Chat API's OpenAPI spec from Zod
 
 **Date:** 2026-12-04
-**Status:** accepted
+**Status:** implemented
 **Ticket:** [CHAT-1160](https://gdsgovukagents.atlassian.net/browse/CHAT-1160)
 
 **3-minute read, 1 decision.** The [build sheet](#build-sheet) is for
