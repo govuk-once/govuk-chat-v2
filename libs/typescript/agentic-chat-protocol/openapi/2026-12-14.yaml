@@ -163,7 +163,8 @@ components:
             before it has one.
         messagesUrl:
           type: string
-          description: The relative path to the conversation's latest messages.
+          pattern: ^\/(?!\/)
+          description: The root relative URL to the conversation's latest messages.
       required:
         - id
         - type

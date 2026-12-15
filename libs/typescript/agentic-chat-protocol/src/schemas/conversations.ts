@@ -21,9 +21,15 @@ export const Conversation = registerSchema(
         description:
           "The `receivedAt` of the conversation's latest message, or `null` before it has one.",
       }),
-      messagesUrl: z.string().meta({
-        description: "The relative path to the conversation's latest messages.",
-      }),
+      // z.url() only accepts absolute URLs, so a root relative one is checked
+      // as a path: a single leading slash, not // which would name a host.
+      messagesUrl: z
+        .string()
+        .regex(/^\/(?!\/)/)
+        .meta({
+          description:
+            "The root relative URL to the conversation's latest messages.",
+        }),
     })
     .meta({ description: "An end user's conversation with the chat agent." }),
 );
