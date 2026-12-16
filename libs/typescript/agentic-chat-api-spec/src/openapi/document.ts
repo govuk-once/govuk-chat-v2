@@ -144,7 +144,22 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             with it, and streams the assistant message as Server-Sent Events.
 
             A stream opens with \`invokeStartedEvent\` and ends with exactly
-            one of \`invokeSucceededEvent\` or \`invokeFailedEvent\`.
+            one of \`invokeSucceededEvent\` or \`invokeFailedEvent\`. In
+            between come:
+
+            - block events, which build the assistant message as blocks, each
+              sent whole or streamed as it's generated. They're the blocks the
+              message is stored with, so a client renders it the same way when
+              it's fetched later as an earlier message.
+            - update events, which share the type \`updateEvent\` and report
+              changes of state while the message is generated, or as a side
+              effect of it. They aren't part of the message. A client can use
+              them to update metadata, such as a message's id, or make other
+              changes to its interface. Each one's \`updateType\` names the
+              kind of state change, so a client knows how to apply its data.
+
+            Events reporting what the agent is doing while it works aren't
+            defined yet.
           `,
           requestParams: {
             path: z.object({ conversationId: schema('ConversationIdPath') }),
