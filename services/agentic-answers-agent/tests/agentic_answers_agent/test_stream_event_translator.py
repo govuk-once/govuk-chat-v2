@@ -4,8 +4,14 @@ from strands.agent import AgentResult
 from strands.telemetry.metrics import EventLoopMetrics
 from strands.types.content import Message
 
+from agentic_answers_agent.guardrail_blocks import (
+    BLOCKED_INPUT_MESSAGE,
+    BLOCKED_OUTPUT_MESSAGE,
+)
 from agentic_answers_agent.stream_event_translator import StreamEventTranslator
 from agentic_answers_agent.stream_events import (
+    ComponentBlockEvent,
+    GuardrailTriggeredUpdateEvent,
     StreamEvent,
     TextBlockDeltaEvent,
     TextBlockEndedEvent,
@@ -20,6 +26,24 @@ def text(delta: str) -> StrandsEvent:
 
 
 content_block_stop: StrandsEvent = {"event": {"contentBlockStop": {}}}
+
+user_message_blocked_trace: StrandsEvent = {
+    "event": {
+        "metadata": {
+            "trace": {
+                "guardrail": {
+                    "inputAssessment": {
+                        "guardrail-id": {
+                            "contentPolicy": {
+                                "filters": [{"action": "BLOCKED", "detected": True}]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 
 def result(stop_reason: Any) -> StrandsEvent:
@@ -71,6 +95,17 @@ def translated(strands_events: list[StrandsEvent]) -> list[StreamEvent]:
     ]
 
 
+def component_block(event: StreamEvent) -> tuple[str, str]:
+    assert isinstance(event, ComponentBlockEvent)
+    return event.block.component_block_type, event.block.data.content.text
+
+
+def guardrail_source(event: StreamEvent) -> str:
+    assert isinstance(event, GuardrailTriggeredUpdateEvent)
+    assert event.clear_assistant_message
+    return event.source
+
+
 class TestTranslateText:
     def test_starts_a_text_block_and_ends_it_with_its_content_block(self):
         events = translated([text("SSP "), text("is weekly."), content_block_stop])
@@ -119,3 +154,19 @@ class TestTranslateText:
             )
             == []
         )
+
+
+class TestTranslateGuardrail:
+    def test_sends_the_blocked_input_message_when_the_trace_blocked_the_user(self):
+        [update, notice] = translated(
+            [user_message_blocked_trace, result("guardrail_intervened")]
+        )
+
+        assert guardrail_source(update) == "userMessage"
+        assert component_block(notice) == ("guardrailNotice", BLOCKED_INPUT_MESSAGE)
+
+    def test_sends_the_blocked_output_message_without_a_trace(self):
+        [update, notice] = translated([result("guardrail_intervened")])
+
+        assert guardrail_source(update) == "assistantMessage"
+        assert component_block(notice) == ("guardrailNotice", BLOCKED_OUTPUT_MESSAGE)
