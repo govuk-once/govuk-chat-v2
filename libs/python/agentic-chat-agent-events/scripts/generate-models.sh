@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 
 # Generates a module of Pydantic models for each API version's agent events,
-# from the events exported by libs/typescript/agentic-chat-api-spec.
+# from the events exported by libs/typescript/agentic-chat-api-spec, and a
+# metadata module listing them.
 
 set -e
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+events_directory="src/agentic_chat_agent_events/events"
 export_directory="$(mktemp -d)"
 trap 'rm -rf "$export_directory"' EXIT
 
@@ -24,11 +26,12 @@ for version in $versions; do
   # Pydantic can't apply Zod's UUID pattern to a UUID, so the warning that
   # it's dropped is expected.
   PYTHONWARNINGS="ignore:Pydantic does not take pattern on UUID" \
-    uv run datamodel-codegen --input "$schema" \
-    --output "src/agentic_chat_agent_events/events/v$version.py"
+    uv run datamodel-codegen --input "$schema" --output "$events_directory/v$version.py"
 done
 
-uv run ruff check --fix --quiet src/agentic_chat_agent_events/events
-uv run ruff format --quiet src/agentic_chat_agent_events/events
+uv run python -m agentic_chat_agent_events_codegen.metadata \
+  "$export_directory/metadata.json" >"$events_directory/metadata.py"
+uv run ruff check --fix --quiet "$events_directory"
+uv run ruff format --quiet "$events_directory"
 
-echo "Generated models in src/agentic_chat_agent_events/events"
+echo "Generated models in $events_directory"
