@@ -39,6 +39,45 @@ export function registerSchema<S extends z.ZodType>(
   return identifiedSchema;
 }
 
+export type EventEmitter = 'agent' | 'api';
+
+interface RegisteredEvent {
+  schema: z.ZodObject;
+  emittedBy: readonly EventEmitter[];
+}
+
+// Events are registered as schemas too, and listed here by version, so a
+// version's events can be found without knowing their names.
+const eventsByVersion = new Map<ApiVersion, Map<string, RegisteredEvent>>();
+
+export const registeredEvents: ReadonlyMap<
+  ApiVersion,
+  ReadonlyMap<string, RegisteredEvent>
+> = eventsByVersion;
+
+export function registerEventSchema<S extends z.ZodObject>(
+  name: string,
+  schema: S,
+  {
+    apiVersions = allApiVersions(),
+    emittedBy = ['agent', 'api'],
+  }: {
+    apiVersions?: ApiVersion[];
+    /**
+    The agent emits events to the API, and the API emits them to clients
+    */
+    emittedBy?: [EventEmitter, ...EventEmitter[]];
+  } = {},
+): S {
+  const identifiedSchema = registerSchema(name, schema, { apiVersions });
+  for (const version of apiVersions) {
+    const events = eventsByVersion.get(version) ?? new Map();
+    events.set(name, { schema: identifiedSchema, emittedBy });
+    eventsByVersion.set(version, events);
+  }
+  return identifiedSchema;
+}
+
 // zod-openapi makes a schema with an id a component of that name, and refers
 // to it by $ref. One that already has an id keeps it.
 function withId<S extends z.ZodType>(schema: S, id: string): S {

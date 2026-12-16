@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { registerSchema } from './schema-register.ts';
+import {
+  registerEventSchema,
+  registerSchema,
+  registeredEvents,
+  registeredSchemas,
+} from './schema-register.ts';
 import { versions } from './test-utils/api-versions.ts';
 
 vi.mock('./api-versions.ts', () => import('./test-utils/api-versions.ts'));
@@ -69,5 +74,28 @@ describe('registerSchema', () => {
         apiVersions: [versions.older],
       }),
     ).not.toThrow();
+  });
+});
+
+describe('registerEventSchema', () => {
+  it('registers the event as a schema of its name', () => {
+    const event = registerEventSchema('SchemaEvent', z.object({}));
+
+    expect(registeredSchemas.get(versions.older)?.get('SchemaEvent')).toBe(
+      event,
+    );
+  });
+
+  it('lists the event for only the versions given', () => {
+    const event = registerEventSchema('NewerEvent', z.object({}), {
+      apiVersions: [versions.newer],
+      emittedBy: ['agent'],
+    });
+
+    expect(registeredEvents.get(versions.newer)?.get('NewerEvent')).toEqual({
+      schema: event,
+      emittedBy: ['agent'],
+    });
+    expect(registeredEvents.get(versions.older)?.has('NewerEvent')).toBe(false);
   });
 });

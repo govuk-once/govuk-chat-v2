@@ -2,6 +2,9 @@
 // module here, or the lookups in index.ts won't find its schemas.
 import './blocks.ts';
 import './conversations.ts';
+import './events/component-block.ts';
+import './events/invoke.ts';
+import './events/text-block.ts';
 import './feedback.ts';
 import './message-inputs.ts';
 import './messages.ts';
