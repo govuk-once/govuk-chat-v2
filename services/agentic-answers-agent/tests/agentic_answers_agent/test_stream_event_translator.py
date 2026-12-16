@@ -170,3 +170,19 @@ class TestTranslateGuardrail:
 
         assert guardrail_source(update) == "assistantMessage"
         assert component_block(notice) == ("guardrailNotice", BLOCKED_OUTPUT_MESSAGE)
+
+
+class TestTranslateOutOfScope:
+    def test_sends_the_out_of_scope_tools_response_as_a_notice(self):
+        [event] = translated(
+            [tool_use("out_of_scope"), tool_result("success", "Ask your MP.")]
+        )
+
+        assert component_block(event) == ("outOfScopeNotice", "Ask your MP.")
+
+    def test_sends_nothing_when_the_out_of_scope_tool_rejects_its_input(self):
+        events = translated(
+            [tool_use("out_of_scope"), tool_result("error", "Invalid category")]
+        )
+
+        assert events == []

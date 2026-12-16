@@ -14,12 +14,14 @@ from agentic_answers_agent.stream_events import (
     ComponentBlockEvent,
     GuardrailNoticeComponentBlock,
     GuardrailTriggeredUpdateEvent,
+    OutOfScopeNoticeComponentBlock,
     StreamEvent,
     TextBlockDeltaEvent,
     TextBlockEndedEvent,
     TextBlockStartedEvent,
     TextContent,
 )
+from agentic_answers_agent.tools.out_of_scope import out_of_scope
 
 
 # Turns the events Strands' stream_async yields into the events the agent
@@ -29,6 +31,7 @@ class StreamEventTranslator:
     def __init__(self) -> None:
         self._last_guardrail_trace: dict[str, Any] | None = None
         self._text_block_id: UUID | None = None
+        self._out_of_scope_tool_use_ids: set[str] = set()
 
     def translate(self, strands_event: Mapping[str, Any]) -> list[StreamEvent]:
         match strands_event:
@@ -38,6 +41,10 @@ class StreamEventTranslator:
                 return self._end_text_block()
             case {"event": {"metadata": {"trace": {"guardrail": dict(trace)}}}}:
                 self._last_guardrail_trace = trace
+            case {"message": {"role": "assistant", "content": list(content)}}:
+                self._remember_out_of_scope_calls(content)
+            case {"message": {"role": "user", "content": list(content)}}:
+                return self._out_of_scope_responses(content)
             case {"result": AgentResult(stop_reason="guardrail_intervened")}:
                 return self._guardrail_triggered()
         return []
@@ -60,6 +67,37 @@ class StreamEventTranslator:
         ended = TextBlockEndedEvent(block_id=self._text_block_id)
         self._text_block_id = None
         return [ended]
+
+    def _remember_out_of_scope_calls(self, content: list[Any]) -> None:
+        for item in content:
+            match item:
+                case {
+                    "toolUse": {"name": str(name), "toolUseId": str(tool_use_id)}
+                } if name == out_of_scope.tool_name:
+                    self._out_of_scope_tool_use_ids.add(tool_use_id)
+
+    # The out_of_scope tool returns its response, and ends the turn with it as
+    # the assistant message. Strands doesn't stream that message, so this
+    # sends the tool's result in its place. When Strands rejects the tool's
+    # input, such as an unknown category, the result is an error that the
+    # model sees and carries on from, so this sends nothing.
+    def _out_of_scope_responses(self, content: list[Any]) -> list[StreamEvent]:
+        events: list[StreamEvent] = []
+        for item in content:
+            match item:
+                case {
+                    "toolResult": {
+                        "toolUseId": str(tool_use_id),
+                        "status": "success",
+                        "content": [{"text": str(response)}],
+                    }
+                } if tool_use_id in self._out_of_scope_tool_use_ids:
+                    text = TextContent(text=response, format="markdown")
+                    block = OutOfScopeNoticeComponentBlock(
+                        data=ComponentBlockContent(content=text), fallback_content=text
+                    )
+                    events.append(ComponentBlockEvent(block=block))
+        return events
 
     # Bedrock streams the guardrail's own message as text, whichever message
     # it blocked, so the client clears what's streamed and shows the notice
