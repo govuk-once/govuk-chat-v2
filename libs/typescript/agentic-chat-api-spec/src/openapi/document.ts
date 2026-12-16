@@ -4,6 +4,7 @@ import { createDocument, type ZodOpenApiObject } from 'zod-openapi';
 
 import type { ApiVersion } from '../api-versions.ts';
 import { apiEventSchemas, fetchSchema } from '../schemas/index.ts';
+import { errorResponseSchemas } from './errors.ts';
 
 export function buildOpenApiDocument(apiVersion: ApiVersion) {
   const schema = (name: string) => fetchSchema(name, apiVersion);
@@ -13,6 +14,13 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
       description: 'The response depends on the api-version header',
     }),
   });
+  const errors = errorResponseSchemas(apiVersion);
+  const commonErrors = {
+    '401': errors.unauthorized,
+    '422': errors.unprocessableContent,
+    '429': errors.tooManyRequests,
+    '500': errors.internalServerError,
+  };
 
   const commonHeaderParameters = z.object({
     'end-user-id': schema('EndUserIdHeader'),
@@ -72,6 +80,8 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
                 },
               },
             },
+            '415': errors.unsupportedMediaType,
+            ...commonErrors,
           },
         },
       },
@@ -93,6 +103,8 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
                 },
               },
             },
+            '404': errors.notFound,
+            ...commonErrors,
           },
         },
       },
@@ -115,6 +127,8 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
                 },
               },
             },
+            '404': errors.notFound,
+            ...commonErrors,
           },
         },
         post: {
@@ -151,6 +165,10 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
                 },
               },
             },
+            '404': errors.notFound,
+            '409': errors.conflict,
+            '415': errors.unsupportedMediaType,
+            ...commonErrors,
           },
         },
       },
@@ -182,6 +200,10 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
                   },
                 },
               },
+              '404': errors.notFound,
+              '409': errors.conflict,
+              '415': errors.unsupportedMediaType,
+              ...commonErrors,
             },
           },
         },
