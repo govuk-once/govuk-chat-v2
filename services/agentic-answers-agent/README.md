@@ -111,8 +111,8 @@ conversation. A request without a session id gets a `400`.
 
 The agent streams Server-Sent Events, each with one event as JSON in its
 `data`. A stream starts with `invokeStartedEvent`, whose `invokeId` is
-AgentCore's request id, and ends with `invokeSucceededEvent`. In between, the
-agent sends:
+AgentCore's request id, and ends with `invokeSucceededEvent` or
+`invokeFailedEvent`. In between, the agent sends:
 
 - the model's text as `textBlockStartedEvent`, `textBlockDeltaEvent` and
   `textBlockEndedEvent`, one block for each text content block the model
@@ -124,6 +124,10 @@ agent sends:
 It sends nothing else: tool calls and results, thinking and the guardrail's
 trace never leave the agent. `src/agentic_answers_agent/stream_event_translator.py`
 turns Strands' events into these, and `stream_events.py` defines them.
+
+Any error ends the stream with `invokeFailedEvent`, whose `reason` is the
+error's type. The error's message could hold the conversation, so it's never
+sent or logged.
 
 #### When the guardrail steps in
 

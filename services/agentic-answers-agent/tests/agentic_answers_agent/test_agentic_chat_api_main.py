@@ -26,12 +26,17 @@ def request_body() -> dict[str, Any]:
 
 
 class FakeAgent:
-    def __init__(self, events: Iterable[dict[str, Any]]):
+    def __init__(
+        self, events: Iterable[dict[str, Any]], error: Exception | None = None
+    ):
         self.events = events
+        self.error = error
 
     async def stream_async(self, _prompt: str) -> AsyncIterator[dict[str, Any]]:
         for event in self.events:
             yield event
+        if self.error:
+            raise self.error
 
 
 @pytest.fixture
@@ -89,6 +94,21 @@ def test_invoke_streams_the_agents_events_between_started_and_succeeded(
     get_memory_session_manager.assert_called_once_with(SESSION_ID, "user-123")
 
 
+def test_invoke_ends_with_invoke_failed_and_no_error_message_on_an_error(
+    mocker, get_memory_session_manager
+):
+    mocker.patch(
+        "agentic_answers_agent.agentic_chat_api_main.build_agent",
+        return_value=FakeAgent([], error=RuntimeError("Tell me a joke")),
+    )
+
+    _status, events = invoke(request_body())
+
+    assert events[-1]["type"] == "invokeFailedEvent"
+    assert events[-1]["reason"] == "RuntimeError"
+    assert "Tell me a joke" not in json.dumps(events)
+
+
 def test_invoke_rejects_a_request_without_a_session_id():
     status, _events = invoke(request_body(), headers={})
 
@@ -127,7 +147,7 @@ async def test_stream_invocation_closes_strands_stream_in_its_own_task(
 
 
 @pytest.mark.asyncio
-async def test_stream_invocation_raises_if_strands_stops_returning_an_async_generator(
+async def test_stream_invocation_fails_if_strands_stops_returning_an_async_generator(
     mocker, get_memory_session_manager
 ):
     class EmptyAsyncIterator:
@@ -143,10 +163,12 @@ async def test_stream_invocation_raises_if_strands_stops_returning_an_async_gene
         "agentic_answers_agent.agentic_chat_api_main.build_agent", return_value=agent
     )
 
-    with pytest.raises(TypeError):
-        [
-            event
-            async for event in stream_invocation(
-                InvocationRequest.model_validate(request_body()), SESSION_ID, REQUEST_ID
-            )
-        ]
+    events = [
+        event
+        async for event in stream_invocation(
+            InvocationRequest.model_validate(request_body()), SESSION_ID, REQUEST_ID
+        )
+    ]
+
+    assert events[-1]["type"] == "invokeFailedEvent"
+    assert events[-1]["reason"] == "TypeError"

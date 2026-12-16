@@ -1,3 +1,4 @@
+import logging
 import os
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
@@ -15,9 +16,16 @@ from starlette.exceptions import HTTPException
 from agentic_answers_agent.agent_setup import build_agent, get_memory_session_manager
 from agentic_answers_agent.stream_event_translator import StreamEventTranslator
 from agentic_answers_agent.stream_events import (
+    InvokeFailedEvent,
     InvokeStartedEvent,
     InvokeSucceededEvent,
+    TextContent,
 )
+
+# TODO: A placeholder that content designers haven't reviewed.
+INVOKE_FAILED_MESSAGE = "Sorry, something went wrong. Try sending your message again."
+
+logger = logging.getLogger(__name__)
 
 
 class TextInput(BaseModel):
@@ -56,22 +64,34 @@ async def stream_invocation(
     request: InvocationRequest, session_id: str, invoke_id: str
 ) -> AsyncGenerator[dict[str, Any]]:
     yield InvokeStartedEvent(invoke_id=invoke_id).to_json()
-    agent = build_agent(get_memory_session_manager(session_id, request.end_user_id))
-    translator = StreamEventTranslator()
-    strands_events = agent.stream_async(request.input.content)
-    # stream_async is typed as an AsyncIterator, but it's an async
-    # generator, which has the aclose we need. Closing it as soon as this
-    # one closes, rather than leaving it to the garbage collector, closes
-    # it in the same task, so OpenTelemetry can detach its spans.
-    #
-    # TODO: Drop this check once Strands types stream_async as an
-    # AsyncGenerator.
-    if not isinstance(strands_events, AsyncGenerator):
-        raise TypeError("Strands' stream_async did not return an async generator")
-    async with aclosing(strands_events):
-        async for strands_event in strands_events:
-            for event in translator.translate(strands_event):
-                yield event.to_json()
+    try:
+        agent = build_agent(get_memory_session_manager(session_id, request.end_user_id))
+        translator = StreamEventTranslator()
+        strands_events = agent.stream_async(request.input.content)
+        # stream_async is typed as an AsyncIterator, but it's an async
+        # generator, which has the aclose we need. Closing it as soon as this
+        # one closes, rather than leaving it to the garbage collector, closes
+        # it in the same task, so OpenTelemetry can detach its spans.
+        #
+        # TODO: Drop this check once Strands types stream_async as an
+        # AsyncGenerator.
+        if not isinstance(strands_events, AsyncGenerator):
+            raise TypeError("Strands' stream_async did not return an async generator")
+        async with aclosing(strands_events):
+            async for strands_event in strands_events:
+                for event in translator.translate(strands_event):
+                    yield event.to_json()
+    # Any error ends the stream with invokeFailedEvent, rather than being left
+    # to AgentCore, which would send the error's message to the client. The
+    # message could hold the conversation, so only the error's type is logged
+    # and sent.
+    except Exception as error:  # noqa: BLE001
+        logger.error("Invocation %s failed with %s", invoke_id, type(error).__name__)
+        yield InvokeFailedEvent(
+            reason=type(error).__name__,
+            content=TextContent(text=INVOKE_FAILED_MESSAGE, format="plain"),
+        ).to_json()
+        return
     yield InvokeSucceededEvent().to_json()
 
 
