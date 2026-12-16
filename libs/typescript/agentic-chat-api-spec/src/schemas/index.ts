@@ -1,6 +1,9 @@
 import type { z } from 'zod';
 
 import type { ApiVersion } from '../api-versions.ts';
+// Loads every schema module, so that anything using these lookups finds
+// every schema registered.
+import './all.ts';
 import { registeredSchemas } from '../schema-register.ts';
 
 export function getSchema(name: string, apiVersion: ApiVersion): z.ZodType {
