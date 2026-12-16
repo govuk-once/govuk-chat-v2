@@ -5,5 +5,6 @@ import './conversations.ts';
 import './feedback.ts';
 import './message-inputs.ts';
 import './messages.ts';
+import './parameters.ts';
 import './text.ts';
 import './urls.ts';
