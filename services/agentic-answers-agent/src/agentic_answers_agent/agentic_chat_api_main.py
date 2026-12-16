@@ -9,7 +9,7 @@ from bedrock_agentcore.runtime import (
     BedrockAgentCoreContext,
     RequestContext,
 )
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 from starlette.exceptions import HTTPException
 
@@ -51,13 +51,25 @@ app = BedrockAgentCoreApp()
 async def invoke(
     payload: object, context: RequestContext
 ) -> AsyncGenerator[dict[str, Any]]:
-    request = InvocationRequest.model_validate(payload)
+    request = validate_request(payload)
     if context.session_id is None:
         raise HTTPException(400, "The request has no AgentCore session id")
     invoke_id = BedrockAgentCoreContext.get_request_id()
     if invoke_id is None:
         raise RuntimeError("AgentCore gave the request no id")
     return stream_invocation(request, context.session_id, invoke_id)
+
+
+# Pydantic's message includes the input, which is the end user's message, so
+# the error names only the fields that failed.
+def validate_request(payload: object) -> InvocationRequest:
+    try:
+        return InvocationRequest.model_validate(payload)
+    except ValidationError as error:
+        fields = ", ".join(
+            ".".join(str(part) for part in detail["loc"]) for detail in error.errors()
+        )
+        raise HTTPException(422, f"Invalid fields: {fields}") from None
 
 
 async def stream_invocation(

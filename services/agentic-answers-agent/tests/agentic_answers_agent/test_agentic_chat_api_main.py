@@ -109,6 +109,20 @@ def test_invoke_ends_with_invoke_failed_and_no_error_message_on_an_error(
     assert "Tell me a joke" not in json.dumps(events)
 
 
+def test_invoke_rejects_an_invalid_request_without_repeating_it():
+    body = request_body()
+    body["input"] = "Tell me a joke"
+
+    response = TestClient(app).post(
+        "/invocations",
+        json=body,
+        headers={"X-Amzn-Bedrock-AgentCore-Runtime-Session-Id": SESSION_ID},
+    )
+
+    assert response.status_code == 422
+    assert "Tell me a joke" not in response.text
+
+
 def test_invoke_rejects_a_request_without_a_session_id():
     status, _events = invoke(request_body(), headers={})
 

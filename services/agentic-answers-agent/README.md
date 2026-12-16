@@ -105,7 +105,8 @@ from the Agentic Chat API:
 
 The agent keeps the conversation in AgentCore Memory, keyed by the AgentCore
 session id, so a caller sends the same session id for every message in a
-conversation. A request without a session id gets a `400`.
+conversation. A request without a session id gets a `400`, and an invalid
+body a `422`.
 
 ### Events
 
