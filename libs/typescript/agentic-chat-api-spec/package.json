@@ -14,6 +14,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@redocly/cli": "2.92.0",
     "yaml": "2.9.1",
     "zod-openapi": "6.0.3"
   }

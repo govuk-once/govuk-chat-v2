@@ -34,15 +34,26 @@ jobs:
         run: libs/typescript/agentic-chat-api-spec/scripts/test.sh
 
   lint:
-    name: Lint
+    name: ESLint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
 
       - uses: $/.github/actions/setup-node-pnpm-env
 
-      - name: Run linter
-        run: libs/typescript/agentic-chat-api-spec/scripts/lint.sh
+      - name: Run ESLint
+        run: libs/typescript/agentic-chat-api-spec/scripts/lint-eslint.sh
+
+  openapi-lint:
+    name: OpenAPI lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Lint the OpenAPI documents
+        run: libs/typescript/agentic-chat-api-spec/scripts/lint-openapi-specs.sh
 
   format:
     name: Format
