@@ -3,5 +3,6 @@
 import './blocks.ts';
 import './conversations.ts';
 import './feedback.ts';
+import './messages.ts';
 import './text.ts';
 import './urls.ts';
