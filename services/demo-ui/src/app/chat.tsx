@@ -21,6 +21,10 @@ export function Chat({ threadId, isNewConversation }: ChatProps) {
   const [agent] = useState(() => createAgent(threadId));
   const runtime = useAgUiRuntime({
     agent,
+    // A run can stream several text messages, such as a preamble before a
+    // search. The Chat API stores them as one assistant message, so this
+    // shows them as one while streaming too.
+    joinStrategy: 'concat-content',
     adapters: isNewConversation ? {} : { history: threadHistory },
   });
 

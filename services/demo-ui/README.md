@@ -11,6 +11,8 @@ On its one page, you can:
   in a cookie
 - start a new conversation with the "New conversation" button
 - give 👍 or 👎 feedback on each finished reply, once
+- see a notice when the agent's guardrail blocks a message, which takes the
+  place of a blocked reply
 
 The browser never calls the Chat API directly. The page goes through the
 app's own server-side routes under `/api/chat`, which call the Chat API.
