@@ -41,6 +41,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /agentic-chat/conversations/{conversationId}:
     get:
       operationId: showConversation
@@ -74,6 +84,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /agentic-chat/conversations/{conversationId}/messages:
     get:
       operationId: listMessages
@@ -111,6 +131,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessagesPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
     post:
       operationId: createMessage
       summary: Add a message and stream the assistant message
@@ -344,6 +374,20 @@ paths:
                       - data
                     additionalProperties: false
                     title: componentBlockEvent
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /agentic-chat/conversations/{conversationId}/messages/{messageId}/feedback:
     post:
       operationId: createFeedback
@@ -381,6 +425,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Feedback'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 components:
   schemas:
     EndUserIdHeader:
@@ -695,6 +753,91 @@ components:
       description: A URL that starts with a slash, to append to the API's base URL.
       examples:
         - /agentic-chat/conversations
+    HttpError:
+      type: object
+      properties:
+        type:
+          type: string
+          const: error
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: The response's HTTP status code.
+        message:
+          type: string
+        errorType:
+          type: string
+          const: general
+      required:
+        - type
+        - status
+        - message
+        - errorType
+      additionalProperties: {}
+      description: The JSON body of an HTTP error response.
+      examples:
+        - type: error
+          status: 404
+          errorType: general
+          message: Conversation not found
+    HttpValidationError:
+      type: object
+      properties:
+        type:
+          type: string
+          const: error
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: The response's HTTP status code.
+        message:
+          type: string
+        errorType:
+          type: string
+          const: validation
+        details:
+          type: object
+          properties:
+            formErrors:
+              type: array
+              items:
+                type: string
+              description: Problems with the input as a whole.
+            fieldErrors:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+              description: Problems with each field, by its name.
+          required:
+            - formErrors
+            - fieldErrors
+          additionalProperties: {}
+      required:
+        - type
+        - status
+        - message
+        - errorType
+        - details
+      additionalProperties: {}
+      description: |-
+        The JSON body of an HTTP error response for invalid input, with the
+        problems set out in `details`.
+      examples:
+        - type: error
+          status: 422
+          errorType: validation
+          message: Unprocessable Content
+          details:
+            formErrors: []
+            fieldErrors:
+              content:
+                - 'Too big: expected string to have <=2000 characters'
     VaryApiVersionHeader:
       type: string
       const: api-version
@@ -1155,3 +1298,48 @@ components:
               sources:
                 - url: https://www.gov.uk/carers-allowance
                   title: Carer’s Allowance
+  responses:
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    UnsupportedMediaType:
+      description: Unsupported Media Type
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    UnprocessableContent:
+      description: Unprocessable Content
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: '#/components/schemas/HttpValidationError'
+              - $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: Too Many Requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    InternalServerError:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Conflict:
+      description: Conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
