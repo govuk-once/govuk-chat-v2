@@ -7,16 +7,16 @@ type FilterStrength = 'LOW' | 'MEDIUM' | 'HIGH';
 
 function contentFilter(
   type: ContentFilterType,
-  strength: FilterStrength,
+  strengths: { input: FilterStrength; output: FilterStrength },
 ): bedrock.CfnGuardrail.ContentFilterConfigProperty {
   return {
     type,
     inputEnabled: true,
     inputAction: 'BLOCK',
-    inputStrength: strength,
+    inputStrength: strengths.input,
     outputEnabled: true,
     outputAction: 'BLOCK',
-    outputStrength: strength,
+    outputStrength: strengths.output,
   };
 }
 
@@ -43,11 +43,14 @@ export const basicGuardrailConfig: BedrockGuardrailConfig = {
     'The generated response did not meet our quality standards, please rephrase and ask again.',
   contentPolicyConfig: {
     filtersConfig: [
-      contentFilter('SEXUAL', 'LOW'),
-      contentFilter('VIOLENCE', 'HIGH'),
-      contentFilter('HATE', 'HIGH'),
-      contentFilter('INSULTS', 'HIGH'),
-      contentFilter('MISCONDUCT', 'HIGH'),
+      // VIOLENCE and MISCONDUCT are lower on input than output, so that
+      // messages from someone in crisis reach the agent's out_of_scope tool,
+      // which signposts support, rather than being blocked.
+      contentFilter('SEXUAL', { input: 'LOW', output: 'LOW' }),
+      contentFilter('VIOLENCE', { input: 'LOW', output: 'HIGH' }),
+      contentFilter('HATE', { input: 'HIGH', output: 'HIGH' }),
+      contentFilter('INSULTS', { input: 'HIGH', output: 'HIGH' }),
+      contentFilter('MISCONDUCT', { input: 'MEDIUM', output: 'HIGH' }),
       promptAttackFilter,
     ],
   },
