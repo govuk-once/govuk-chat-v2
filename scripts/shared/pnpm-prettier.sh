@@ -24,8 +24,13 @@ done
 # change directory to project
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# Formats the paths given, relative to the project, or the whole project.
+if [ $# -eq 0 ]; then
+    set -- .
+fi
+
 if [ -n "$CI" ]; then
-    pnpm exec prettier . --check $IGNORE_CMD
+    pnpm exec prettier "$@" --check $IGNORE_CMD
 else
-    pnpm exec prettier . --write $IGNORE_CMD
+    pnpm exec prettier "$@" --write $IGNORE_CMD
 fi
