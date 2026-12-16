@@ -9,6 +9,9 @@ export const COMPONENT_BLOCK_STARTED_EVENT = 'ComponentBlockStartedEvent';
 export const COMPONENT_BLOCK_SNAPSHOT_EVENT = 'ComponentBlockSnapshotEvent';
 export const COMPONENT_BLOCK_ENDED_EVENT = 'ComponentBlockEndedEvent';
 export const COMPONENT_BLOCK_EVENT = 'ComponentBlockEvent';
+export const UPDATE_EVENT = 'UpdateEvent';
+export const USER_MESSAGE_UPDATE_EVENT = 'UserMessageUpdateEvent';
+export const ASSISTANT_MESSAGE_UPDATE_EVENT = 'AssistantMessageUpdateEvent';
 
 // TODO: consider an './activity.ts' to report agent progress, once we know
 // what and how
@@ -27,6 +30,8 @@ export const ORDERED_EVENTS: readonly string[] = [
   COMPONENT_BLOCK_SNAPSHOT_EVENT,
   COMPONENT_BLOCK_ENDED_EVENT,
   COMPONENT_BLOCK_EVENT,
+  USER_MESSAGE_UPDATE_EVENT,
+  ASSISTANT_MESSAGE_UPDATE_EVENT,
 ];
 
 // An event's type is its schema's name, starting lower case.

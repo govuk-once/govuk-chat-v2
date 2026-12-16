@@ -6,6 +6,7 @@ import './errors.ts';
 import './events/component-block.ts';
 import './events/invoke.ts';
 import './events/text-block.ts';
+import './events/update.ts';
 import './feedback.ts';
 import './message-inputs.ts';
 import './messages.ts';
