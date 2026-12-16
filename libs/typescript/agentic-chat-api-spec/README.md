@@ -1,23 +1,89 @@
 # Agentic Chat API Spec
 
-The versions and schemas of an experimental API that could replace AG-UI,
-shared so that multiple clients can use them.
+> [!WARNING]
+> This is an experimental idea. The API may change at any time, and may never
+> be used.
+
+The Agentic Chat API is how a client, such as the GOV.UK app, talks to
+GOV.UK Chat on behalf of its end users: starting conversations, sending
+messages and receiving the assistant's replies as a stream.
+
+This library holds the API's versions and schemas, defined with Zod, and
+generates an OpenAPI document for each version, so that several clients can
+share them.
+
+Key points:
+
+- **The API is versioned so it can change safely.** Clients built for an earlier
+  version keep working, and can be given fallback content for anything newer
+  they cannot show.
+- **The assistant message is streamed as it is generated.** Text arrives in
+  pieces and components as snapshots, so the interface can update straight away.
+  Each stream ends by saying whether it succeeded or failed.
+- **Clients are left with little to interpret.** Each version defines every
+  response, event and block a client can receive, and what each one is for.
+- **It is designed to grow to support more than text.** New kinds of user input
+  and new generative UI components can be added without changing how messages
+  are structured.
+- **It draws on [AG-UI](https://ag-ui.com), an open protocol for connecting
+  agents to user interfaces.** Unlike AG-UI, the server keeps the conversation,
+  and the events are limited to what a user interface needs, rather than
+  everything the agent does.
+- **It is built for a reactive experience, where the user starts each
+  exchange.** A [proactive
+  agent](https://www.langchain.com/blog/what-weve-learned-building-proactive-agents),
+  which acts without being asked, would need a different API.
+
+[The design](docs/design.md) TODO explain what it contains
+
+## API specification
+
+Each version of the API is described by an OpenAPI document in
+[`openapi/`](openapi/), named after the version.
+[`openapi/default.yaml`](openapi/default.yaml) is the default version's.
+
+To browse a version as an API reference, run:
+
+```
+./scripts/open-api-reference.sh [openapi/<version>.yaml]
+```
+
+It opens the default version if you don't give one.
+
+## Usage
+
+TypeScript code can use the library to work with a version's schemas. Look
+them up by version, so a request is always checked against the version in use.
+
+Resolve the version a request asks for, which throws an
+`UnsupportedApiVersionError` for one that isn't supported:
+
+```ts
+import { identifyRequestedApiVersion } from '@govuk-chat-v2/agentic-chat-api-spec';
+
+const apiVersion = identifyRequestedApiVersion(headers['api-version']);
+```
+
+Validate a request body:
+
+```ts
+import { fetchSchema } from '@govuk-chat-v2/agentic-chat-api-spec';
+
+const input = fetchSchema('CreateMessageRequest', apiVersion).parse(body);
+```
 
 ## Development
 
-Run the checks CI runs with:
+Check code is suitable for committing with:
 
 ```
 ./scripts/dev-checks.sh
 ```
 
-Open an API reference for the default version's OpenAPI document in a
-browser with:
+The OpenAPI documents in `openapi/` are generated from the schemas, and CI fails
+if the committed ones are out of date. Regenerate them after changing a schema
+or endpoint, and commit the result:
 
 ```
-./scripts/open-api-reference.sh
+./scripts/generate-openapi-specs.sh
 ```
-
-Pass it the path of another version's document, such as
-`openapi/<version>.yaml`, to open that one instead. It builds the reference
-when it runs, so run it again to see changes after regenerating the documents.
