@@ -1,5 +1,5 @@
 from collections.abc import AsyncIterator
-from typing import Any, Literal
+from typing import Any
 from uuid import uuid4
 
 from ag_ui.core import (
@@ -14,23 +14,13 @@ from ag_ui.core import (
 )
 from ag_ui_strands import ToolResultContext
 
-from agentic_answers_agent.tools.out_of_scope import RESPONSES
-
-# Each has the same wording as the guardrail's own message, in
-# cdk/src/bedrock-guardrail-configs/basic-guardrail.ts, which Bedrock streams
-# first. With async checking, it streams the blocked output message straight
-# onto the end of the cut-off assistant message, so the client replaces both.
-#
-# TODO: These are placeholders that content designers haven't reviewed. We
-# could pass them to the agent as parameters from the guardrail's config, so
-# there's only one copy.
-BLOCKED_INPUT_MESSAGE = "The message you sent contained banned content."
-BLOCKED_OUTPUT_MESSAGE = (
-    "The generated response did not meet our quality standards, "
-    "please rephrase and ask again."
+from agentic_answers_agent.guardrail_blocks import (
+    BLOCKED_INPUT_MESSAGE,
+    BLOCKED_OUTPUT_MESSAGE,
+    BlockedRole,
+    blocked_role,
 )
-
-type BlockedRole = Literal["user", "assistant"]
+from agentic_answers_agent.tools.out_of_scope import RESPONSES
 
 type BroadcastEvent = tuple[EventType, frozenset[tuple[str, str]]]
 
@@ -77,7 +67,9 @@ class AgentEvents:
             case CustomEvent(
                 name="AgentStopped", value={"stop_reason": "guardrail_intervened"}
             ):
-                return self._guardrail_triggered(self._blocked_role())
+                return self._guardrail_triggered(
+                    blocked_role(self._last_guardrail_trace)
+                )
         return strands_event
 
     def _is_broadcast(self, event: BaseEvent) -> bool:
@@ -86,25 +78,6 @@ class AgentEvents:
             and all(getattr(event, name, None) == value for name, value in attributes)
             for event_type, attributes in BROADCAST_EVENTS
         )
-
-    # Bedrock can stop the agent with guardrail_intervened without sending a
-    # trace, if tracing is turned off or the metadata chunk that carries it
-    # never arrives. Strands' own safety net redacts memory in that case, and
-    # we do the same: it counts as a blocked assistant message, so what
-    # streamed is never kept.
-    # https://github.com/strands-agents/harness-sdk/blob/python/v1.65.0/strands-py/src/strands/models/bedrock.py#L1736-L1739
-    #
-    # TODO: Look into blocks after a tool has returned. The guardrail then
-    # checks the tool's result as the latest message, so a block on the input
-    # may be because of the tool's result, not the user's message. For now we
-    # still count it as a blocked user message, so the user is told their
-    # message contained banned content when it might not have.
-    def _blocked_role(self) -> BlockedRole:
-        if self._last_guardrail_trace and self._has_blocked_policy(
-            self._last_guardrail_trace.get("inputAssessment")
-        ):
-            return "user"
-        return "assistant"
 
     # Activity messages share an id space with text messages, so this can't
     # reuse the id of the text the run streamed.
@@ -116,21 +89,6 @@ class AgentEvents:
             activity_type="guardrailTriggered",
             content={"blocked": blocked, "content": content},
         )
-
-    # The same rule as Strands' own _find_detected_and_blocked_policy: any
-    # policy, however deeply nested, that was detected and blocked.
-    # https://github.com/strands-agents/harness-sdk/blob/python/v1.65.0/strands-py/src/strands/models/bedrock.py#L1905-L1926
-    def _has_blocked_policy(self, assessment: object) -> bool:
-        match assessment:
-            case {"action": "BLOCKED", "detected": True}:
-                return True
-            case dict():
-                return any(
-                    self._has_blocked_policy(value) for value in assessment.values()
-                )
-            case list():
-                return any(self._has_blocked_policy(item) for item in assessment)
-        return False
 
 
 # ag-ui-strands doesn't stream the canned response the out_of_scope tool ends the

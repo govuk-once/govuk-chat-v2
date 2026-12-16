@@ -94,7 +94,7 @@ from a `RAW` event:
   guardrail's blocked output message. The activity's `content` is
   `BLOCKED_OUTPUT_MESSAGE`, to show in place of both.
 
-Both are in `src/agentic_answers_agent/agent_events.py`, with the same
+Both are in `src/agentic_answers_agent/guardrail_blocks.py`, with the same
 wording as the guardrail's own messages in the CDK config.
 
 A block with no trace counts as a blocked assistant message, so a blocked

@@ -18,11 +18,10 @@ from ag_ui.core import (
 )
 from ag_ui_strands import ToolResultContext
 
-from agentic_answers_agent.agent_events import (
+from agentic_answers_agent.agent_events import AgentEvents, out_of_scope_response
+from agentic_answers_agent.guardrail_blocks import (
     BLOCKED_INPUT_MESSAGE,
     BLOCKED_OUTPUT_MESSAGE,
-    AgentEvents,
-    out_of_scope_response,
 )
 from agentic_answers_agent.tools.out_of_scope import RESPONSES
 
