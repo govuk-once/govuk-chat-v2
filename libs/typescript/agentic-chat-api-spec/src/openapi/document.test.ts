@@ -20,6 +20,10 @@ registerEventSchema('ExamplelessTestEvent', testEvent('examplelessTestEvent'));
 registerEventSchema('AgentOnlyTestEvent', testEvent('agentOnlyTestEvent'), {
   emittedBy: ['agent'],
 });
+registerEventSchema(
+  'TestUpdateEvent',
+  testEvent('updateEvent').extend({ updateType: z.literal('test') }),
+);
 registerEventSchema('NewerTestEvent', testEvent('newerTestEvent'), {
   apiVersions: [versions.newer],
 });
@@ -59,6 +63,12 @@ describe('buildOpenApiDocument', () => {
         examples: ['{"type":"exampledTestEvent"}'],
       }),
     });
+  });
+
+  it('titles an update with its updateType', () => {
+    const { events } = buildStreamEvents(versions.older);
+
+    expect(events.has('updateEvent: test')).toBe(true);
   });
 
   it('gives an event without examples no examples', () => {

@@ -370,6 +370,40 @@ paths:
                       - data
                     additionalProperties: false
                     title: componentBlockEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: updateEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/UserMessageUpdateEvent'
+                        examples:
+                          - '{"type":"updateEvent","updateType":"userMessage","messageId":"9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d","addedAt":"2026-12-14T10:15:30Z"}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: 'updateEvent: userMessage'
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: updateEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/AssistantMessageUpdateEvent'
+                        examples:
+                          - '{"type":"updateEvent","updateType":"assistantMessage","messageId":"9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d","addedAt":"2026-12-14T10:15:32Z","feedbackUrl":"/agentic-chat/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback"}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: 'updateEvent: assistantMessage'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -667,6 +701,12 @@ components:
         - data
       additionalProperties: {}
       description: The sources used to produce the message
+    BaseRelativeUrl:
+      type: string
+      pattern: ^\/(?!\/)
+      description:
+        A path to append to the API's base URL, rather than resolve against
+        its host.
     Conversation:
       type: object
       properties:
@@ -697,12 +737,6 @@ components:
         - messagesUrl
       additionalProperties: {}
       description: An end user's conversation with the chat agent.
-    BaseRelativeUrl:
-      type: string
-      pattern: ^\/(?!\/)
-      description:
-        A path to append to the API's base URL, rather than resolve against
-        its host.
     Error:
       type: object
       properties:
@@ -1200,6 +1234,64 @@ components:
               sources:
                 - url: https://www.gov.uk/carers-allowance
                   title: Carer’s Allowance
+    UserMessageUpdateEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: updateEvent
+        updateType:
+          type: string
+          const: userMessage
+        messageId:
+          type: string
+          format: uuid
+        addedAt:
+          type: string
+          format: date-time
+          description: When the message reached the API
+      required:
+        - type
+        - updateType
+        - messageId
+      additionalProperties: {}
+      description: What's known about the user message
+      examples:
+        - type: updateEvent
+          updateType: userMessage
+          messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
+          addedAt: 2026-12-14T10:15:30Z
+    AssistantMessageUpdateEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: updateEvent
+        updateType:
+          type: string
+          const: assistantMessage
+        messageId:
+          type: string
+          format: uuid
+        addedAt:
+          type: string
+          format: date-time
+          description: When the agent started the message
+        feedbackUrl:
+          description: The base relative URL to give feedback on the message
+          $ref: '#/components/schemas/BaseRelativeUrl'
+      required:
+        - type
+        - updateType
+        - messageId
+      additionalProperties: {}
+      description: What's known about the assistant message
+      examples:
+        - type: updateEvent
+          updateType: assistantMessage
+          messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
+          addedAt: 2026-12-14T10:15:32Z
+          feedbackUrl: /agentic-chat/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
   responses:
     Unauthorized:
       description: Unauthorized
