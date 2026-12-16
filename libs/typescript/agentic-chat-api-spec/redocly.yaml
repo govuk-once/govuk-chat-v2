@@ -1,0 +1,10 @@
+extends:
+  - recommended
+
+rules:
+  # Each environment has its own URL and Cognito domain, so describing them
+  # in the document wouldn't tell a reader anything useful.
+  no-empty-servers: off
+  security-defined: off
+
+telemetry: off
