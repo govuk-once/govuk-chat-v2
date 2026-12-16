@@ -65,3 +65,14 @@ jobs:
 
       - name: Run type checks
         run: libs/typescript/agentic-chat-api-spec/scripts/type-check.sh
+
+  openapi-specs:
+    name: OpenAPI specs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Check the OpenAPI specs are up to date
+        run: libs/typescript/agentic-chat-api-spec/scripts/generate-openapi-specs.sh

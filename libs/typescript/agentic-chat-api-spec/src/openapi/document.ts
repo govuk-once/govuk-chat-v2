@@ -1,0 +1,201 @@
+import dedent from 'dedent';
+import { z } from 'zod';
+import { createDocument, type ZodOpenApiObject } from 'zod-openapi';
+
+import type { ApiVersion } from '../api-versions.ts';
+import { apiEventSchemas, fetchSchema } from '../schemas/index.ts';
+
+export function buildOpenApiDocument(apiVersion: ApiVersion) {
+  const schema = (name: string) => fetchSchema(name, apiVersion);
+  const cacheableResponseHeaders = z.object({
+    vary: z.literal('api-version').meta({
+      id: 'VaryApiVersionHeader',
+      description: 'The response depends on the api-version header',
+    }),
+  });
+
+  const commonHeaderParameters = z.object({
+    'end-user-id': schema('EndUserIdHeader'),
+    'api-version': schema('ApiVersionHeader'),
+  });
+
+  const apiEvents = apiEventSchemas(apiVersion);
+
+  // A Server-Sent Event, with its event payload as JSON text in data, as SSE
+  // carries only text. The payload is named in components, as only a $ref
+  // to it is given here.
+  const streamEvent = (name: string, payload: z.ZodObject) =>
+    z
+      .object({
+        event: payload.shape.type,
+        data: z.string().meta({
+          contentMediaType: 'application/json',
+          contentSchema: { $ref: `#/components/schemas/${name}` },
+          examples: payload
+            .meta()
+            ?.examples?.map((example) => JSON.stringify(example)),
+        }),
+      })
+      .meta({ title: payload.shape.type.value });
+
+  const document = {
+    openapi: '3.2.0',
+    info: {
+      title: 'GOV.UK Chat - Agentic Chat API',
+      version: apiVersion,
+      license: { name: 'MIT', identifier: 'MIT' },
+    },
+    components: {
+      schemas: Object.fromEntries(apiEvents),
+    },
+    paths: {
+      '/agentic-chat/conversations': {
+        post: {
+          operationId: 'createConversation',
+          summary: 'Create a conversation',
+          requestParams: {
+            header: commonHeaderParameters,
+          },
+          requestBody: {
+            content: {
+              'application/json': {
+                schema: schema('CreateConversationRequest'),
+              },
+            },
+          },
+          responses: {
+            '201': {
+              description: 'The conversation created.',
+              content: {
+                'application/json': {
+                  schema: schema('Conversation'),
+                },
+              },
+            },
+          },
+        },
+      },
+      '/agentic-chat/conversations/{conversationId}': {
+        get: {
+          operationId: 'showConversation',
+          summary: 'Show a conversation',
+          requestParams: {
+            path: z.object({ conversationId: schema('ConversationIdPath') }),
+            header: commonHeaderParameters,
+          },
+          responses: {
+            '200': {
+              description: 'The conversation.',
+              headers: cacheableResponseHeaders,
+              content: {
+                'application/json': {
+                  schema: schema('Conversation'),
+                },
+              },
+            },
+          },
+        },
+      },
+      '/agentic-chat/conversations/{conversationId}/messages': {
+        get: {
+          operationId: 'listMessages',
+          summary: "List a conversation's messages",
+          requestParams: {
+            path: z.object({ conversationId: schema('ConversationIdPath') }),
+            query: z.object({ cursor: schema('CursorQuery').optional() }),
+            header: commonHeaderParameters,
+          },
+          responses: {
+            '200': {
+              description: 'A page of messages.',
+              headers: cacheableResponseHeaders,
+              content: {
+                'application/json': {
+                  schema: schema('MessagesPage'),
+                },
+              },
+            },
+          },
+        },
+        post: {
+          operationId: 'createMessage',
+          summary: 'Add a message and stream the assistant message',
+          description: dedent`
+            Adds the user's message to the conversation, invokes the agent
+            with it, and streams the assistant message as Server-Sent Events.
+
+            A stream opens with \`invokeStartedEvent\` and ends with exactly
+            one of \`invokeSucceededEvent\` or \`invokeFailedEvent\`.
+          `,
+          requestParams: {
+            path: z.object({ conversationId: schema('ConversationIdPath') }),
+            header: commonHeaderParameters,
+          },
+          requestBody: {
+            content: {
+              'application/json': {
+                schema: schema('CreateMessageRequest'),
+              },
+            },
+          },
+          responses: {
+            '200': {
+              description: 'The assistant message, as a stream of events.',
+              content: {
+                'text/event-stream': {
+                  itemSchema: z.union(
+                    [...apiEvents].map(([name, payload]) =>
+                      streamEvent(name, payload),
+                    ),
+                  ),
+                },
+              },
+            },
+          },
+        },
+      },
+      '/agentic-chat/conversations/{conversationId}/messages/{messageId}/feedback':
+        {
+          post: {
+            operationId: 'createFeedback',
+            summary: 'Add feedback to a message',
+            requestParams: {
+              path: z.object({
+                messageId: schema('MessageIdPath'),
+                conversationId: schema('ConversationIdPath'),
+              }),
+              header: commonHeaderParameters,
+            },
+            requestBody: {
+              content: {
+                'application/json': {
+                  schema: schema('CreateFeedbackRequest'),
+                },
+              },
+            },
+            responses: {
+              '201': {
+                description: 'A record of the feedback',
+                content: {
+                  'application/json': {
+                    schema: schema('Feedback'),
+                  },
+                },
+              },
+            },
+          },
+        },
+    },
+  } satisfies ZodOpenApiObject;
+
+  return createDocument(document, {
+    // Zod gives UUIDs and datetimes a long regex pattern as well as their
+    // format. The format says the same to a reader or tool, so the pattern is
+    // left out.
+    override: ({ jsonSchema }) => {
+      if (jsonSchema.format === 'uuid' || jsonSchema.format === 'date-time') {
+        delete jsonSchema.pattern;
+      }
+    },
+  });
+}
