@@ -21,6 +21,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+# Only the library is installed, as agentic_chat_events_codegen just
+# generates it.
+include = ["agentic_chat_events", "agentic_chat_events.*"]
 
 [tool.pytest.ini_options]
 pythonpath = [
