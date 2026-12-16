@@ -7,6 +7,10 @@ import { versions } from '../test-utils/api-versions.ts';
 
 vi.mock('../api-versions.ts', () => import('../test-utils/api-versions.ts'));
 
+// Stops the real schema modules registering, so these tests only see
+// their own schemas.
+vi.mock('./all.ts', () => ({}));
+
 describe('fetchSchema', () => {
   it('returns the schema of a name for a version', () => {
     const newer = registerSchema('Fetched', z.number(), {
