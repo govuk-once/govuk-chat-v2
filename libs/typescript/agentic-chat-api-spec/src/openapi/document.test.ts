@@ -8,7 +8,7 @@ import { versions } from '../test-utils/api-versions.ts';
 
 vi.mock('../api-versions.ts', () => import('../test-utils/api-versions.ts'));
 
-const testEvent = (type: string) => z.looseObject({ type: z.literal(type) });
+const testEvent = (type: string) => z.object({ type: z.literal(type) });
 
 registerEventSchema(
   'ExampledTestEvent',
@@ -27,6 +27,10 @@ registerEventSchema(
 registerEventSchema('NewerTestEvent', testEvent('newerTestEvent'), {
   apiVersions: [versions.newer],
 });
+registerEventSchema(
+  'StrictTestEvent',
+  z.strictObject({ type: z.literal('strictTestEvent') }),
+);
 
 interface StreamEvent {
   title: string;
@@ -94,5 +98,34 @@ describe('buildOpenApiDocument', () => {
     expect(buildStreamEvents(versions.newer).events.has('newerTestEvent')).toBe(
       true,
     );
+  });
+
+  it('documents an object as allowing keys it does not list', () => {
+    const schemas = buildOpenApiDocument(versions.older).components?.schemas;
+
+    expect(schemas?.ExampledTestEvent).toHaveProperty(
+      'additionalProperties',
+      {},
+    );
+  });
+
+  it('documents a strict object as allowing only the keys it lists', () => {
+    const schemas = buildOpenApiDocument(versions.older).components?.schemas;
+
+    expect(schemas?.StrictTestEvent).toHaveProperty(
+      'additionalProperties',
+      false,
+    );
+  });
+
+  // A regression test: schemas used in both requests and responses, such as
+  // TextBlock, were rendered with their keys in a different order for each,
+  // so zod-openapi documented them twice, with an Output suffix.
+  it('documents a schema used in requests and responses once', () => {
+    const schemas = buildOpenApiDocument(versions.older).components?.schemas;
+
+    expect(
+      Object.keys(schemas ?? {}).filter((name) => name.endsWith('Output')),
+    ).toEqual([]);
   });
 });
