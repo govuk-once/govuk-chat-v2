@@ -5,11 +5,30 @@ import {
   UserMessageSchema,
 } from '@ag-ui/core/schemas';
 
-export const UserTurnMessagesSchema = z.tuple([UserMessageSchema.strict()]);
+const TurnUserMessageSchema = UserMessageSchema.pick({ id: true, role: true })
+  .extend({ content: z.string() })
+  .strict();
+
+const TurnAssistantMessageSchema = AssistantMessageSchema.pick({
+  id: true,
+  role: true,
+})
+  .extend({ content: z.string() })
+  .strict();
+
+const TurnActivityMessageSchema = ActivityMessageSchema.pick({
+  id: true,
+  role: true,
+  activityType: true,
+})
+  .extend({ content: z.record(z.string(), z.unknown()) })
+  .strict();
+
+export const UserTurnMessagesSchema = z.tuple([TurnUserMessageSchema]);
 
 export const AssistantTurnMessagesSchema = z
-  .tuple([AssistantMessageSchema.strict()])
-  .rest(ActivityMessageSchema.strict());
+  .tuple([TurnAssistantMessageSchema])
+  .rest(TurnActivityMessageSchema);
 
 export type UserTurnMessages = z.infer<typeof UserTurnMessagesSchema>;
 export type AssistantTurnMessages = z.infer<typeof AssistantTurnMessagesSchema>;
