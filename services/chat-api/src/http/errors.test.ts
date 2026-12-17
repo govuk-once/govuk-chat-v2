@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import middy from '@middy/core';
 import type { Context } from 'aws-lambda';
 import { logger } from '../logging/logger.ts';
-import { buildJsonErrorResponse, jsonHttpErrorHandler } from './errors.ts';
+import {
+  buildJsonErrorResponse,
+  jsonHttpErrorHandler,
+  type ErrorResponses,
+} from './errors.ts';
 
 describe('buildJsonErrorResponse', () => {
   it('builds a JSON response with the given status code and body', () => {
@@ -24,15 +28,30 @@ interface ThrownError {
   expose?: boolean;
 }
 
-function buildThrowingHandler(error: ThrownError) {
+function buildThrowingHandler(error: ThrownError, errors?: ErrorResponses) {
   return middy()
-    .use(jsonHttpErrorHandler())
+    .use(jsonHttpErrorHandler(errors))
     .handler(async () => {
       throw Object.assign(new Error(error.message), error);
     });
 }
 
 describe('jsonHttpErrorHandler', () => {
+  it('shapes the response with the error responses given', async () => {
+    const general = vi
+      .fn<ErrorResponses['general']>()
+      .mockReturnValue(buildJsonErrorResponse(415, { error: 'shaped' }));
+    const handler = buildThrowingHandler(
+      { statusCode: 415, message: 'Unsupported Media Type' },
+      { general, validation: vi.fn() },
+    );
+
+    const response = await handler({}, {} as Context);
+
+    expect(general).toHaveBeenCalledWith(415, 'Unsupported Media Type');
+    expect(JSON.parse(response.body)).toEqual({ error: 'shaped' });
+  });
+
   it('renders an exposable http error as JSON using its status and message', async () => {
     const handler = buildThrowingHandler({
       statusCode: 415,
