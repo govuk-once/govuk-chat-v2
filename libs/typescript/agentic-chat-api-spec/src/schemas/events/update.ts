@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { registerEventSchema } from '../../schema-register.ts';
 import {
   ASSISTANT_MESSAGE_UPDATE_EVENT,
+  GUARDRAIL_TRIGGERED_UPDATE_EVENT,
   UPDATE_EVENT,
   USER_MESSAGE_UPDATE_EVENT,
   eventType,
@@ -59,4 +60,27 @@ export const AssistantMessageUpdateEvent = registerEventSchema(
     ],
   }),
   { emittedBy: ['api'] },
+);
+
+export const GuardrailTriggeredUpdateEvent = registerEventSchema(
+  GUARDRAIL_TRIGGERED_UPDATE_EVENT,
+  UpdateEventBase.extend({
+    updateType: z.literal('guardrailTriggered'),
+    source: z.enum(['userMessage', 'assistantMessage']).meta({
+      description: 'The message the guardrail blocked',
+    }),
+    clearAssistantMessage: z.boolean().optional().meta({
+      description: 'Whether to clear the assistant message streamed so far',
+    }),
+  }).meta({
+    description: 'A guardrail blocked a message',
+    examples: [
+      {
+        type: 'updateEvent',
+        updateType: 'guardrailTriggered',
+        source: 'assistantMessage',
+        clearAssistantMessage: true,
+      },
+    ],
+  }),
 );

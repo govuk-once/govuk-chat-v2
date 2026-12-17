@@ -12,6 +12,7 @@ export const COMPONENT_BLOCK_EVENT = 'ComponentBlockEvent';
 export const UPDATE_EVENT = 'UpdateEvent';
 export const USER_MESSAGE_UPDATE_EVENT = 'UserMessageUpdateEvent';
 export const ASSISTANT_MESSAGE_UPDATE_EVENT = 'AssistantMessageUpdateEvent';
+export const GUARDRAIL_TRIGGERED_UPDATE_EVENT = 'GuardrailTriggeredUpdateEvent';
 
 // TODO: consider an './activity.ts' to report agent progress, once we know
 // what and how
@@ -32,6 +33,7 @@ export const ORDERED_EVENTS: readonly string[] = [
   COMPONENT_BLOCK_EVENT,
   USER_MESSAGE_UPDATE_EVENT,
   ASSISTANT_MESSAGE_UPDATE_EVENT,
+  GUARDRAIL_TRIGGERED_UPDATE_EVENT,
 ];
 
 // An event's type is its schema's name, starting lower case.

@@ -404,6 +404,23 @@ paths:
                       - data
                     additionalProperties: false
                     title: 'updateEvent: assistantMessage'
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: updateEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/GuardrailTriggeredUpdateEvent'
+                        examples:
+                          - '{"type":"updateEvent","updateType":"guardrailTriggered","source":"assistantMessage","clearAssistantMessage":true}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: 'updateEvent: guardrailTriggered'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -1292,6 +1309,35 @@ components:
           messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
           addedAt: 2026-12-14T10:15:32Z
           feedbackUrl: /agentic-chat/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
+    GuardrailTriggeredUpdateEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: updateEvent
+        updateType:
+          type: string
+          const: guardrailTriggered
+        source:
+          type: string
+          enum:
+            - userMessage
+            - assistantMessage
+          description: The message the guardrail blocked
+        clearAssistantMessage:
+          description: Whether to clear the assistant message streamed so far
+          type: boolean
+      required:
+        - type
+        - updateType
+        - source
+      additionalProperties: {}
+      description: A guardrail blocked a message
+      examples:
+        - type: updateEvent
+          updateType: guardrailTriggered
+          source: assistantMessage
+          clearAssistantMessage: true
   responses:
     Unauthorized:
       description: Unauthorized
