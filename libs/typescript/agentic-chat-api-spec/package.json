@@ -2,6 +2,9 @@
   "name": "@govuk-chat-v2/agentic-chat-api-spec",
   "type": "module",
   "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "dev-checks": "scripts/dev-checks.sh",
     "format": "scripts/format.sh",
