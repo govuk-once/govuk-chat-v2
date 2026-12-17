@@ -688,6 +688,8 @@ components:
         - data
       additionalProperties: {}
       description: |-
+        **Example only:** this component and its data need review before use.
+
         A notice that a guardrail blocked the end user's message or the
         assistant's.
     OutOfScopeNoticeComponentBlock:
@@ -727,6 +729,8 @@ components:
         - data
       additionalProperties: {}
       description: |-
+        **Example only:** this component and its data need review before use.
+
         A notice that the end user's message is outside what GOV.UK Chat can
         help with. It's only worth a component if it's shown differently to
         text; otherwise a text block would do.
@@ -779,7 +783,10 @@ components:
         - componentBlockType
         - data
       additionalProperties: {}
-      description: The web pages used to produce the assistant message.
+      description: |-
+        **Example only:** this component and its data need review before use.
+
+        The web pages used to produce the assistant message.
     BaseRelativeUrl:
       type: string
       pattern: ^\/(?![/\\])\S*$

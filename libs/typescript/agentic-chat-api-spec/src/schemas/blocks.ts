@@ -42,6 +42,10 @@ export const FallbackBlock = registerSchema(
   }),
 );
 
+// TODO: remove once each example component has been reviewed for use.
+const EXAMPLE_COMPONENT_NOTE =
+  '**Example only:** this component and its data need review before use.';
+
 // Not registered, as there's no generic component: each kind's name tells a
 // client what to render. Each extends this with its own componentBlockType
 // and data.
@@ -67,6 +71,8 @@ export const GuardrailNoticeComponentBlock = registerSchema(
     }),
   }).meta({
     description: dedent`
+      ${EXAMPLE_COMPONENT_NOTE}
+
       A notice that a guardrail blocked the end user's message or the
       assistant's.
     `,
@@ -82,6 +88,8 @@ export const OutOfScopeNoticeComponentBlock = registerSchema(
     }),
   }).meta({
     description: dedent`
+      ${EXAMPLE_COMPONENT_NOTE}
+
       A notice that the end user's message is outside what GOV.UK Chat can
       help with. It's only worth a component if it's shown differently to
       text; otherwise a text block would do.
@@ -100,6 +108,8 @@ export const SourcesSummaryComponentBlock = registerSchema(
     }),
   }).meta({
     description: dedent`
+      ${EXAMPLE_COMPONENT_NOTE}
+
       The web pages used to produce the assistant message.
     `,
   }),
