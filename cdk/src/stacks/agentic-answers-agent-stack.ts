@@ -3,6 +3,7 @@ import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
+import { agentCoreEntrypoint } from '../bundling/agentcore-config.ts';
 import { agentCoreCodeAsset } from '../bundling/python.ts';
 import { getResourceNamePrefix } from '../constants/environment.ts';
 import { basicGuardrailConfig } from '../bedrock-guardrail-configs/basic-guardrail.ts';
@@ -153,7 +154,10 @@ export class AgenticAnswersAgentStack extends cdk.Stack {
   agentCode(githubToken: string): agentcore.AgentRuntimeArtifact {
     return agentCoreCodeAsset({
       packageName: 'agentic-answers-agent',
-      entrypoint: 'agentic_answers_agent/main.py',
+      entrypoint: agentCoreEntrypoint(
+        'agentic-answers-agent',
+        'AgenticAnswersAgent',
+      ),
       githubToken,
       extraDnfPackages: ['gcc', 'python3-devel', 'libjpeg-turbo-devel'],
     });
