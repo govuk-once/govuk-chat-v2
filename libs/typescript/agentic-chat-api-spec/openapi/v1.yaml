@@ -9,12 +9,12 @@ info:
     An experimental API for GOV.UK Chat v2, exploring an alternative to
     AG-UI. It takes inspiration from AG-UI, but is stateful, and gives
     clients a tight contract tailored to GOV.UK Chat.
-  version: 2026-12-14
+  version: '1'
   license:
     name: MIT
     identifier: MIT
 paths:
-  /agentic-chat/conversations:
+  /agentic-chat/v1/conversations:
     post:
       operationId: createConversation
       summary: Create a conversation
@@ -25,10 +25,6 @@ paths:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
           description: A UUID to represent an end user of the client application.
-        - in: header
-          name: api-version
-          schema:
-            $ref: '#/components/schemas/ApiVersionHeader'
       requestBody:
         content:
           application/json:
@@ -51,7 +47,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
-  /agentic-chat/conversations/{conversationId}:
+  /agentic-chat/v1/conversations/{conversationId}:
     get:
       operationId: showConversation
       summary: Show a conversation
@@ -67,19 +63,9 @@ paths:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
           description: A UUID to represent an end user of the client application.
-        - in: header
-          name: api-version
-          schema:
-            $ref: '#/components/schemas/ApiVersionHeader'
       responses:
         '200':
           description: The conversation.
-          headers:
-            vary:
-              required: true
-              description: The response depends on the api-version header.
-              schema:
-                $ref: '#/components/schemas/VaryApiVersionHeader'
           content:
             application/json:
               schema:
@@ -94,7 +80,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
-  /agentic-chat/conversations/{conversationId}/messages:
+  /agentic-chat/v1/conversations/{conversationId}/messages:
     get:
       operationId: listMessages
       summary: List a conversation's messages
@@ -114,19 +100,9 @@ paths:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
           description: A UUID to represent an end user of the client application.
-        - in: header
-          name: api-version
-          schema:
-            $ref: '#/components/schemas/ApiVersionHeader'
       responses:
         '200':
           description: A page of messages.
-          headers:
-            vary:
-              required: true
-              description: The response depends on the api-version header.
-              schema:
-                $ref: '#/components/schemas/VaryApiVersionHeader'
           content:
             application/json:
               schema:
@@ -177,10 +153,6 @@ paths:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
           description: A UUID to represent an end user of the client application.
-        - in: header
-          name: api-version
-          schema:
-            $ref: '#/components/schemas/ApiVersionHeader'
       requestBody:
         content:
           application/json:
@@ -417,7 +389,7 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/AssistantMessageUpdateEvent'
                         examples:
-                          - '{"type":"updateEvent","updateType":"assistantMessage","messageId":"9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d","addedAt":"2026-12-14T10:15:32Z","feedbackUrl":"/agentic-chat/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback"}'
+                          - '{"type":"updateEvent","updateType":"assistantMessage","messageId":"9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d","addedAt":"2026-12-14T10:15:32Z","feedbackUrl":"/agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback"}'
                     required:
                       - event
                       - data
@@ -454,7 +426,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
-  /agentic-chat/conversations/{conversationId}/messages/{messageId}/feedback:
+  /agentic-chat/v1/conversations/{conversationId}/messages/{messageId}/feedback:
     post:
       operationId: createFeedback
       summary: Add feedback to a message
@@ -475,10 +447,6 @@ paths:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
           description: A UUID to represent an end user of the client application.
-        - in: header
-          name: api-version
-          schema:
-            $ref: '#/components/schemas/ApiVersionHeader'
       requestBody:
         content:
           application/json:
@@ -512,13 +480,6 @@ components:
       format: uuid
       pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
       description: A UUID to represent an end user of the client application.
-    ApiVersionHeader:
-      type: string
-      const: 2026-12-14
-      description: |-
-        The version to serve. Optional, but always send it in
-        production: without it, the default version is served,
-        currently this one, which changes as new versions are released.
     CreateConversationRequest:
       type: object
       properties: {}
@@ -792,7 +753,7 @@ components:
       pattern: ^\/(?![/\\])\S*$
       description: A URL that starts with a slash, to append to the API's base URL.
       examples:
-        - /agentic-chat/conversations
+        - /agentic-chat/v1/conversations
     Conversation:
       type: object
       properties:
@@ -911,10 +872,6 @@ components:
             fieldErrors:
               content:
                 - 'Too big: expected string to have <=2000 characters'
-    VaryApiVersionHeader:
-      type: string
-      const: api-version
-      description: The response depends on the api-version header.
     MessagesPage:
       type: object
       properties:
@@ -1438,7 +1395,7 @@ components:
           updateType: assistantMessage
           messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
           addedAt: 2026-12-14T10:15:32Z
-          feedbackUrl: /agentic-chat/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
+          feedbackUrl: /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
     GuardrailTriggeredUpdateEvent:
       type: object
       properties:
