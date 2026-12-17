@@ -12,7 +12,7 @@ import {
 import { AssistantMessage, UserMessage } from '../messages.ts';
 import { BaseRelativeUrl } from '../urls.ts';
 
-const UpdateEventBase = z.looseObject({
+const UpdateEventBase = z.object({
   type: z.literal(eventType(UPDATE_EVENT)),
   updateType: z.string(),
 });

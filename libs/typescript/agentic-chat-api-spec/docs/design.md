@@ -156,8 +156,9 @@ whether it's a validation error with `details`.
   it's deployed. Links elsewhere, such as a source, are absolute.
 - Times are ISO 8601 in UTC.
 - A response object may have fields its schema doesn't list, so fields can be
-  added without a new version. Its schema is a loose object, which keeps
-  fields it doesn't know. A request object is strict, so the API rejects
+  added without a new version. Its schema is a `z.object()`, which the
+  OpenAPI document shows as allowing fields it doesn't list, while our code
+  drops them when parsing. A request object is strict, so the API rejects
   fields it doesn't know.
 
 ## Extending

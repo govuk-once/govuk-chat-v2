@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import { z } from 'zod';
-import { createDocument } from 'zod-openapi';
+import { createDocument, type ZodOpenApiObject } from 'zod-openapi';
 
 import type { ApiVersion } from '../api-versions.ts';
 import { apiEventSchemas, getSchema } from '../schemas/index.ts';
@@ -46,7 +46,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
       })
       .meta({ title: streamEventTitle(payload) });
 
-  return createDocument({
+  const definition: ZodOpenApiObject = {
     openapi: '3.2.0',
     info: {
       title: 'GOV.UK Chat - Agentic Chat API',
@@ -228,7 +228,38 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           },
         },
     },
+  };
+
+  return createDocument(definition, {
+    override: makeNonStrictObjectsExtensible,
   });
+}
+
+// Documents z.object() schemas, which are neither strict nor loose, as
+// allowing keys they don't list, so the API can add fields to responses
+// without breaking clients. Application code uses z.object() rather than
+// z.looseObject() so its types don't allow unknown keys, which would let
+// misspelt keys pass type-checking.
+function makeNonStrictObjectsExtensible({
+  jsonSchema,
+  zodSchema,
+}: {
+  jsonSchema: Record<string, unknown>;
+  zodSchema: unknown;
+}) {
+  if (!(
+    // Only z.object() has no catchall: z.strictObject() and
+    // z.looseObject() set one.
+    zodSchema instanceof z.ZodObject && zodSchema.def.catchall === undefined
+  )) {
+    return;
+  }
+
+  // Moved to the end, where a request schema has it, so a schema used in
+  // both a request and a response renders the same, and zod-openapi doesn't
+  // document it twice.
+  delete jsonSchema.additionalProperties;
+  jsonSchema.additionalProperties = {};
 }
 
 // Several updates share the type updateEvent, so each is told apart in API
