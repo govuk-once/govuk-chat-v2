@@ -48,13 +48,11 @@ It doesn't yet cover:
 
 ## Versioning
 
-The API is versioned by date, such as `2026-12-14`. A client sends the version
-it was built for in the `api-version` header. For convenience in development
-and debugging, the header is optional, and a request without it gets the
-default version. Production clients should always send it, as the default
-changes as new versions are released, and only the default version's document
-lists it as optional. The version is only ever in headers, never in the data,
-and each version has its own OpenAPI document.
+The API is versioned by integer, such as `1`. A client requests the version it
+was built for in the path, after `/agentic-chat`, as in
+`/agentic-chat/v1/conversations`. Every request names its version, and each
+version has its own OpenAPI document. The version is only ever in paths, never
+in the data.
 
 Client apps won't update quickly, and end users won't be forced to, so several
 versions will be in use at once. We aim to support two or three at a time. How
@@ -95,7 +93,8 @@ changes, rather than every part opting in to each version.
 
 A client is expected to:
 
-- send `api-version` and `end-user-id` on every request
+- request the version it was built for, and send `end-user-id`, on every
+  request
 - create a conversation before adding messages to it, and take every id from
   the server
 - follow the URLs the API gives, such as `messagesUrl`, `feedbackUrl` and a
@@ -153,7 +152,9 @@ whether it's a validation error with `details`.
 - Ids are UUIDs from the server, except where another system gives them, such
   as the agent's `invokeId`.
 - The API's links to itself are relative to its base URL, so they work however
-  it's deployed. Links elsewhere, such as a source, are absolute.
+  it's deployed. They're in the version the client requested, even for a
+  conversation started with another one. Links elsewhere, such as a source,
+  are absolute.
 - Times are ISO 8601 in UTC.
 - A response object may have fields its schema doesn't list, so fields can be
   added without a new version. Its schema is a loose object, which keeps
