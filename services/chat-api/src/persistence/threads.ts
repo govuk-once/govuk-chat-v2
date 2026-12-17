@@ -1,10 +1,9 @@
 import {
   absentOrExpired,
   cancellationCodes,
-  chatRegularRetention,
-  epochSeconds,
   threadStore,
 } from './thread-store.ts';
+import { chatRegularRetention, epochSeconds } from './chat-table.ts';
 
 export interface ThreadKey {
   endUserId: string;

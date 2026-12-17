@@ -2,10 +2,9 @@ import type { WhereAttributeSymbol } from 'electrodb';
 import {
   absentOrExpired,
   cancellationCodes,
-  chatRegularRetention,
-  epochSeconds,
   threadStore,
 } from './thread-store.ts';
+import { chatRegularRetention, epochSeconds } from './chat-table.ts';
 import {
   assistantTurnCommits,
   userTurnCommits,
