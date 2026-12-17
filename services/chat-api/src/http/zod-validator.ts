@@ -16,7 +16,7 @@ export type ValidatedHeadersEvent<T> = Omit<APIGatewayProxyEvent, 'headers'> & {
   headers: T;
 };
 
-function validateAgainstSchema<S extends z.ZodType>(
+export function validateAgainstSchema<S extends z.ZodType>(
   value: unknown,
   schema: S,
   target: string,
