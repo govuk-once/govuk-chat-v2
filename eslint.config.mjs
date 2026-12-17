@@ -43,6 +43,13 @@ export default defineConfig(
     },
   },
   {
+    files: ['libs/typescript/agentic-chat-api-spec/src/schemas/**/*.ts'],
+    rules: {
+      // Zod schemas nest a call for each level of the object they describe
+      'unicorn/max-nested-calls': 'off',
+    },
+  },
+  {
     files: ['**/vitest.config.ts', '**/playwright.config.ts'],
     rules: {
       // Config files export the result of a call (`defineConfig`)

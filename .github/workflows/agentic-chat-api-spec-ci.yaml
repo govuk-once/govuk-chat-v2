@@ -1,0 +1,89 @@
+name: Agentic Chat API Spec CI
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/actions/setup-node-pnpm-env/*'
+      - '.github/workflows/agentic-chat-api-spec-ci.yaml'
+      - '.nvmrc'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'libs/typescript/agentic-chat-api-spec/**'
+  pull_request:
+    paths:
+      - '.github/actions/setup-node-pnpm-env/*'
+      - '.github/workflows/agentic-chat-api-spec-ci.yaml'
+      - '.nvmrc'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'libs/typescript/agentic-chat-api-spec/**'
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Run tests
+        run: libs/typescript/agentic-chat-api-spec/scripts/test.sh
+
+  lint:
+    name: ESLint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Run ESLint
+        run: libs/typescript/agentic-chat-api-spec/scripts/lint-eslint.sh
+
+  openapi-lint:
+    name: OpenAPI lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Lint the OpenAPI documents
+        run: libs/typescript/agentic-chat-api-spec/scripts/lint-openapi-specs.sh
+
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Run formatter
+        run: libs/typescript/agentic-chat-api-spec/scripts/format.sh
+
+  typing:
+    name: Type checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Run type checks
+        run: libs/typescript/agentic-chat-api-spec/scripts/type-check.sh
+
+  openapi-specs:
+    name: OpenAPI specs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Check the OpenAPI specs are up to date
+        run: libs/typescript/agentic-chat-api-spec/scripts/generate-openapi-specs.sh

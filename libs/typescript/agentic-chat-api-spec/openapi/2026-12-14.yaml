@@ -1,0 +1,1515 @@
+# This is an auto-generated file - DO NOT EDIT BY HAND!
+# The main source file for this is src/openapi/document.ts
+# Regenerate it with scripts/generate-openapi-specs.sh
+
+openapi: 3.2.0
+info:
+  title: GOV.UK Chat - Agentic Chat API
+  description: |-
+    An experimental API for GOV.UK Chat v2, exploring an alternative to
+    AG-UI. It takes inspiration from AG-UI, but is stateful, and gives
+    clients a tight contract tailored to GOV.UK Chat.
+  version: 2026-12-14
+  license:
+    name: MIT
+    identifier: MIT
+paths:
+  /agentic-chat/conversations:
+    post:
+      operationId: createConversation
+      summary: Create a conversation
+      parameters:
+        - in: header
+          name: end-user-id
+          schema:
+            $ref: '#/components/schemas/EndUserIdHeader'
+          required: true
+          description: A UUID to represent an end user of the client application.
+        - in: header
+          name: api-version
+          schema:
+            $ref: '#/components/schemas/ApiVersionHeader'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConversationRequest'
+      responses:
+        '201':
+          description: The conversation created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /agentic-chat/conversations/{conversationId}:
+    get:
+      operationId: showConversation
+      summary: Show a conversation
+      parameters:
+        - in: path
+          name: conversationId
+          schema:
+            $ref: '#/components/schemas/ConversationIdPath'
+          required: true
+        - in: header
+          name: end-user-id
+          schema:
+            $ref: '#/components/schemas/EndUserIdHeader'
+          required: true
+          description: A UUID to represent an end user of the client application.
+        - in: header
+          name: api-version
+          schema:
+            $ref: '#/components/schemas/ApiVersionHeader'
+      responses:
+        '200':
+          description: The conversation.
+          headers:
+            vary:
+              required: true
+              description: The response depends on the api-version header.
+              schema:
+                $ref: '#/components/schemas/VaryApiVersionHeader'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /agentic-chat/conversations/{conversationId}/messages:
+    get:
+      operationId: listMessages
+      summary: List a conversation's messages
+      parameters:
+        - in: path
+          name: conversationId
+          schema:
+            $ref: '#/components/schemas/ConversationIdPath'
+          required: true
+        - in: query
+          name: cursor
+          schema:
+            $ref: '#/components/schemas/CursorQuery'
+        - in: header
+          name: end-user-id
+          schema:
+            $ref: '#/components/schemas/EndUserIdHeader'
+          required: true
+          description: A UUID to represent an end user of the client application.
+        - in: header
+          name: api-version
+          schema:
+            $ref: '#/components/schemas/ApiVersionHeader'
+      responses:
+        '200':
+          description: A page of messages.
+          headers:
+            vary:
+              required: true
+              description: The response depends on the api-version header.
+              schema:
+                $ref: '#/components/schemas/VaryApiVersionHeader'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagesPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      operationId: createMessage
+      summary: Add a message and stream the assistant message
+      description: |-
+        Adds the user's message to the conversation, invokes the agent
+        with it, and streams the assistant message as Server-Sent Events.
+
+        A stream opens with `invokeStartedEvent` and ends with exactly
+        one of `invokeSucceededEvent` or `invokeFailedEvent`. In
+        between come:
+
+        - block events, which build the assistant message as blocks, each
+          sent whole or streamed as it's generated. They're the blocks the
+          message is stored with, so a client renders it the same way when
+          it's fetched later as an earlier message.
+        - update events, which share the type `updateEvent` and report
+          changes of state while the message is generated, or as a side
+          effect of it. They aren't part of the message. A client can use
+          them to update metadata, such as a message's id, or make other
+          changes to its interface. Each one's `updateType` names the
+          kind of state change, so a client knows how to apply its data.
+
+        Events reporting what the agent is doing while it works aren't
+        defined yet.
+      parameters:
+        - in: path
+          name: conversationId
+          schema:
+            $ref: '#/components/schemas/ConversationIdPath'
+          required: true
+        - in: header
+          name: end-user-id
+          schema:
+            $ref: '#/components/schemas/EndUserIdHeader'
+          required: true
+          description: A UUID to represent an end user of the client application.
+        - in: header
+          name: api-version
+          schema:
+            $ref: '#/components/schemas/ApiVersionHeader'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMessageRequest'
+      responses:
+        '200':
+          description: The assistant message, as a stream of events.
+          content:
+            text/event-stream:
+              itemSchema:
+                anyOf:
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: invokeStartedEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/InvokeStartedEvent'
+                        examples:
+                          - '{"type":"invokeStartedEvent","invokeId":"3f0c8a52-6d1e-4b7a-9c2f-8e5d1a7b4c90"}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: invokeStartedEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: invokeSucceededEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/InvokeSucceededEvent'
+                        examples:
+                          - '{"type":"invokeSucceededEvent"}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: invokeSucceededEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: invokeFailedEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/InvokeFailedEvent'
+                        examples:
+                          - '{"type":"invokeFailedEvent","reason":"Agent timed
+                            out","content":{"type":"textContent","text":"Sorry,
+                            something went wrong. Try sending your message
+                            again.","format":"plain"}}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: invokeFailedEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: textBlockStartedEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/TextBlockStartedEvent'
+                        examples:
+                          - '{"type":"textBlockStartedEvent","blockId":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","format":"markdown"}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: textBlockStartedEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: textBlockDeltaEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/TextBlockDeltaEvent'
+                        examples:
+                          - '{"type":"textBlockDeltaEvent","blockId":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","delta":"You
+                            can claim "}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: textBlockDeltaEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: textBlockEndedEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/TextBlockEndedEvent'
+                        examples:
+                          - '{"type":"textBlockEndedEvent","blockId":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e"}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: textBlockEndedEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: textBlockEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/TextBlockEvent'
+                        examples:
+                          - '{"type":"textBlockEvent","block":{"id":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","type":"textBlock","content":{"type":"textContent","text":"You
+                            can claim **Carer’s Allowance** if you care for
+                            someone at least 35 hours a
+                            week.","format":"markdown"}}}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: textBlockEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: componentBlockStartedEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/ComponentBlockStartedEvent'
+                        examples:
+                          - '{"type":"componentBlockStartedEvent","blockId":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","componentBlockType":"sourcesSummary"}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: componentBlockStartedEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: componentBlockSnapshotEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/ComponentBlockSnapshotEvent'
+                        examples:
+                          - '{"type":"componentBlockSnapshotEvent","blockId":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Car"}]}}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: componentBlockSnapshotEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: componentBlockEndedEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/ComponentBlockEndedEvent'
+                        examples:
+                          - '{"type":"componentBlockEndedEvent","blockId":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","block":{"id":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","type":"componentBlock","componentBlockType":"sourcesSummary","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Carer’s
+                            Allowance"}]}}}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: componentBlockEndedEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: componentBlockEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/ComponentBlockEvent'
+                        examples:
+                          - '{"type":"componentBlockEvent","block":{"id":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","type":"componentBlock","componentBlockType":"sourcesSummary","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Carer’s
+                            Allowance"}]}}}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: componentBlockEvent
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: updateEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/UserMessageUpdateEvent'
+                        examples:
+                          - '{"type":"updateEvent","updateType":"userMessage","messageId":"9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d","addedAt":"2026-12-14T10:15:30Z"}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: 'updateEvent: userMessage'
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: updateEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/AssistantMessageUpdateEvent'
+                        examples:
+                          - '{"type":"updateEvent","updateType":"assistantMessage","messageId":"9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d","addedAt":"2026-12-14T10:15:32Z","feedbackUrl":"/agentic-chat/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback"}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: 'updateEvent: assistantMessage'
+                  - type: object
+                    properties:
+                      event:
+                        type: string
+                        const: updateEvent
+                      data:
+                        type: string
+                        contentMediaType: application/json
+                        contentSchema:
+                          $ref: '#/components/schemas/GuardrailTriggeredUpdateEvent'
+                        examples:
+                          - '{"type":"updateEvent","updateType":"guardrailTriggered","source":"assistantMessage","clearAssistantMessage":true}'
+                    required:
+                      - event
+                      - data
+                    additionalProperties: false
+                    title: 'updateEvent: guardrailTriggered'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /agentic-chat/conversations/{conversationId}/messages/{messageId}/feedback:
+    post:
+      operationId: createFeedback
+      summary: Add feedback to a message
+      parameters:
+        - in: path
+          name: messageId
+          schema:
+            $ref: '#/components/schemas/MessageIdPath'
+          required: true
+        - in: path
+          name: conversationId
+          schema:
+            $ref: '#/components/schemas/ConversationIdPath'
+          required: true
+        - in: header
+          name: end-user-id
+          schema:
+            $ref: '#/components/schemas/EndUserIdHeader'
+          required: true
+          description: A UUID to represent an end user of the client application.
+        - in: header
+          name: api-version
+          schema:
+            $ref: '#/components/schemas/ApiVersionHeader'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFeedbackRequest'
+      responses:
+        '201':
+          description: A record of the feedback.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feedback'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+components:
+  schemas:
+    EndUserIdHeader:
+      type: string
+      format: uuid
+      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      description: A UUID to represent an end user of the client application.
+    ApiVersionHeader:
+      type: string
+      const: 2026-12-14
+      description: |-
+        The version to serve. Optional, but always send it in
+        production: without it, the default version is served,
+        currently this one, which changes as new versions are released.
+    CreateConversationRequest:
+      type: object
+      properties: {}
+      additionalProperties: false
+    ConversationIdPath:
+      type: string
+      format: uuid
+      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+    CursorQuery:
+      type: string
+      format: base64url
+      contentEncoding: base64url
+      pattern: ^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$
+      description: |-
+        A server side generated pagination key, from `earlierMessagesUrl` or
+        `laterMessagesUrl`. Without one, the page returns just the latest
+        messages.
+    CreateMessageRequest:
+      oneOf:
+        - $ref: '#/components/schemas/TextInput'
+      description: |-
+        What the end user sends as a message. Only text for now. Later versions
+        may add other kinds of input, such as answers to a component, uploads,
+        or a combination.
+      type: object
+      discriminator:
+        propertyName: type
+        mapping:
+          textInput: '#/components/schemas/TextInput'
+    TextInput:
+      type: object
+      properties:
+        idempotencyKey:
+          description: |-
+            A key the client generates, so that if it sends the request again,
+            such as after a lost connection, the API only acts on it once.
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        type:
+          type: string
+          const: textInput
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        format:
+          default: plain
+          type: string
+          const: plain
+      required:
+        - type
+        - content
+      additionalProperties: false
+      description: Free text the end user typed.
+    MessageIdPath:
+      type: string
+      format: uuid
+      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+    CreateFeedbackRequest:
+      type: object
+      properties:
+        reaction:
+          $ref: '#/components/schemas/Reaction'
+      required:
+        - reaction
+      additionalProperties: false
+    Reaction:
+      type: string
+      enum:
+        - positive
+        - negative
+    TextContent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: textContent
+        text:
+          type: string
+        format:
+          type: string
+          enum:
+            - markdown
+            - plain
+          description: Instruction for how a client should render this text.
+      required:
+        - type
+        - text
+        - format
+      additionalProperties: {}
+    TextBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        type:
+          type: string
+          const: textBlock
+        content:
+          $ref: '#/components/schemas/TextContent'
+      required:
+        - id
+        - type
+        - content
+      additionalProperties: {}
+      description: |-
+        Text to render in the format its content gives, such as Markdown. It
+        holds what the end user types and what the assistant writes.
+    ComponentBlock:
+      oneOf:
+        - $ref: '#/components/schemas/GuardrailNoticeComponentBlock'
+        - $ref: '#/components/schemas/OutOfScopeNoticeComponentBlock'
+        - $ref: '#/components/schemas/SourcesSummaryComponentBlock'
+      description: |-
+        A block to render as a predefined UI component. `componentBlockType`
+        says which component it is, and `data` gives its attributes.
+
+        A client is expected to render every component in its API version. One
+        that can't, such as while it's partway through supporting a version,
+        shows the block's `fallbackContent` instead, or nothing if it has
+        none. A client is never sent a component from a newer API version: it
+        gets a fallback block in its place.
+      type: object
+      discriminator:
+        propertyName: componentBlockType
+        mapping:
+          guardrailNotice: '#/components/schemas/GuardrailNoticeComponentBlock'
+          outOfScopeNotice: '#/components/schemas/OutOfScopeNoticeComponentBlock'
+          sourcesSummary: '#/components/schemas/SourcesSummaryComponentBlock'
+    GuardrailNoticeComponentBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        type:
+          type: string
+          const: componentBlock
+        componentBlockType:
+          type: string
+          const: guardrailNotice
+        data:
+          type: object
+          properties:
+            content:
+              $ref: '#/components/schemas/TextContent'
+          required:
+            - content
+          additionalProperties: {}
+        fallbackContent:
+          description: >-
+            The component as text, for a client that can't render it. The API
+            also
+
+            makes it into a fallback block for a client on an older API version.
+
+            Without it, those clients show nothing for the block.
+          $ref: '#/components/schemas/TextContent'
+      required:
+        - id
+        - type
+        - componentBlockType
+        - data
+      additionalProperties: {}
+      description: |-
+        **Example only:** this component and its data need review before use.
+
+        A notice that a guardrail blocked the end user's message or the
+        assistant's.
+    OutOfScopeNoticeComponentBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        type:
+          type: string
+          const: componentBlock
+        componentBlockType:
+          type: string
+          const: outOfScopeNotice
+        data:
+          type: object
+          properties:
+            content:
+              $ref: '#/components/schemas/TextContent'
+          required:
+            - content
+          additionalProperties: {}
+        fallbackContent:
+          description: >-
+            The component as text, for a client that can't render it. The API
+            also
+
+            makes it into a fallback block for a client on an older API version.
+
+            Without it, those clients show nothing for the block.
+          $ref: '#/components/schemas/TextContent'
+      required:
+        - id
+        - type
+        - componentBlockType
+        - data
+      additionalProperties: {}
+      description: |-
+        **Example only:** this component and its data need review before use.
+
+        A notice that the end user's message is outside what GOV.UK Chat can
+        help with. It's only worth a component if it's shown differently to
+        text; otherwise a text block would do.
+    SourcesSummaryComponentBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        type:
+          type: string
+          const: componentBlock
+        componentBlockType:
+          type: string
+          const: sourcesSummary
+        data:
+          type: object
+          properties:
+            sources:
+              minItems: 1
+              type: array
+              items:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    format: uri
+                  title:
+                    type: string
+                required:
+                  - url
+                  - title
+                additionalProperties: {}
+          required:
+            - sources
+          additionalProperties: {}
+        fallbackContent:
+          description: >-
+            The component as text, for a client that can't render it. The API
+            also
+
+            makes it into a fallback block for a client on an older API version.
+
+            Without it, those clients show nothing for the block.
+          $ref: '#/components/schemas/TextContent'
+      required:
+        - id
+        - type
+        - componentBlockType
+        - data
+      additionalProperties: {}
+      description: |-
+        **Example only:** this component and its data need review before use.
+
+        The web pages used to produce the assistant message.
+    BaseRelativeUrl:
+      type: string
+      pattern: ^\/(?![/\\])\S*$
+      description: A URL that starts with a slash, to append to the API's base URL.
+      examples:
+        - /agentic-chat/conversations
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        type:
+          type: string
+          const: conversation
+        firstMessageAt:
+          description: |-
+            The `addedAt` of the conversation's first message, absent
+            before it has one.
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        lastMessageAt:
+          description: |-
+            The `addedAt` of the conversation's latest message, absent
+            before it has one.
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        messagesUrl:
+          description: The base relative URL to the conversation's latest messages.
+          $ref: '#/components/schemas/BaseRelativeUrl'
+      required:
+        - id
+        - type
+        - messagesUrl
+      additionalProperties: {}
+      description: An end user's conversation with the chat agent.
+    HttpError:
+      type: object
+      properties:
+        type:
+          type: string
+          const: error
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: The response's HTTP status code.
+        message:
+          type: string
+        errorType:
+          type: string
+          const: general
+      required:
+        - type
+        - status
+        - message
+        - errorType
+      additionalProperties: {}
+      description: The JSON body of an HTTP error response.
+      examples:
+        - type: error
+          status: 404
+          errorType: general
+          message: Conversation not found
+    HttpValidationError:
+      type: object
+      properties:
+        type:
+          type: string
+          const: error
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: The response's HTTP status code.
+        message:
+          type: string
+        errorType:
+          type: string
+          const: validation
+        details:
+          type: object
+          properties:
+            formErrors:
+              type: array
+              items:
+                type: string
+              description: Problems with the input as a whole.
+            fieldErrors:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+              description: Problems with each field, by its name.
+          required:
+            - formErrors
+            - fieldErrors
+          additionalProperties: {}
+      required:
+        - type
+        - status
+        - message
+        - errorType
+        - details
+      additionalProperties: {}
+      description: |-
+        The JSON body of an HTTP error response for invalid input, with the
+        problems set out in `details`.
+      examples:
+        - type: error
+          status: 422
+          errorType: validation
+          message: Unprocessable Content
+          details:
+            formErrors: []
+            fieldErrors:
+              content:
+                - 'Too big: expected string to have <=2000 characters'
+    VaryApiVersionHeader:
+      type: string
+      const: api-version
+      description: The response depends on the api-version header.
+    MessagesPage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: messagesPage
+        messages:
+          maxItems: 100
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+        earlierMessagesUrl:
+          description: >-
+            The base relative URL to the page before this one, absent at the
+            start
+
+            of the conversation.
+          $ref: '#/components/schemas/BaseRelativeUrl'
+        laterMessagesUrl:
+          description: >-
+            The base relative URL to the page after this one, absent at the
+            latest
+
+            message.
+          $ref: '#/components/schemas/BaseRelativeUrl'
+      required:
+        - type
+        - messages
+      additionalProperties: {}
+      description: Up to 100 of a conversation's messages, oldest first.
+    Message:
+      oneOf:
+        - $ref: '#/components/schemas/UserMessage'
+        - $ref: '#/components/schemas/AssistantMessage'
+      description: |-
+        A message in a conversation, told apart by who sent it in
+        `messageType`. Later versions may add other senders, such as system
+        messages or human assistants.
+      type: object
+      discriminator:
+        propertyName: messageType
+        mapping:
+          user: '#/components/schemas/UserMessage'
+          assistant: '#/components/schemas/AssistantMessage'
+    UserMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        type:
+          type: string
+          const: message
+        messageType:
+          type: string
+          const: user
+        addedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: When the message reached the API.
+        blocks:
+          minItems: 1
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/TextBlock'
+            description: |-
+              Only text for now. Later versions may add blocks for other kinds
+              of input, such as answers to a component or uploads.
+            type: object
+            discriminator:
+              propertyName: type
+              mapping:
+                textBlock: '#/components/schemas/TextBlock'
+      required:
+        - id
+        - type
+        - messageType
+        - addedAt
+        - blocks
+      additionalProperties: {}
+      description: A message the end user sent.
+    AssistantMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        type:
+          type: string
+          const: message
+        messageType:
+          type: string
+          const: assistant
+        addedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: When the agent started the message.
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Block'
+        feedback:
+          $ref: '#/components/schemas/Feedback'
+        feedbackUrl:
+          description: >-
+            The base relative URL to give feedback on the message, absent once
+            it
+
+            has feedback.
+          $ref: '#/components/schemas/BaseRelativeUrl'
+      required:
+        - id
+        - type
+        - messageType
+        - addedAt
+        - blocks
+      additionalProperties: {}
+      description: A message from the assistant, GOV.UK Chat's AI agent.
+    Block:
+      oneOf:
+        - $ref: '#/components/schemas/TextBlock'
+        - $ref: '#/components/schemas/ComponentBlock'
+        - $ref: '#/components/schemas/FallbackBlock'
+      description: |-
+        A part of a message for a client to render, such as text or a UI
+        component. A client renders a message's blocks in order. A message is
+        stored with the blocks it was streamed as, so it renders the same way
+        when it's fetched later.
+      type: object
+      discriminator:
+        propertyName: type
+        mapping:
+          textBlock: '#/components/schemas/TextBlock'
+          componentBlock: '#/components/schemas/ComponentBlock'
+          fallbackBlock: '#/components/schemas/FallbackBlock'
+    FallbackBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        type:
+          type: string
+          const: fallbackBlock
+        content:
+          $ref: '#/components/schemas/TextContent'
+        reason:
+          type: string
+          description: >-
+            Why the block was replaced, for debugging rather than for clients to
+            act
+
+            on.
+      required:
+        - id
+        - type
+        - content
+        - reason
+      additionalProperties: {}
+      description: |-
+        Text in place of a block from a newer API version than the client's,
+        made from its `fallbackContent`. This happens when a conversation is
+        read on an older client than it was written on, such as after switching
+        device. A block without `fallbackContent` is left out instead.
+    Feedback:
+      type: object
+      properties:
+        type:
+          type: string
+          const: feedback
+        reaction:
+          $ref: '#/components/schemas/Reaction'
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+      required:
+        - type
+        - reaction
+        - createdAt
+      additionalProperties: {}
+      description: Feedback a user applied to an assistant message.
+    InvokeStartedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: invokeStartedEvent
+        invokeId:
+          type: string
+          minLength: 1
+          description: |-
+            The agent's id for the invocation, in whatever format the agent
+            gives it.
+      required:
+        - type
+        - invokeId
+      additionalProperties: {}
+      description: The agent has been invoked with the user's message.
+      examples:
+        - type: invokeStartedEvent
+          invokeId: 3f0c8a52-6d1e-4b7a-9c2f-8e5d1a7b4c90
+    InvokeSucceededEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: invokeSucceededEvent
+      required:
+        - type
+      additionalProperties: {}
+      description: The agent's invocation succeeded.
+      examples:
+        - type: invokeSucceededEvent
+    InvokeFailedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: invokeFailedEvent
+        reason:
+          description: |-
+            Why the invocation failed, for debugging rather than for clients to
+            act on.
+          type: string
+        content:
+          description: Content to render to the user about the failure.
+          $ref: '#/components/schemas/TextContent'
+      required:
+        - type
+      additionalProperties: {}
+      description: The agent invocation failed and user needs informing.
+      examples:
+        - type: invokeFailedEvent
+          reason: Agent timed out
+          content:
+            type: textContent
+            text: Sorry, something went wrong. Try sending your message again.
+            format: plain
+    TextBlockStartedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: textBlockStartedEvent
+        blockId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        format:
+          type: string
+          enum:
+            - markdown
+            - plain
+          description: Instruction for how a client should render this text.
+      required:
+        - type
+        - blockId
+        - format
+      additionalProperties: {}
+      description: |-
+        A text block has started streaming, in the format given. Its text
+        follows as deltas.
+      examples:
+        - type: textBlockStartedEvent
+          blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
+          format: markdown
+    TextBlockDeltaEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: textBlockDeltaEvent
+        blockId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        delta:
+          type: string
+          minLength: 1
+          description: Text to add to the end of the block's text.
+      required:
+        - type
+        - blockId
+        - delta
+      additionalProperties: {}
+      description: More of a streamed text block's text.
+      examples:
+        - type: textBlockDeltaEvent
+          blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
+          delta: 'You can claim '
+    TextBlockEndedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: textBlockEndedEvent
+        blockId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      required:
+        - type
+        - blockId
+      additionalProperties: {}
+      description: |-
+        A streamed text block is complete. A client can use it to finish
+        rendering the block, such as to announce it to screen readers.
+      examples:
+        - type: textBlockEndedEvent
+          blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
+    TextBlockEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: textBlockEvent
+        block:
+          $ref: '#/components/schemas/TextBlock'
+      required:
+        - type
+        - block
+      additionalProperties: {}
+      description: A whole text block, sent at once rather than streamed.
+      examples:
+        - type: textBlockEvent
+          block:
+            id: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
+            type: textBlock
+            content:
+              type: textContent
+              text:
+                You can claim **Carer’s Allowance** if you care for someone at least 35
+                hours a week.
+              format: markdown
+    ComponentBlockStartedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: componentBlockStartedEvent
+        blockId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        componentBlockType:
+          type: string
+          enum:
+            - guardrailNotice
+            - outOfScopeNotice
+            - sourcesSummary
+      required:
+        - type
+        - blockId
+        - componentBlockType
+      additionalProperties: {}
+      description: |-
+        A component block has started streaming. Its `componentBlockType`
+        says which component it is, before the data arrives as snapshots. A
+        client can use it to start rendering the component, such as with a
+        loading state.
+      examples:
+        - type: componentBlockStartedEvent
+          blockId: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
+          componentBlockType: sourcesSummary
+    ComponentBlockSnapshotEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: componentBlockSnapshotEvent
+        blockId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        data:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+          description: |-
+            The block's data so far, replacing any earlier snapshot. It may be
+            incomplete, so it isn't checked against the block's schema.
+      required:
+        - type
+        - blockId
+        - data
+      additionalProperties: {}
+      description: A streamed component block's data so far.
+      examples:
+        - type: componentBlockSnapshotEvent
+          blockId: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
+          data:
+            sources:
+              - url: https://www.gov.uk/carers-allowance
+                title: Car
+    ComponentBlockEndedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: componentBlockEndedEvent
+        blockId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        block:
+          $ref: '#/components/schemas/ComponentBlock'
+      required:
+        - type
+        - blockId
+        - block
+      additionalProperties: {}
+      description: |-
+        A streamed component block is complete, carrying the whole, valid
+        block. A client can use it to end any loading state.
+      examples:
+        - type: componentBlockEndedEvent
+          blockId: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
+          block:
+            id: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
+            type: componentBlock
+            componentBlockType: sourcesSummary
+            data:
+              sources:
+                - url: https://www.gov.uk/carers-allowance
+                  title: Carer’s Allowance
+    ComponentBlockEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: componentBlockEvent
+        block:
+          $ref: '#/components/schemas/ComponentBlock'
+      required:
+        - type
+        - block
+      additionalProperties: {}
+      description: A whole component block, sent at once rather than streamed.
+      examples:
+        - type: componentBlockEvent
+          block:
+            id: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
+            type: componentBlock
+            componentBlockType: sourcesSummary
+            data:
+              sources:
+                - url: https://www.gov.uk/carers-allowance
+                  title: Carer’s Allowance
+    UserMessageUpdateEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: updateEvent
+        updateType:
+          type: string
+          const: userMessage
+        messageId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        addedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: When the message reached the API.
+      required:
+        - type
+        - updateType
+        - messageId
+      additionalProperties: {}
+      description: |-
+        What the server knows about the user message, such as its id, so the
+        client can keep its copy in step.
+      examples:
+        - type: updateEvent
+          updateType: userMessage
+          messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
+          addedAt: 2026-12-14T10:15:30Z
+    AssistantMessageUpdateEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: updateEvent
+        updateType:
+          type: string
+          const: assistantMessage
+        messageId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        addedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: When the agent started the message.
+        feedbackUrl:
+          description: |-
+            The base relative URL to give feedback on the message, sent once the
+            message is complete and stored.
+          $ref: '#/components/schemas/BaseRelativeUrl'
+      required:
+        - type
+        - updateType
+        - messageId
+      additionalProperties: {}
+      description: |-
+        What the server knows about the assistant message, such as its id, so
+        the client can keep its copy in step.
+      examples:
+        - type: updateEvent
+          updateType: assistantMessage
+          messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
+          addedAt: 2026-12-14T10:15:32Z
+          feedbackUrl: /agentic-chat/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
+    GuardrailTriggeredUpdateEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: updateEvent
+        updateType:
+          type: string
+          const: guardrailTriggered
+        source:
+          type: string
+          enum:
+            - userMessage
+            - assistantMessage
+          description: Whose message triggered the guardrail.
+        clearAssistantMessage:
+          description: Whether to clear the assistant message streamed so far.
+          type: boolean
+      required:
+        - type
+        - updateType
+        - source
+      additionalProperties: {}
+      description: A guardrail was triggered by the end user's or the assistant's message.
+      examples:
+        - type: updateEvent
+          updateType: guardrailTriggered
+          source: assistantMessage
+          clearAssistantMessage: true
+  responses:
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    UnsupportedMediaType:
+      description: Unsupported Media Type
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    UnprocessableContent:
+      description: Unprocessable Content
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: '#/components/schemas/HttpValidationError'
+              - $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: Too Many Requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    InternalServerError:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Conflict:
+      description: Conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
