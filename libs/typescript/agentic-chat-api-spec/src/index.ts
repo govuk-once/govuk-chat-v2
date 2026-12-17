@@ -4,6 +4,7 @@ export {
   SUPPORTED_API_VERSIONS,
 } from './api-versions.ts';
 export { parseApiVersion } from './api-version-helpers.ts';
+export { buildUrl } from './api-urls.ts';
 export {
   agentEventSchemas,
   apiEventSchemas,
