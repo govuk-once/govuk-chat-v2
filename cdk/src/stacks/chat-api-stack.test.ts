@@ -2,6 +2,7 @@ import * as cdk from 'aws-cdk-lib';
 import baseContext from '../../cdk.json' with { type: 'json' };
 import { Tags, Template, Match } from 'aws-cdk-lib/assertions';
 import { vi, describe, expect, it, afterEach } from 'vitest';
+import { SUPPORTED_API_VERSIONS } from '@govuk-chat-v2/agentic-chat-api-spec';
 import { ChatApiStack } from './chat-api-stack.ts';
 
 const context = {
@@ -312,6 +313,56 @@ describe('ChatApiStack', () => {
         AuthorizationScopes: ['chat-api/invoke'],
       });
     });
+
+    it.each(SUPPORTED_API_VERSIONS)(
+      'exposes POST /agentic-chat/v$version/conversations from its lambda',
+      ({ version }) => {
+        const template = stackTemplate();
+
+        const [agenticChatResourceId] = Object.keys(
+          template.findResources('AWS::ApiGateway::Resource', {
+            Properties: { PathPart: 'agentic-chat' },
+          }),
+        );
+        const [apiVersionResourceId] = Object.keys(
+          template.findResources('AWS::ApiGateway::Resource', {
+            Properties: {
+              PathPart: `v${version}`,
+              ParentId: { Ref: agenticChatResourceId },
+            },
+          }),
+        );
+        const [conversationsResourceId] = Object.keys(
+          template.findResources('AWS::ApiGateway::Resource', {
+            Properties: {
+              PathPart: 'conversations',
+              ParentId: { Ref: apiVersionResourceId },
+            },
+          }),
+        );
+        const [functionId] = Object.keys(
+          template.findResources('AWS::Lambda::Function', {
+            Properties: {
+              FunctionName: Match.stringLikeRegexp(
+                'chat-api-agentic-create-conversation',
+              ),
+            },
+          }),
+        );
+
+        template.hasResourceProperties('AWS::ApiGateway::Method', {
+          HttpMethod: 'POST',
+          ResourceId: { Ref: conversationsResourceId },
+          Integration: Match.objectLike({
+            Uri: Match.objectLike({
+              'Fn::Join': Match.arrayWith([
+                Match.arrayWith([{ 'Fn::GetAtt': [functionId, 'Arn'] }]),
+              ]),
+            }),
+          }),
+        });
+      },
+    );
 
     it('requires Cognito auth on POST requests', () => {
       const template = stackTemplate();
