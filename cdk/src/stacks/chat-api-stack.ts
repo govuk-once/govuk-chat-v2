@@ -436,7 +436,20 @@ export class ChatApiStack extends cdk.Stack {
     environment?: { [key: string]: string },
     timeout: cdk.Duration = BUFFERED_LAMBDA_TIMEOUT,
   ): NodejsFunction {
-    const nameSuffix = handlerPath.replaceAll(/[^a-zA-Z0-9-]/g, '-');
+    return this.chatApiFunction(
+      handlerPath.replaceAll(/[^a-zA-Z0-9-]/g, '-'),
+      `handlers/${handlerPath}`,
+      environment,
+      timeout,
+    );
+  }
+
+  chatApiFunction(
+    nameSuffix: string,
+    entryPath: string,
+    environment: { [key: string]: string } | undefined,
+    timeout: cdk.Duration,
+  ): NodejsFunction {
     const functionName = `${getResourceNamePrefix()}-chat-api-${nameSuffix}`;
 
     return new NodejsFunction(this, functionName, {
@@ -450,7 +463,7 @@ export class ChatApiStack extends cdk.Stack {
       },
       entry: path.resolve(
         repositoryRoot(),
-        `services/chat-api/src/handlers/${handlerPath}`,
+        `services/chat-api/src/${entryPath}`,
       ),
       handler: 'handler',
     });
