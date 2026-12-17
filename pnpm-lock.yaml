@@ -281,6 +281,9 @@ importers:
       '@aws-sdk/lib-dynamodb':
         specifier: ^3.1125.0
         version: 3.1125.0(@aws-sdk/client-dynamodb@3.1184.0)
+      '@govuk-chat-v2/agentic-chat-api-spec':
+        specifier: workspace:*
+        version: link:../../libs/typescript/agentic-chat-api-spec
       '@middy/core':
         specifier: ^7.9.2
         version: 7.9.2
