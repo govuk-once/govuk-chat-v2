@@ -6,7 +6,7 @@
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "devDependencies": {
-    "@aws/agentcore": "~0.31.1",
+    "@aws/agentcore": "~1.6.0",
     "@eslint/js": "^10.0.1",
     "@tsconfig/node24": "^24.0.6",
     "@types/node": "^26.6.6",
