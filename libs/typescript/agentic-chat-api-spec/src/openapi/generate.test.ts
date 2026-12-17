@@ -11,14 +11,14 @@ vi.mock('node:fs', () => ({
 }));
 
 vi.mock('../api-version-helpers.ts', () => ({
-  allApiVersions: () => ['2000-01-01', '2000-02-01'],
+  allApiVersions: () => [1, 2],
 }));
 
-vi.mock('../api-versions.ts', () => ({ DEFAULT_API_VERSION: '2000-01-01' }));
+vi.mock('../api-versions.ts', () => ({ DEFAULT_API_VERSION: 1 }));
 
 vi.mock('./document.ts', () => ({
-  buildOpenApiDocument: (apiVersion: string) => ({
-    info: { version: apiVersion },
+  buildOpenApiDocument: (apiVersion: number) => ({
+    info: { version: String(apiVersion) },
   }),
 }));
 
@@ -48,9 +48,9 @@ describe('generate', () => {
     const written = await runGenerate();
 
     expect(written).toHaveLength(2);
-    for (const [index, version] of ['2000-01-01', '2000-02-01'].entries()) {
+    for (const [index, version] of ['1', '2'].entries()) {
       expect(written[index].path).toMatch(
-        new RegExp(String.raw`/openapi/${version}\.yaml$`),
+        new RegExp(String.raw`/openapi/v${version}\.yaml$`),
       );
       expect(parse(written[index].contents).info.version).toBe(version);
     }
@@ -60,7 +60,7 @@ describe('generate', () => {
     await runGenerate();
 
     expect(symlinkSync).toHaveBeenCalledWith(
-      '2000-01-01.yaml',
+      'v1.yaml',
       expect.objectContaining({
         pathname: expect.stringMatching(/\/openapi\/default\.yaml$/),
       }),

@@ -3,57 +3,24 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   allApiVersions,
   apiVersionRange,
-  getSupportedApiVersion,
-  isSupportedApiVersion,
-  resolveApiVersion,
-  UnsupportedApiVersionError,
+  parseApiVersion,
 } from './api-version-helpers.ts';
 import type { ApiVersion } from './api-versions.ts';
-import { SUPPORTED_API_VERSIONS, versions } from './test-utils/api-versions.ts';
+import { versions } from './test-utils/api-versions.ts';
 
 vi.mock('./api-versions.ts', () => import('./test-utils/api-versions.ts'));
 
-describe('isSupportedApiVersion', () => {
-  it('is true for a supported version', () => {
-    expect(isSupportedApiVersion(versions.newer)).toBe(true);
+describe('parseApiVersion', () => {
+  it.each(['2', 'v2'])('returns the supported version for %j', (value) => {
+    expect(parseApiVersion(value)).toBe(versions.newer);
   });
 
-  it('is false for a version that is not supported', () => {
-    expect(isSupportedApiVersion('1999-01-01')).toBe(false);
-  });
-});
-
-describe('resolveApiVersion', () => {
-  it.each([undefined, ''])(
-    'returns the default version when %j is requested',
-    (requested) => {
-      expect(resolveApiVersion(requested)).toBe(versions.older);
+  it.each(['99', 'v99', 'version2', '2.0', ''])(
+    'returns undefined for %j',
+    (value) => {
+      expect(parseApiVersion(value)).toBeUndefined();
     },
   );
-
-  it('returns a requested version that is supported', () => {
-    expect(resolveApiVersion(versions.newer)).toBe(versions.newer);
-  });
-
-  it('throws for a requested version that is not supported', () => {
-    expect(() => resolveApiVersion('1999-01-01')).toThrow(
-      UnsupportedApiVersionError,
-    );
-  });
-});
-
-describe('getSupportedApiVersion', () => {
-  it('returns the supported version that matches', () => {
-    expect(getSupportedApiVersion(versions.newer)).toEqual(
-      SUPPORTED_API_VERSIONS[1],
-    );
-  });
-
-  it('throws for a version that is not supported', () => {
-    expect(() => getSupportedApiVersion('1999-01-01')).toThrow(
-      UnsupportedApiVersionError,
-    );
-  });
 });
 
 describe('allApiVersions', () => {
@@ -68,7 +35,7 @@ describe('allApiVersions', () => {
 
 describe('apiVersionRange', () => {
   const { older, newer, newest } = versions;
-  const unsupported = '1999-01-01' as ApiVersion;
+  const unsupported = 99 as ApiVersion;
 
   it('returns every version when neither first nor last is given', () => {
     expect(apiVersionRange({})).toEqual([older, newer, newest]);
@@ -96,7 +63,7 @@ describe('apiVersionRange', () => {
   it.each([{ first: unsupported }, { last: unsupported }])(
     'throws for a version that is not supported in %j',
     (range) => {
-      expect(() => apiVersionRange(range)).toThrow(UnsupportedApiVersionError);
+      expect(() => apiVersionRange(range)).toThrow(RangeError);
     },
   );
 

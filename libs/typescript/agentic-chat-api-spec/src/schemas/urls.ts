@@ -13,6 +13,6 @@ export const BaseRelativeUrl = registerSchema(
     .meta({
       description:
         "A URL that starts with a slash, to append to the API's base URL.",
-      examples: ['/agentic-chat/conversations'],
+      examples: ['/agentic-chat/v1/conversations'],
     }),
 );

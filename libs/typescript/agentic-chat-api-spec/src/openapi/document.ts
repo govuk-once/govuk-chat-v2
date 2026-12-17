@@ -8,12 +8,7 @@ import { errorResponses } from './errors.ts';
 
 export function buildOpenApiDocument(apiVersion: ApiVersion) {
   const schema = (name: string) => getSchema(name, apiVersion);
-  const cacheableResponseHeaders = z.object({
-    vary: z.literal('api-version').meta({
-      id: 'VaryApiVersionHeader',
-      description: 'The response depends on the api-version header.',
-    }),
-  });
+  const basePath = `/agentic-chat/v${apiVersion}`;
   const errors = errorResponses(apiVersion);
   const commonErrors = {
     '401': errors.unauthorized,
@@ -24,7 +19,6 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
 
   const commonHeaderParameters = z.object({
     'end-user-id': schema('EndUserIdHeader'),
-    'api-version': schema('ApiVersionHeader'),
   });
 
   const apiEvents = apiEventSchemas(apiVersion);
@@ -55,14 +49,14 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
         AG-UI. It takes inspiration from AG-UI, but is stateful, and gives
         clients a tight contract tailored to GOV.UK Chat.
       `,
-      version: apiVersion,
+      version: String(apiVersion),
       license: { name: 'MIT', identifier: 'MIT' },
     },
     components: {
       schemas: Object.fromEntries(apiEvents),
     },
     paths: {
-      '/agentic-chat/conversations': {
+      [basePath + '/conversations']: {
         post: {
           operationId: 'createConversation',
           summary: 'Create a conversation',
@@ -90,7 +84,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           },
         },
       },
-      '/agentic-chat/conversations/{conversationId}': {
+      [basePath + '/conversations/{conversationId}']: {
         get: {
           operationId: 'showConversation',
           summary: 'Show a conversation',
@@ -101,7 +95,6 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           responses: {
             '200': {
               description: 'The conversation.',
-              headers: cacheableResponseHeaders,
               content: {
                 'application/json': {
                   schema: schema('Conversation'),
@@ -113,7 +106,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           },
         },
       },
-      '/agentic-chat/conversations/{conversationId}/messages': {
+      [basePath + '/conversations/{conversationId}/messages']: {
         get: {
           operationId: 'listMessages',
           summary: "List a conversation's messages",
@@ -125,7 +118,6 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           responses: {
             '200': {
               description: 'A page of messages.',
-              headers: cacheableResponseHeaders,
               content: {
                 'application/json': {
                   schema: schema('MessagesPage'),
@@ -192,41 +184,41 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           },
         },
       },
-      '/agentic-chat/conversations/{conversationId}/messages/{messageId}/feedback':
-        {
-          post: {
-            operationId: 'createFeedback',
-            summary: 'Add feedback to a message',
-            requestParams: {
-              path: z.object({
-                messageId: schema('MessageIdPath'),
-                conversationId: schema('ConversationIdPath'),
-              }),
-              header: commonHeaderParameters,
-            },
-            requestBody: {
-              content: {
-                'application/json': {
-                  schema: schema('CreateFeedbackRequest'),
-                },
+      [basePath +
+      '/conversations/{conversationId}/messages/{messageId}/feedback']: {
+        post: {
+          operationId: 'createFeedback',
+          summary: 'Add feedback to a message',
+          requestParams: {
+            path: z.object({
+              messageId: schema('MessageIdPath'),
+              conversationId: schema('ConversationIdPath'),
+            }),
+            header: commonHeaderParameters,
+          },
+          requestBody: {
+            content: {
+              'application/json': {
+                schema: schema('CreateFeedbackRequest'),
               },
-            },
-            responses: {
-              '201': {
-                description: 'A record of the feedback.',
-                content: {
-                  'application/json': {
-                    schema: schema('Feedback'),
-                  },
-                },
-              },
-              '404': errors.notFound,
-              '409': errors.conflict,
-              '415': errors.unsupportedMediaType,
-              ...commonErrors,
             },
           },
+          responses: {
+            '201': {
+              description: 'A record of the feedback.',
+              content: {
+                'application/json': {
+                  schema: schema('Feedback'),
+                },
+              },
+            },
+            '404': errors.notFound,
+            '409': errors.conflict,
+            '415': errors.unsupportedMediaType,
+            ...commonErrors,
+          },
         },
+      },
     },
   });
 }

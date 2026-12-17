@@ -1,39 +1,9 @@
-import {
-  type ApiVersion,
-  DEFAULT_API_VERSION,
-  SUPPORTED_API_VERSIONS,
-} from './api-versions.ts';
+import { type ApiVersion, SUPPORTED_API_VERSIONS } from './api-versions.ts';
 
-export class UnsupportedApiVersionError extends Error {
-  readonly version: string;
-
-  constructor(version: string) {
-    super(`Unsupported API version: ${version}`);
-    this.name = 'UnsupportedApiVersionError';
-    this.version = version;
-  }
-}
-
-export function isSupportedApiVersion(version: string): version is ApiVersion {
-  return SUPPORTED_API_VERSIONS.some(
-    (supported) => supported.version === version,
-  );
-}
-
-export function getSupportedApiVersion(version: string) {
-  const supported = SUPPORTED_API_VERSIONS.find(
-    (candidate) => candidate.version === version,
-  );
-  if (!supported) {
-    throw new UnsupportedApiVersionError(version);
-  }
-  return supported;
-}
-
-export function resolveApiVersion(version?: string): ApiVersion {
-  return version
-    ? getSupportedApiVersion(version).version
-    : DEFAULT_API_VERSION;
+// Takes the version from a path, with or without its v, such as 'v1' or '1'.
+export function parseApiVersion(value: string): ApiVersion | undefined {
+  const digits = /^v?(\d+)$/.exec(value)?.[1];
+  return allApiVersions().find((version) => String(version) === digits);
 }
 
 export function allApiVersions(): ApiVersion[] {
@@ -60,7 +30,7 @@ export function apiVersionRange({
 function positionOf(versions: ApiVersion[], version: ApiVersion): number {
   const position = versions.indexOf(version);
   if (position === -1) {
-    throw new UnsupportedApiVersionError(version);
+    throw new RangeError(`Unsupported API version: ${version}`);
   }
   return position;
 }

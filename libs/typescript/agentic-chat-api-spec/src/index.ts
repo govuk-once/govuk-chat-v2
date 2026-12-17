@@ -3,11 +3,7 @@ export {
   DEFAULT_API_VERSION,
   SUPPORTED_API_VERSIONS,
 } from './api-versions.ts';
-export {
-  isSupportedApiVersion,
-  resolveApiVersion,
-  UnsupportedApiVersionError,
-} from './api-version-helpers.ts';
+export { parseApiVersion } from './api-version-helpers.ts';
 export {
   agentEventSchemas,
   apiEventSchemas,

@@ -65,7 +65,7 @@ export const AssistantMessageUpdateEvent = registerEventSchema(
         updateType: 'assistantMessage',
         messageId: exampleMessageId,
         addedAt: '2026-12-14T10:15:32Z',
-        feedbackUrl: `/agentic-chat/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/${exampleMessageId}/feedback`,
+        feedbackUrl: `/agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/${exampleMessageId}/feedback`,
       },
     ],
   }),
