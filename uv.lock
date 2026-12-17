@@ -101,7 +101,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ag-ui-protocol", specifier = ">=1.0.0" },
-    { name = "ag-ui-strands", specifier = ">=1.1.0" },
+    { name = "ag-ui-strands", specifier = ">=1.2.0" },
     { name = "aws-opentelemetry-distro", specifier = ">=0.24.0" },
     { name = "bedrock-agentcore", specifier = ">=1.30.0" },
     { name = "boto3", specifier = ">=1.44.22" },
@@ -149,7 +149,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ag-ui-protocol", specifier = ">=1.0.0" },
-    { name = "ag-ui-strands", specifier = ">=1.1.0" },
+    { name = "ag-ui-strands", specifier = ">=1.2.0" },
     { name = "aws-opentelemetry-distro", specifier = ">=0.24.0" },
     { name = "bedrock-agentcore", specifier = ">=1.30.0" },
     { name = "govuk-chat-v2-private", git = "https://github.com/govuk-once/govuk-chat-v2-private.git" },
