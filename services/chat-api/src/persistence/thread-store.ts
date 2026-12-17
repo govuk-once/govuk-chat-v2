@@ -1,5 +1,3 @@
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import {
   CustomAttributeType,
   Entity,
@@ -10,26 +8,7 @@ import type {
   AssistantTurnMessages,
   UserTurnMessages,
 } from '../schemas/turn-messages.ts';
-
-const table = process.env.CHAT_API_TABLE_NAME;
-if (!table) {
-  throw new Error('CHAT_API_TABLE_NAME is not configured');
-}
-
-const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
-
-// One year in seconds.
-const RETENTION_PERIOD_IN_SECONDS = 31_536_000;
-
-// DynamoDB TTL and the expiry conditions compare epoch seconds.
-export function epochSeconds(date: Date): number {
-  return Math.floor(date.getTime() / 1000);
-}
-
-// When a chat record written at `now` expires.
-export function chatRegularRetention(now: Date): number {
-  return epochSeconds(now) + RETENTION_PERIOD_IN_SECONDS;
-}
+import { client, epochSeconds, table } from './chat-table.ts';
 
 // Finds the thread for an end user's own thread id. Clients choose thread ids,
 // so they're only unique per end user. Every other record is keyed by the
