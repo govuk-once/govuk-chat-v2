@@ -9,6 +9,27 @@ info:
     An experimental API for GOV.UK Chat v2, exploring an alternative to
     AG-UI. It takes inspiration from AG-UI, but is stateful, and gives
     clients a tight contract tailored to GOV.UK Chat.
+
+    ## Versioning
+
+    Versions are named by release date, such as `2026-12-14`. Send the
+    version your client was built for in the `api-version` header.
+    Without it, you get the default version, which changes as new
+    versions are released.
+
+    These changes are additive, so they're made in every supported
+    version:
+
+    - new endpoints
+    - new optional parameters, headers and request fields
+    - new response fields and headers
+
+    Your client should ignore response fields it doesn't recognise.
+
+    Any other change comes in a new version, such as removing or renaming
+    a field, changing its type, adding a required field or tightening
+    validation. So do new kinds of block, component block, input and
+    stream event, as a client can only show the kinds it knows.
   version: 2026-12-14
   license:
     name: MIT
@@ -208,8 +229,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: invokeStartedEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -225,8 +246,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: invokeSucceededEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -245,8 +266,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: invokeFailedEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -262,8 +283,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: textBlockStartedEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -280,8 +301,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: textBlockDeltaEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -297,8 +318,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: textBlockEndedEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -317,8 +338,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: textBlockEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -334,8 +355,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: componentBlockStartedEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -351,8 +372,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: componentBlockSnapshotEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -369,8 +390,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: componentBlockEndedEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -387,8 +408,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: componentBlockEvent
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -404,8 +425,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: 'updateEvent: userMessage'
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -421,8 +442,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: 'updateEvent: assistantMessage'
+                    additionalProperties: {}
                   - type: object
                     properties:
                       event:
@@ -438,8 +459,8 @@ paths:
                     required:
                       - event
                       - data
-                    additionalProperties: false
                     title: 'updateEvent: guardrailTriggered'
+                    additionalProperties: {}
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -626,10 +647,10 @@ components:
         - id
         - type
         - content
-      additionalProperties: {}
       description: |-
         Text to render in the format its content gives, such as Markdown. It
         holds what the end user types and what the assistant writes.
+      additionalProperties: {}
     ComponentBlock:
       oneOf:
         - $ref: '#/components/schemas/GuardrailNoticeComponentBlock'
@@ -686,12 +707,12 @@ components:
         - type
         - componentBlockType
         - data
-      additionalProperties: {}
       description: |-
         **Example only:** this component and its data need review before use.
 
         A notice that a guardrail blocked the end user's message or the
         assistant's.
+      additionalProperties: {}
     OutOfScopeNoticeComponentBlock:
       type: object
       properties:
@@ -727,13 +748,13 @@ components:
         - type
         - componentBlockType
         - data
-      additionalProperties: {}
       description: |-
         **Example only:** this component and its data need review before use.
 
         A notice that the end user's message is outside what GOV.UK Chat can
         help with. It's only worth a component if it's shown differently to
         text; otherwise a text block would do.
+      additionalProperties: {}
     SourcesSummaryComponentBlock:
       type: object
       properties:
@@ -782,11 +803,11 @@ components:
         - type
         - componentBlockType
         - data
-      additionalProperties: {}
       description: |-
         **Example only:** this component and its data need review before use.
 
         The web pages used to produce the assistant message.
+      additionalProperties: {}
     BaseRelativeUrl:
       type: string
       pattern: ^\/(?![/\\])\S*$
@@ -824,8 +845,8 @@ components:
         - id
         - type
         - messagesUrl
-      additionalProperties: {}
       description: An end user's conversation with the chat agent.
+      additionalProperties: {}
     HttpError:
       type: object
       properties:
@@ -847,13 +868,13 @@ components:
         - status
         - message
         - errorType
-      additionalProperties: {}
       description: The JSON body of an HTTP error response.
       examples:
         - type: error
           status: 404
           errorType: general
           message: Conversation not found
+      additionalProperties: {}
     HttpValidationError:
       type: object
       properties:
@@ -897,7 +918,6 @@ components:
         - message
         - errorType
         - details
-      additionalProperties: {}
       description: |-
         The JSON body of an HTTP error response for invalid input, with the
         problems set out in `details`.
@@ -911,6 +931,7 @@ components:
             fieldErrors:
               content:
                 - 'Too big: expected string to have <=2000 characters'
+      additionalProperties: {}
     VaryApiVersionHeader:
       type: string
       const: api-version
@@ -943,8 +964,8 @@ components:
       required:
         - type
         - messages
-      additionalProperties: {}
       description: Up to 100 of a conversation's messages, oldest first.
+      additionalProperties: {}
     Message:
       oneOf:
         - $ref: '#/components/schemas/UserMessage'
@@ -997,8 +1018,8 @@ components:
         - messageType
         - addedAt
         - blocks
-      additionalProperties: {}
       description: A message the end user sent.
+      additionalProperties: {}
     AssistantMessage:
       type: object
       properties:
@@ -1036,8 +1057,8 @@ components:
         - messageType
         - addedAt
         - blocks
-      additionalProperties: {}
       description: A message from the assistant, GOV.UK Chat's AI agent.
+      additionalProperties: {}
     Block:
       oneOf:
         - $ref: '#/components/schemas/TextBlock'
@@ -1079,12 +1100,12 @@ components:
         - type
         - content
         - reason
-      additionalProperties: {}
       description: |-
         Text in place of a block from a newer API version than the client's,
         made from its `fallbackContent`. This happens when a conversation is
         read on an older client than it was written on, such as after switching
         device. A block without `fallbackContent` is left out instead.
+      additionalProperties: {}
     Feedback:
       type: object
       properties:
@@ -1101,8 +1122,8 @@ components:
         - type
         - reaction
         - createdAt
-      additionalProperties: {}
       description: Feedback a user applied to an assistant message.
+      additionalProperties: {}
     InvokeStartedEvent:
       type: object
       properties:
@@ -1118,11 +1139,11 @@ components:
       required:
         - type
         - invokeId
-      additionalProperties: {}
       description: The agent has been invoked with the user's message.
       examples:
         - type: invokeStartedEvent
           invokeId: 3f0c8a52-6d1e-4b7a-9c2f-8e5d1a7b4c90
+      additionalProperties: {}
     InvokeSucceededEvent:
       type: object
       properties:
@@ -1131,10 +1152,10 @@ components:
           const: invokeSucceededEvent
       required:
         - type
-      additionalProperties: {}
       description: The agent's invocation succeeded.
       examples:
         - type: invokeSucceededEvent
+      additionalProperties: {}
     InvokeFailedEvent:
       type: object
       properties:
@@ -1151,7 +1172,6 @@ components:
           $ref: '#/components/schemas/TextContent'
       required:
         - type
-      additionalProperties: {}
       description: The agent invocation failed and user needs informing.
       examples:
         - type: invokeFailedEvent
@@ -1160,6 +1180,7 @@ components:
             type: textContent
             text: Sorry, something went wrong. Try sending your message again.
             format: plain
+      additionalProperties: {}
     TextBlockStartedEvent:
       type: object
       properties:
@@ -1180,7 +1201,6 @@ components:
         - type
         - blockId
         - format
-      additionalProperties: {}
       description: |-
         A text block has started streaming, in the format given. Its text
         follows as deltas.
@@ -1188,6 +1208,7 @@ components:
         - type: textBlockStartedEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
           format: markdown
+      additionalProperties: {}
     TextBlockDeltaEvent:
       type: object
       properties:
@@ -1206,12 +1227,12 @@ components:
         - type
         - blockId
         - delta
-      additionalProperties: {}
       description: More of a streamed text block's text.
       examples:
         - type: textBlockDeltaEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
           delta: 'You can claim '
+      additionalProperties: {}
     TextBlockEndedEvent:
       type: object
       properties:
@@ -1225,13 +1246,13 @@ components:
       required:
         - type
         - blockId
-      additionalProperties: {}
       description: |-
         A streamed text block is complete. A client can use it to finish
         rendering the block, such as to announce it to screen readers.
       examples:
         - type: textBlockEndedEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
+      additionalProperties: {}
     TextBlockEvent:
       type: object
       properties:
@@ -1243,7 +1264,6 @@ components:
       required:
         - type
         - block
-      additionalProperties: {}
       description: A whole text block, sent at once rather than streamed.
       examples:
         - type: textBlockEvent
@@ -1256,6 +1276,7 @@ components:
                 You can claim **Carer’s Allowance** if you care for someone at least 35
                 hours a week.
               format: markdown
+      additionalProperties: {}
     ComponentBlockStartedEvent:
       type: object
       properties:
@@ -1276,7 +1297,6 @@ components:
         - type
         - blockId
         - componentBlockType
-      additionalProperties: {}
       description: |-
         A component block has started streaming. Its `componentBlockType`
         says which component it is, before the data arrives as snapshots. A
@@ -1286,6 +1306,7 @@ components:
         - type: componentBlockStartedEvent
           blockId: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
           componentBlockType: sourcesSummary
+      additionalProperties: {}
     ComponentBlockSnapshotEvent:
       type: object
       properties:
@@ -1308,7 +1329,6 @@ components:
         - type
         - blockId
         - data
-      additionalProperties: {}
       description: A streamed component block's data so far.
       examples:
         - type: componentBlockSnapshotEvent
@@ -1317,6 +1337,7 @@ components:
             sources:
               - url: https://www.gov.uk/carers-allowance
                 title: Car
+      additionalProperties: {}
     ComponentBlockEndedEvent:
       type: object
       properties:
@@ -1333,7 +1354,6 @@ components:
         - type
         - blockId
         - block
-      additionalProperties: {}
       description: |-
         A streamed component block is complete, carrying the whole, valid
         block. A client can use it to end any loading state.
@@ -1348,6 +1368,7 @@ components:
               sources:
                 - url: https://www.gov.uk/carers-allowance
                   title: Carer’s Allowance
+      additionalProperties: {}
     ComponentBlockEvent:
       type: object
       properties:
@@ -1359,7 +1380,6 @@ components:
       required:
         - type
         - block
-      additionalProperties: {}
       description: A whole component block, sent at once rather than streamed.
       examples:
         - type: componentBlockEvent
@@ -1371,6 +1391,7 @@ components:
               sources:
                 - url: https://www.gov.uk/carers-allowance
                   title: Carer’s Allowance
+      additionalProperties: {}
     UserMessageUpdateEvent:
       type: object
       properties:
@@ -1393,7 +1414,6 @@ components:
         - type
         - updateType
         - messageId
-      additionalProperties: {}
       description: |-
         What the server knows about the user message, such as its id, so the
         client can keep its copy in step.
@@ -1402,6 +1422,7 @@ components:
           updateType: userMessage
           messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
           addedAt: 2026-12-14T10:15:30Z
+      additionalProperties: {}
     AssistantMessageUpdateEvent:
       type: object
       properties:
@@ -1429,7 +1450,6 @@ components:
         - type
         - updateType
         - messageId
-      additionalProperties: {}
       description: |-
         What the server knows about the assistant message, such as its id, so
         the client can keep its copy in step.
@@ -1439,6 +1459,7 @@ components:
           messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
           addedAt: 2026-12-14T10:15:32Z
           feedbackUrl: /agentic-chat/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
+      additionalProperties: {}
     GuardrailTriggeredUpdateEvent:
       type: object
       properties:
@@ -1461,13 +1482,13 @@ components:
         - type
         - updateType
         - source
-      additionalProperties: {}
       description: A guardrail was triggered by the end user's or the assistant's message.
       examples:
         - type: updateEvent
           updateType: guardrailTriggered
           source: assistantMessage
           clearAssistantMessage: true
+      additionalProperties: {}
   responses:
     Unauthorized:
       description: Unauthorized
