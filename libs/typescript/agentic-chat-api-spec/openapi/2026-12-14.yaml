@@ -531,7 +531,7 @@ components:
         - type
         - text
         - format
-      additionalProperties: false
+      additionalProperties: {}
     TextBlock:
       type: object
       properties:
@@ -547,7 +547,7 @@ components:
         - id
         - type
         - content
-      additionalProperties: false
+      additionalProperties: {}
     ComponentBlock:
       oneOf:
         - $ref: '#/components/schemas/GuardrailNoticeComponentBlock'
@@ -579,7 +579,7 @@ components:
               $ref: '#/components/schemas/TextContent'
           required:
             - content
-          additionalProperties: false
+          additionalProperties: {}
         fallbackContent:
           description: |-
             Text for a client that can't render the componentBlockType.
@@ -590,7 +590,7 @@ components:
         - type
         - componentBlockType
         - data
-      additionalProperties: false
+      additionalProperties: {}
     OutOfScopeNoticeComponentBlock:
       type: object
       properties:
@@ -610,7 +610,7 @@ components:
               $ref: '#/components/schemas/TextContent'
           required:
             - content
-          additionalProperties: false
+          additionalProperties: {}
         fallbackContent:
           description: |-
             Text for a client that can't render the componentBlockType.
@@ -621,7 +621,7 @@ components:
         - type
         - componentBlockType
         - data
-      additionalProperties: false
+      additionalProperties: {}
     SourcesSummaryComponentBlock:
       type: object
       properties:
@@ -651,10 +651,10 @@ components:
                 required:
                   - url
                   - title
-                additionalProperties: false
+                additionalProperties: {}
           required:
             - sources
-          additionalProperties: false
+          additionalProperties: {}
         fallbackContent:
           description: |-
             Text for a client that can't render the componentBlockType.
@@ -665,7 +665,7 @@ components:
         - type
         - componentBlockType
         - data
-      additionalProperties: false
+      additionalProperties: {}
       description: The sources used to produce the message
     Conversation:
       type: object
@@ -695,7 +695,7 @@ components:
         - id
         - type
         - messagesUrl
-      additionalProperties: false
+      additionalProperties: {}
       description: An end user's conversation with the chat agent.
     BaseRelativeUrl:
       type: string
@@ -724,7 +724,7 @@ components:
         - status
         - message
         - errorType
-      additionalProperties: false
+      additionalProperties: {}
       examples:
         - type: error
           status: 404
@@ -766,14 +766,14 @@ components:
           required:
             - formErrors
             - fieldErrors
-          additionalProperties: false
+          additionalProperties: {}
       required:
         - type
         - status
         - message
         - errorType
         - details
-      additionalProperties: false
+      additionalProperties: {}
       examples:
         - type: error
           status: 422
@@ -816,7 +816,7 @@ components:
       required:
         - type
         - messages
-      additionalProperties: false
+      additionalProperties: {}
       description: Up to 100 of a conversation's messages, oldest first
     Message:
       oneOf:
@@ -861,7 +861,7 @@ components:
         - messageType
         - addedAt
         - blocks
-      additionalProperties: false
+      additionalProperties: {}
     AssistantMessage:
       type: object
       properties:
@@ -897,7 +897,7 @@ components:
         - messageType
         - addedAt
         - blocks
-      additionalProperties: false
+      additionalProperties: {}
     Block:
       oneOf:
         - $ref: '#/components/schemas/TextBlock'
@@ -933,7 +933,7 @@ components:
         - type
         - content
         - reason
-      additionalProperties: false
+      additionalProperties: {}
       description: |-
         Text in place of a block that isn't suitable for the client's API
         version, made from its fallbackContent. A block without any is left out.
@@ -952,7 +952,7 @@ components:
         - type
         - reaction
         - createdAt
-      additionalProperties: false
+      additionalProperties: {}
       description: Feedback a user applied to an assistant message
     InvokeStartedEvent:
       type: object
@@ -969,7 +969,7 @@ components:
       required:
         - type
         - invokeId
-      additionalProperties: false
+      additionalProperties: {}
       description: The agent has been invoked with the user's message
       examples:
         - type: invokeStartedEvent
@@ -982,7 +982,7 @@ components:
           const: invokeSucceededEvent
       required:
         - type
-      additionalProperties: false
+      additionalProperties: {}
       description: The agent invoke completed successfully
       examples:
         - type: invokeSucceededEvent
@@ -1002,7 +1002,7 @@ components:
           $ref: '#/components/schemas/TextContent'
       required:
         - type
-      additionalProperties: false
+      additionalProperties: {}
       description: The agent invocation failed and user needs informing
       examples:
         - type: invokeFailedEvent
@@ -1030,7 +1030,7 @@ components:
         - type
         - blockId
         - format
-      additionalProperties: false
+      additionalProperties: {}
       examples:
         - type: textBlockStartedEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
@@ -1052,7 +1052,7 @@ components:
         - type
         - blockId
         - delta
-      additionalProperties: false
+      additionalProperties: {}
       examples:
         - type: textBlockDeltaEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
@@ -1069,7 +1069,7 @@ components:
       required:
         - type
         - blockId
-      additionalProperties: false
+      additionalProperties: {}
       examples:
         - type: textBlockEndedEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
@@ -1084,7 +1084,7 @@ components:
       required:
         - type
         - block
-      additionalProperties: false
+      additionalProperties: {}
       description: A whole text block, sent at once rather than streamed
       examples:
         - type: textBlockEvent
@@ -1116,7 +1116,7 @@ components:
         - type
         - blockId
         - componentBlockType
-      additionalProperties: false
+      additionalProperties: {}
       examples:
         - type: componentBlockStartedEvent
           blockId: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
@@ -1142,7 +1142,7 @@ components:
         - type
         - blockId
         - data
-      additionalProperties: false
+      additionalProperties: {}
       examples:
         - type: componentBlockSnapshotEvent
           blockId: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
@@ -1165,7 +1165,7 @@ components:
         - type
         - blockId
         - block
-      additionalProperties: false
+      additionalProperties: {}
       examples:
         - type: componentBlockEndedEvent
           blockId: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
@@ -1188,7 +1188,7 @@ components:
       required:
         - type
         - block
-      additionalProperties: false
+      additionalProperties: {}
       description: A whole component block, sent at once rather than streamed
       examples:
         - type: componentBlockEvent

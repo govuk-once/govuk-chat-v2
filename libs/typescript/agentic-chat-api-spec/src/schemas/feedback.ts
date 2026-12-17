@@ -15,7 +15,7 @@ export const CreateFeedbackRequest = registerSchema(
 export const Feedback = registerSchema(
   'Feedback',
   z
-    .strictObject({
+    .looseObject({
       type: z.literal('feedback'),
       reaction: Reaction,
       createdAt: z.iso.datetime(),

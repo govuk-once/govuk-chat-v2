@@ -8,7 +8,7 @@ import { BaseRelativeUrl } from './urls.ts';
 
 export const UserMessage = registerSchema(
   'UserMessage',
-  z.strictObject({
+  z.looseObject({
     id: z.uuid(),
     type: z.literal('message'),
     messageType: z.literal('user'),
@@ -23,7 +23,7 @@ export const UserMessage = registerSchema(
 
 export const AssistantMessage = registerSchema(
   'AssistantMessage',
-  z.strictObject({
+  z.looseObject({
     id: z.uuid(),
     type: z.literal('message'),
     messageType: z.literal('assistant'),
@@ -49,7 +49,7 @@ export const Message = registerSchema(
 export const MessagesPage = registerSchema(
   'MessagesPage',
   z
-    .strictObject({
+    .looseObject({
       type: z.literal('messagesPage'),
       messages: z.array(Message).max(100),
       earlierMessagesUrl: BaseRelativeUrl.optional().meta({

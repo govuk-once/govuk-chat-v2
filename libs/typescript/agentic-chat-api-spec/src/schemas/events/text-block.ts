@@ -16,7 +16,7 @@ const exampleBlockId = '6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e';
 export const TextBlockStartedEvent = registerEventSchema(
   TEXT_BLOCK_STARTED_EVENT,
   z
-    .strictObject({
+    .looseObject({
       type: z.literal(eventType(TEXT_BLOCK_STARTED_EVENT)),
       blockId: z.uuid(),
       format: TextContent.shape.format,
@@ -35,7 +35,7 @@ export const TextBlockStartedEvent = registerEventSchema(
 export const TextBlockDeltaEvent = registerEventSchema(
   TEXT_BLOCK_DELTA_EVENT,
   z
-    .strictObject({
+    .looseObject({
       type: z.literal(eventType(TEXT_BLOCK_DELTA_EVENT)),
       blockId: z.uuid(),
       // Future fields may be needed if we want to specify metadata or
@@ -58,7 +58,7 @@ export const TextBlockDeltaEvent = registerEventSchema(
 export const TextBlockEndedEvent = registerEventSchema(
   TEXT_BLOCK_ENDED_EVENT,
   z
-    .strictObject({
+    .looseObject({
       type: z.literal(eventType(TEXT_BLOCK_ENDED_EVENT)),
       blockId: z.uuid(),
     })
@@ -70,7 +70,7 @@ export const TextBlockEndedEvent = registerEventSchema(
 export const TextBlockEvent = registerEventSchema(
   TEXT_BLOCK_EVENT,
   z
-    .strictObject({
+    .looseObject({
       type: z.literal(eventType(TEXT_BLOCK_EVENT)),
       block: TextBlock,
     })

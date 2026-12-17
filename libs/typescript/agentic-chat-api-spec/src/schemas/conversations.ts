@@ -12,7 +12,7 @@ export const CreateConversationRequest = registerSchema(
 export const Conversation = registerSchema(
   'Conversation',
   z
-    .strictObject({
+    .looseObject({
       id: z.uuid(),
       type: z.literal('conversation'),
       firstMessageAt: z.iso

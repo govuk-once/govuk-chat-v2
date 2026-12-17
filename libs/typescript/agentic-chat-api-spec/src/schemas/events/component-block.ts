@@ -30,7 +30,7 @@ const exampleBlock = {
 export const ComponentBlockStartedEvent = registerEventSchema(
   COMPONENT_BLOCK_STARTED_EVENT,
   z
-    .strictObject({
+    .looseObject({
       type: z.literal(eventType(COMPONENT_BLOCK_STARTED_EVENT)),
       blockId: z.uuid(),
       componentBlockType: z.enum(
@@ -53,7 +53,7 @@ export const ComponentBlockStartedEvent = registerEventSchema(
 export const ComponentBlockSnapshotEvent = registerEventSchema(
   COMPONENT_BLOCK_SNAPSHOT_EVENT,
   z
-    .strictObject({
+    .looseObject({
       type: z.literal(eventType(COMPONENT_BLOCK_SNAPSHOT_EVENT)),
       blockId: z.uuid(),
       data: z.record(z.string(), z.unknown()).meta({
@@ -81,7 +81,7 @@ export const ComponentBlockSnapshotEvent = registerEventSchema(
 export const ComponentBlockEndedEvent = registerEventSchema(
   COMPONENT_BLOCK_ENDED_EVENT,
   z
-    .strictObject({
+    .looseObject({
       type: z.literal(eventType(COMPONENT_BLOCK_ENDED_EVENT)),
       blockId: z.uuid(),
       block: ComponentBlock,
@@ -100,7 +100,7 @@ export const ComponentBlockEndedEvent = registerEventSchema(
 export const ComponentBlockEvent = registerEventSchema(
   COMPONENT_BLOCK_EVENT,
   z
-    .strictObject({
+    .looseObject({
       type: z.literal(eventType(COMPONENT_BLOCK_EVENT)),
       block: ComponentBlock,
     })

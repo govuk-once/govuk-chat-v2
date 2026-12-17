@@ -13,7 +13,7 @@ import { TextContent } from '../text.ts';
 export const InvokeStartedEvent = registerEventSchema(
   INVOKE_STARTED_EVENT,
   z
-    .strictObject({
+    .looseObject({
       type: z.literal(eventType(INVOKE_STARTED_EVENT)),
       invokeId: z
         .string()
@@ -38,7 +38,7 @@ export const InvokeStartedEvent = registerEventSchema(
 
 export const InvokeSucceededEvent = registerEventSchema(
   INVOKE_SUCCEEDED_EVENT,
-  z.strictObject({ type: z.literal(eventType(INVOKE_SUCCEEDED_EVENT)) }).meta({
+  z.looseObject({ type: z.literal(eventType(INVOKE_SUCCEEDED_EVENT)) }).meta({
     description: 'The agent invoke completed successfully',
     examples: [{ type: 'invokeSucceededEvent' }],
   }),
@@ -47,7 +47,7 @@ export const InvokeSucceededEvent = registerEventSchema(
 export const InvokeFailedEvent = registerEventSchema(
   INVOKE_FAILED_EVENT,
   z
-    .strictObject({
+    .looseObject({
       type: z.literal(eventType(INVOKE_FAILED_EVENT)),
       reason: z
         .string()
