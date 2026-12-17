@@ -426,6 +426,12 @@ that explains that change.
 - When revising a branch commit by commit, change only the commit being worked
   on, and keep a backup branch of where you started. If rebasing the later
   commits conflicts, change only what's needed to keep them working.
+- Only verified (signed) commits can be merged to main. If you're an agent,
+  check every commit you create or rewrite is signed before pushing:
+  `git log --format=%G? origin/main..HEAD` should print only `G`. `git commit`
+  and `git rebase` sign when the developer's Git config asks them to, but tools
+  that write commits directly, such as `git filter-branch`, don't. Re-sign a
+  branch with `git rebase --force-rebase --gpg-sign origin/main`.
 - One `.gitignore` for the whole project, ignoring artefacts produced by this
   codebase and the development tooling the team commonly uses with it (e.g.
   virtual environments, coding agents). Personal or device-specific ignores,
