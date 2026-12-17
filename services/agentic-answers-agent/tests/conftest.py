@@ -5,7 +5,7 @@ from agentic_answers_agent.tools.search_govuk.opensearch_connection import (
     OpenSearchConnection,
 )
 
-# main.py reads these when it's imported. The agent's runtime gets the
+# agent_setup.py reads these when it's imported. The agent's runtime gets the
 # guardrail's from its CDK stack, and the OpenSearch connection details from
 # a secret, so the tests give it placeholders.
 os.environ.setdefault("GUARDRAIL_ID", "test-guardrail")
