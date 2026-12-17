@@ -32,13 +32,29 @@ export function buildJsonErrorResponse(
   };
 }
 
+// How an API shapes its error bodies, so the chat API and the agentic chat
+// API, whose bodies differ, can share the middleware that rejects requests.
+export interface ErrorResponses {
+  general: (statusCode: number, message: string) => JsonErrorResponse;
+  validation: (details: FlattenedError) => JsonErrorResponse;
+}
+
+export const chatApiErrorResponses: ErrorResponses = {
+  general: (statusCode, message) =>
+    buildJsonErrorResponse(statusCode, { error: message }),
+  validation: (details) =>
+    buildJsonErrorResponse(422, { error: 'Unprocessable Content', details }),
+};
+
 interface HttpErrorLike {
   statusCode?: number;
   message?: string;
   expose?: boolean;
 }
 
-export function jsonHttpErrorHandler(): MiddlewareObj<unknown> {
+export function jsonHttpErrorHandler(
+  errors: ErrorResponses = chatApiErrorResponses,
+): MiddlewareObj<unknown> {
   return {
     onError: (request: Request<unknown>) => {
       // Something earlier in the chain already produced a response, so the
@@ -58,12 +74,10 @@ export function jsonHttpErrorHandler(): MiddlewareObj<unknown> {
 
       // Returning the response would stop middy running the onError hooks
       // registered before this one, such as the logger's key reset.
-      request.response = buildJsonErrorResponse(statusCode, {
-        error:
-          isExposable && error.message
-            ? error.message
-            : 'Internal Server Error',
-      });
+      request.response = errors.general(
+        statusCode,
+        isExposable && error.message ? error.message : 'Internal Server Error',
+      );
     },
   };
 }

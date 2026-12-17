@@ -3,14 +3,17 @@ import httpHeaderNormalizer from '@middy/http-header-normalizer';
 import { injectLambdaContext } from '@aws-lambda-powertools/logger/middleware';
 import { ClientInputHeadersSchema } from '../schemas/client-input.ts';
 import { zodHeadersValidator } from './zod-validator.ts';
-import { jsonHttpErrorHandler } from './errors.ts';
+import { jsonHttpErrorHandler, type ErrorResponses } from './errors.ts';
 import { logger } from '../logging/logger.ts';
 
-function endUserRequestStack(middyPlugin?: middy.PluginObject) {
+function endUserRequestStack(
+  errors: ErrorResponses | undefined,
+  middyPlugin?: middy.PluginObject,
+) {
   return middy(middyPlugin)
     .use(injectLambdaContext(logger, { resetKeys: true }))
     .use(httpHeaderNormalizer())
-    .use(zodHeadersValidator(ClientInputHeadersSchema));
+    .use(zodHeadersValidator(ClientInputHeadersSchema, errors));
 }
 
 type EndUserRequestStack = ReturnType<typeof endUserRequestStack>;
@@ -25,6 +28,7 @@ interface EndUserRequestHandlerOptions<TStack extends AnyMiddyStack, TResult> {
   middleware: (stack: EndUserRequestStack) => TStack;
   handler: (event: Parameters<TStack>[0]) => Promise<TResult>;
   middyPlugin?: middy.PluginObject;
+  errors?: ErrorResponses;
 }
 
 /**
@@ -37,16 +41,17 @@ export function endUserRequestHandler<TStack extends AnyMiddyStack, TResult>({
   middleware,
   handler,
   middyPlugin,
+  errors,
 }: EndUserRequestHandlerOptions<TStack, TResult>): MiddyfiedHandler<
   Parameters<TStack>[0],
   TResult
 > {
   return (
-    middleware(endUserRequestStack(middyPlugin))
+    middleware(endUserRequestStack(errors, middyPlugin))
       // Last, so its onError runs first and turns errors into JSON responses.
       // It sets the response rather than returning it, so the onError hooks
       // before it, such as the logger's key reset, still run.
-      .use(jsonHttpErrorHandler())
+      .use(jsonHttpErrorHandler(errors))
       .handler(handler)
   );
 }

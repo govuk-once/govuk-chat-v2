@@ -3,6 +3,7 @@ import middy from '@middy/core';
 import { z } from 'zod';
 import type { Context } from 'aws-lambda';
 import { logger } from '../logging/logger.ts';
+import { buildJsonErrorResponse, type ErrorResponses } from './errors.ts';
 import {
   zodBodyValidator,
   zodHeadersValidator,
@@ -67,6 +68,26 @@ describe('zodBodyValidator', () => {
     expect(parsed.details.fieldErrors).toHaveProperty('name');
     // If the handler had run, `received` would be present in the body instead.
     expect(parsed).not.toHaveProperty('received');
+  });
+
+  it('shapes the 422 with the error responses given', async () => {
+    const validation = vi
+      .fn<ErrorResponses['validation']>()
+      .mockReturnValue(buildJsonErrorResponse(422, { error: 'shaped' }));
+    const handler = middy()
+      .use(zodBodyValidator(TestBodySchema, { general: vi.fn(), validation }))
+      .handler(async () => ({ statusCode: 200, body: '' }));
+
+    const response = await handler(
+      { body: { name: '' } } as unknown as BodyEvent,
+      {} as Context,
+    );
+
+    expect(validation).toHaveBeenCalledWith({
+      formErrors: [],
+      fieldErrors: { name: ['name must not be empty'] },
+    });
+    expect(JSON.parse(response.body)).toEqual({ error: 'shaped' });
   });
 
   it("warns rather than errors when the body is invalid, as the fault is the client's", async () => {
