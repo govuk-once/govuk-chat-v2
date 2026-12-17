@@ -55,6 +55,27 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           An experimental API for GOV.UK Chat v2, exploring an alternative to
           AG-UI. It takes inspiration from AG-UI, but is stateful, and gives
           clients a tight contract tailored to GOV.UK Chat.
+
+          ## Versioning
+
+          Versions are named by release date, such as \`2026-12-14\`. Send the
+          version your client was built for in the \`api-version\` header.
+          Without it, you get the default version, which changes as new
+          versions are released.
+
+          These changes are additive, so they're made in every supported
+          version:
+
+          - new endpoints
+          - new optional parameters, headers and request fields
+          - new response fields and headers
+
+          Your client should ignore response fields it doesn't recognise.
+
+          Any other change comes in a new version, such as removing or renaming
+          a field, changing its type, adding a required field or tightening
+          validation. So do new kinds of block, component block, input and
+          stream event, as a client can only show the kinds it knows.
         `,
         version: apiVersion,
         license: { name: 'MIT', identifier: 'MIT' },
