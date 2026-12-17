@@ -40,6 +40,9 @@ export function allApiVersions(): ApiVersion[] {
   return SUPPORTED_API_VERSIONS.map((supported) => supported.version);
 }
 
+// TODO: narrow the return type to the versions in the range once there's a
+// second version. As ApiVersion[], a schema registered with it is typed as
+// being in every version, so getSchema's types allow other versions' schemas.
 export function apiVersionRange({
   first,
   last,

@@ -1,7 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { agentEventSchemas, apiEventSchemas, getSchema } from './index.ts';
+import {
+  agentEventSchemas,
+  apiEventSchemas,
+  getSchema,
+  type SchemaName,
+  type SchemaOf,
+} from './index.ts';
+import type { Conversation } from './conversations.ts';
+import type { ApiVersionHeaders } from './parameters.ts';
+import type { ApiVersion } from '../api-versions.ts';
 import { registerEventSchema, registerSchema } from '../schema-register.ts';
 import { versions } from '../test-utils/api-versions.ts';
 
@@ -22,15 +31,39 @@ describe('getSchema', () => {
     });
     registerSchema('Requested', z.string(), { apiVersions: [versions.older] });
 
-    expect(getSchema('Requested', versions.newer)).toBe(newer);
+    expect(getSchema('Requested' as SchemaName, versions.newer)).toBe(newer);
   });
 
   it('throws for a name not registered for the version', () => {
     registerSchema('NotInOlder', z.string(), { apiVersions: [versions.newer] });
 
-    expect(() => getSchema('NotInOlder', versions.older)).toThrow(
+    expect(() => getSchema('NotInOlder' as SchemaName, versions.older)).toThrow(
       'No schema registered',
     );
+  });
+});
+
+// Checked by the type checker. They use the real schemas, as the types only
+// know the schemas all.ts exports, so schemas registered in a test can't be
+// looked up by type.
+describe('getSchema types', () => {
+  it('types the schema registered with a name', () => {
+    expectTypeOf(getSchema<'Conversation', ApiVersion>).returns.toEqualTypeOf<
+      typeof Conversation
+    >();
+  });
+
+  it('only accepts the name of a registered schema', () => {
+    // @ts-expect-error a name that isn't registered
+    expectTypeOf<SchemaOf<'Conversaton'>>();
+  });
+
+  it('combines several schemas of a name into one', () => {
+    type Header = (typeof ApiVersionHeaders)[number];
+
+    expectTypeOf<SchemaOf<'ApiVersionHeader'>>().toEqualTypeOf<
+      z.ZodType<z.output<Header>, z.input<Header>>
+    >();
   });
 });
 
@@ -45,7 +78,7 @@ const apiEvent = registerEventSchema('ApiEvent', z.object({}), {
 describe('agentEventSchemas', () => {
   it('lists the events the agent emits', () => {
     expect(agentEventSchemas(versions.older)).toEqual(
-      new Map([
+      new Map<string, z.ZodObject>([
         ['SharedEvent', sharedEvent],
         ['AgentEvent', agentEvent],
       ]),
@@ -71,7 +104,7 @@ describe('agentEventSchemas', () => {
 describe('apiEventSchemas', () => {
   it('lists the events the API emits', () => {
     expect(apiEventSchemas(versions.older)).toEqual(
-      new Map([
+      new Map<string, z.ZodObject>([
         ['SharedEvent', sharedEvent],
         ['ApiEvent', apiEvent],
       ]),

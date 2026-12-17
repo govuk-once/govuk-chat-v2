@@ -16,14 +16,30 @@ export const registeredSchemas: ReadonlyMap<
   ReadonlyMap<string, z.ZodType>
 > = schemasByVersion;
 
-export function registerSchema<S extends z.ZodType>(
-  name: string,
+declare const registration: unique symbol;
+
+// Records a schema's name and versions on its type, so getSchema can find its
+// type from them. It's only a type: nothing sets it at runtime.
+export interface Registration<
+  Name extends string = string,
+  Version extends ApiVersion = ApiVersion,
+> {
+  readonly [registration]: { name: Name; apiVersion: Version };
+}
+
+export function registerSchema<
+  const Name extends string,
+  S extends z.ZodType,
+  Version extends ApiVersion = ApiVersion,
+>(
+  name: Name,
   schema: S,
-  { apiVersions = allApiVersions() }: { apiVersions?: ApiVersion[] } = {},
-): S {
+  { apiVersions: requestedVersions }: { apiVersions?: Version[] } = {},
+): S & Registration<Name, Version> {
   if (!SCHEMA_NAME_PATTERN.test(name)) {
     throw new Error(`Invalid schema name: ${name}`);
   }
+  const apiVersions = requestedVersions ?? allApiVersions();
   const taken = apiVersions.find((version) =>
     schemasByVersion.get(version)?.has(name),
   );
@@ -36,7 +52,7 @@ export function registerSchema<S extends z.ZodType>(
     schemas.set(name, identifiedSchema);
     schemasByVersion.set(version, schemas);
   }
-  return identifiedSchema;
+  return identifiedSchema as S & Registration<Name, Version>;
 }
 
 export type EventEmitter = 'agent' | 'api';
@@ -55,21 +71,28 @@ export const registeredEvents: ReadonlyMap<
   ReadonlyMap<string, RegisteredEvent>
 > = eventsByVersion;
 
-export function registerEventSchema<S extends z.ZodObject>(
-  name: string,
+export function registerEventSchema<
+  const Name extends string,
+  S extends z.ZodObject,
+  Version extends ApiVersion = ApiVersion,
+>(
+  name: Name,
   schema: S,
   {
-    apiVersions = allApiVersions(),
+    apiVersions: requestedVersions,
     emittedBy = ['agent', 'api'],
   }: {
-    apiVersions?: ApiVersion[];
+    apiVersions?: Version[];
     /**
     The agent emits events to the API, and the API emits them to clients
     */
     emittedBy?: [EventEmitter, ...EventEmitter[]];
   } = {},
-): S {
-  const identifiedSchema = registerSchema(name, schema, { apiVersions });
+): S & Registration<Name, Version> {
+  const identifiedSchema = registerSchema(name, schema, {
+    apiVersions: requestedVersions,
+  });
+  const apiVersions = requestedVersions ?? allApiVersions();
   for (const version of apiVersions) {
     const events = eventsByVersion.get(version) ?? new Map();
     events.set(name, { schema: identifiedSchema, emittedBy });

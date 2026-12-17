@@ -33,9 +33,9 @@ export const CursorQuery = registerSchema(
 // Optional for the default version, as a client leaving it out is served that
 // version. A client of any other version would be served a different API, so
 // it's required for theirs.
-for (const apiVersion of allApiVersions()) {
+export const ApiVersionHeaders = allApiVersions().map((apiVersion) => {
   const header = z.literal(apiVersion);
-  registerSchema(
+  return registerSchema(
     'ApiVersionHeader',
     apiVersion === DEFAULT_API_VERSION
       ? header
@@ -52,4 +52,4 @@ for (const apiVersion of allApiVersions()) {
         }),
     { apiVersions: [apiVersion] },
   );
-}
+});
