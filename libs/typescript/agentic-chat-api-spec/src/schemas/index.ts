@@ -4,19 +4,97 @@ import type { ApiVersion } from '../api-versions.ts';
 // Loads every schema module, so that anything using these lookups finds
 // every schema registered.
 import './all.ts';
+import type * as schemaModules from './all.ts';
 import { ORDERED_EVENTS } from './events/index.ts';
 import {
   type EventEmitter,
+  type Registration,
   registeredEvents,
   registeredSchemas,
 } from '../schema-register.ts';
 
-export function getSchema(name: string, apiVersion: ApiVersion): z.ZodType {
+type Exported = (typeof schemaModules)[keyof typeof schemaModules];
+
+// Every registered schema, including those exported in an array.
+type AnyRegisteredSchema = Extract<
+  Exported | Extract<Exported, readonly unknown[]>[number],
+  Registration
+>;
+
+// Keeps each schema registered for any of the versions.
+type RegisteredFor<Version extends ApiVersion, S = AnyRegisteredSchema> =
+  S extends Registration<string, infer RegisteredVersion>
+    ? [Version & RegisteredVersion] extends [never]
+      ? never
+      : S
+    : never;
+
+/**
+The name of a schema registered for a version, or for any version if none is
+given.
+
+@example
+```ts
+// Only accepts the names of registered schemas.
+function documentedSchema(name: SchemaName) {
+  return getSchema(name, apiVersion);
+}
+```
+*/
+export type SchemaName<Version extends ApiVersion = ApiVersion> =
+  RegisteredFor<Version> extends Registration<infer Name> ? Name : never;
+
+/**
+The Zod schema registered with a name for a version, as getSchema returns it.
+Given several versions with different schemas, it's a schema of any of them.
+
+@example
+```ts
+// A response body, checked against what the schema accepts, so a misspelt or
+// missing field is a type error.
+return {
+  id: conversationId,
+  type: 'conversation',
+  messagesUrl: messagesUrl(conversationId),
+} satisfies z.input<SchemaOf<'Conversation'>>;
+
+// A request body after parsing, with any defaults filled in.
+function addFeedback(feedback: z.infer<SchemaOf<'CreateFeedbackRequest'>>) {
+  // …
+}
+
+// For one version, rather than any.
+type ConversationSchema = SchemaOf<'Conversation', typeof V2026_12_14>;
+```
+*/
+export type SchemaOf<
+  Name extends SchemaName,
+  Version extends ApiVersion = ApiVersion,
+> = OneSchema<Extract<RegisteredFor<Version>, Registration<Name>>>;
+
+// Calling parse on a union of schema types types the result from only the
+// first, so several are combined into one.
+type OneSchema<S extends z.ZodType> =
+  IsUnion<S> extends true ? z.ZodType<z.output<S>, z.input<S>> : S;
+
+type IsUnion<T, All = T> = T extends unknown
+  ? [All] extends [T]
+    ? false
+    : true
+  : never;
+
+export function getSchema<
+  const Name extends SchemaName,
+  Version extends ApiVersion,
+>(
+  name: Name & SchemaName<Version>,
+  apiVersion: Version,
+): SchemaOf<Name, Version> {
   const schema = registeredSchemas.get(apiVersion)?.get(name);
   if (!schema) {
     throw new Error(`No schema registered: ${name} for ${apiVersion}`);
   }
-  return schema;
+  return schema as SchemaOf<Name, Version>;
 }
 
 export function agentEventSchemas(
