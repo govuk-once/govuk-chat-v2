@@ -33,7 +33,7 @@ const promptAttackFilter: bedrock.CfnGuardrail.ContentFilterConfigProperty = {
 export const basicGuardrailConfig: BedrockGuardrailConfig = {
   // The agent shows its own copies of these in their place, as
   // BLOCKED_INPUT_MESSAGE and BLOCKED_OUTPUT_MESSAGE in
-  // services/agentic-answers-agent/src/agentic_answers_agent/agent_events.py,
+  // services/agentic-answers-agent/src/agentic_answers_agent/guardrail_blocks.py,
   // so change both together.
   //
   // TODO: These are placeholders that content designers haven't reviewed. We

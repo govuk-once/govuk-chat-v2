@@ -7,11 +7,11 @@
     {
       "name": "AgenticAnswersAgent",
       "build": "CodeZip",
-      "entrypoint": "src/agentic_answers_agent/main.py",
+      "entrypoint": "src/agentic_answers_agent/agentic_chat_api_main.py",
       "codeLocation": ".",
       "runtimeVersion": "PYTHON_3_14",
       "networkMode": "PUBLIC",
-      "protocol": "AGUI"
+      "protocol": "HTTP"
     }
   ],
   "memories": [
