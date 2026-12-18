@@ -23,3 +23,18 @@ export function conversationPathSchema(
     conversationId: specSchema<string>('ConversationIdPath', apiVersion),
   });
 }
+
+export interface TextInput {
+  type: 'textInput';
+  content: string;
+  format: 'plain';
+  idempotencyKey?: string;
+}
+
+export type CreateMessageRequest = TextInput;
+
+export function createMessageRequestSchema(
+  apiVersion: ApiVersion,
+): z.ZodType<CreateMessageRequest> {
+  return specSchema('CreateMessageRequest', apiVersion);
+}

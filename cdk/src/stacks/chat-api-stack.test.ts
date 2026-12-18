@@ -81,6 +81,54 @@ describe('ChatApiStack', () => {
       });
     });
 
+    it('creates the agentic create-message lambda with its environment and a lock lease matching its timeout', () => {
+      const template = stackTemplate();
+
+      const [tableId] = Object.keys(
+        template.findResources('AWS::DynamoDB::Table'),
+      );
+
+      template.hasResourceProperties('AWS::Lambda::Function', {
+        FunctionName: Match.stringLikeRegexp(
+          'chat-api-agentic-create-message$',
+        ),
+        Timeout: 900,
+        Environment: {
+          Variables: Match.objectLike({
+            AGENT_RUNTIME_ARN: baseProps.agentRuntimeArn,
+            CHAT_API_TABLE_NAME: { Ref: tableId },
+            INVOKE_LOCK_LEASE_SECONDS: '900',
+          }),
+        },
+      });
+    });
+
+    it('lets the agentic create-message lambda invoke the agent', () => {
+      const template = stackTemplate();
+
+      const functions = template.findResources('AWS::Lambda::Function', {
+        Properties: {
+          FunctionName: Match.stringLikeRegexp(
+            'chat-api-agentic-create-message$',
+          ),
+        },
+      });
+      const roleId =
+        Object.values(functions)[0].Properties.Role['Fn::GetAtt'][0];
+
+      template.hasResourceProperties('AWS::IAM::Policy', {
+        PolicyDocument: {
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Action: 'bedrock-agentcore:InvokeAgentRuntime',
+              Resource: Match.arrayWith([baseProps.agentRuntimeArn]),
+            }),
+          ]),
+        },
+        Roles: Match.arrayWith([Match.objectLike({ Ref: roleId })]),
+      });
+    });
+
     it('creates the threads-turns-ts lambda', () => {
       const template = stackTemplate();
 
@@ -327,6 +375,12 @@ describe('ChatApiStack', () => {
         path: 'conversations/{conversationId}',
         operation: 'show-conversation',
       },
+      {
+        method: 'POST',
+        path: 'conversations/{conversationId}/messages',
+        operation: 'create-message',
+        isStreamed: true,
+      },
     ];
 
     it.each(
@@ -335,7 +389,7 @@ describe('ChatApiStack', () => {
       ),
     )(
       'exposes $method /agentic-chat/v$version/$path from its lambda',
-      ({ version, method, path, operation }) => {
+      ({ version, method, path, operation, isStreamed }) => {
         const template = stackTemplate();
 
         let resourceId: string | undefined;
@@ -371,6 +425,10 @@ describe('ChatApiStack', () => {
               'Fn::Join': Match.arrayWith([
                 Match.arrayWith([{ 'Fn::GetAtt': [functionId, 'Arn'] }]),
               ]),
+            }),
+            ...(isStreamed && {
+              ResponseTransferMode: 'STREAM',
+              TimeoutInMillis: 900_000,
             }),
           }),
         });

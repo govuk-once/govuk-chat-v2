@@ -155,8 +155,8 @@ one with an unsupported version, have API Gateway's default body.
 
 `POST /agentic-chat/v1/conversations`, with a body of `{}`, creates a
 conversation for the end user and returns it with `201`. A conversation
-expires a day after it's created, as it does nothing without messages, and
-there's no endpoint to add them yet.
+expires a day after it's created if it has no messages, and a year after its
+latest one otherwise.
 
 ```
 ./scripts/api-curl.sh -X POST "${GATEWAY_URL%/}/agentic-chat/v1/conversations" \
@@ -168,3 +168,29 @@ there's no endpoint to add them yet.
 `GET /agentic-chat/v1/conversations/{conversationId}` returns the end user's
 conversation. It returns `404` for a conversation that has expired or is
 another end user's, as for one that doesn't exist.
+
+`POST /agentic-chat/v1/conversations/{conversationId}/messages` adds the end
+user's message, sends it to the agent, and streams the assistant message
+back as the spec's events. It needs the agent version that emits them,
+rather than AG-UI. The agent keeps the conversation in its memory, under the
+conversation's id, so it's sent only the new message.
+
+A conversation answers one message at a time, so adding one while another is
+being answered returns `409`, as invoking a busy thread does. The API checks
+the agent's events against the version's schemas, and drops and logs the
+type of any the agent doesn't emit in it. It adds the updates that give the
+messages' ids and, once both are stored, the assistant message's
+`feedbackUrl`. Nothing is stored for an invocation that fails, and the
+stream ends with `invokeFailedEvent`. A guardrail that clears the assistant
+message clears it from what's stored too.
+
+With the `id` from creating a conversation as `CONVERSATION_ID`, and the
+`end-user-id` it was created with as `END_USER_ID`:
+
+```
+./scripts/api-curl.sh -N -X POST \
+  "${GATEWAY_URL%/}/agentic-chat/v1/conversations/$CONVERSATION_ID/messages" \
+  -H "Content-Type: application/json" \
+  -H "end-user-id: $END_USER_ID" \
+  -d '{"type": "textInput", "content": "Tell me about Statutory Sick Pay"}'
+```
