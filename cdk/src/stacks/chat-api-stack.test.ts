@@ -381,6 +381,11 @@ describe('ChatApiStack', () => {
         operation: 'create-message',
         isStreamed: true,
       },
+      {
+        method: 'POST',
+        path: 'conversations/{conversationId}/messages/{messageId}/feedback',
+        operation: 'create-feedback',
+      },
     ];
 
     it.each(

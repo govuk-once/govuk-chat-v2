@@ -196,3 +196,11 @@ With the `id` from creating a conversation as `CONVERSATION_ID`, and the
   -H "end-user-id: $END_USER_ID" \
   -d '{"type": "textInput", "content": "Tell me about Statutory Sick Pay"}'
 ```
+
+`POST /agentic-chat/v1/conversations/{conversationId}/messages/{messageId}/feedback`,
+with a body of `{ "reaction": "positive" }` or `{ "reaction": "negative" }`,
+records the end user's reaction to an assistant message, and returns it with
+`201`. A message can have one reaction, which can't be changed, so another
+returns `409`. It returns `404` if the conversation isn't the end user's, or
+the message isn't an assistant message in it. A reaction expires a year after
+it's given, so it can outlive its message.

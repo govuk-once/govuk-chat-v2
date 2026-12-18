@@ -81,7 +81,31 @@ const Message = new Entity({
   },
 });
 
+// An end user's reaction to an assistant message. Creating it fails if the
+// message already has one, so a reaction can't be changed once given.
+const Feedback = new Entity({
+  model: { service: 'agentic-chat', entity: 'feedback', version: '1' },
+  attributes: {
+    conversationId: { type: 'string', required: true },
+    messageId: { type: 'string', required: true },
+    reaction: { type: ['positive', 'negative'] as const, required: true },
+    createdAt: { type: 'string', required: true, readOnly: true },
+    expiresAt: { type: 'number', required: true },
+  },
+  indexes: {
+    primary: {
+      pk: { field: 'pk', composite: ['conversationId'] },
+      sk: { field: 'sk', composite: ['messageId'] },
+    },
+  },
+});
+
 export const conversationStore = new Service(
-  { conversation: Conversation, invokeLock: InvokeLock, message: Message },
+  {
+    conversation: Conversation,
+    invokeLock: InvokeLock,
+    message: Message,
+    feedback: Feedback,
+  },
   { table, client },
 );

@@ -350,12 +350,23 @@ export class ChatApiStack extends cdk.Stack {
     table.grantReadWriteData(createMessageFunction);
     this.grantAgentInvoke(createMessageFunction, props.agentRuntimeArn);
 
+    const createFeedbackFunction = this.agenticChatLambdaHandler(
+      'create-feedback',
+      'feedback/create.ts',
+      { CHAT_API_TABLE_NAME: table.tableName },
+    );
+
+    table.grantReadWriteData(createFeedbackFunction);
+
     const agenticChat = api.root.addResource('agentic-chat');
     const createConversationIntegration = new apigateway.LambdaIntegration(
       createConversationFunction,
     );
     const showConversationIntegration = new apigateway.LambdaIntegration(
       showConversationFunction,
+    );
+    const createFeedbackIntegration = new apigateway.LambdaIntegration(
+      createFeedbackFunction,
     );
     const createMessageIntegration = new apigateway.LambdaIntegration(
       createMessageFunction,
@@ -379,9 +390,14 @@ export class ChatApiStack extends cdk.Stack {
       conversation.addMethod('GET', showConversationIntegration);
 
       // POST /agentic-chat/v{version}/conversations/{conversationId}/messages
-      conversation
-        .addResource('messages')
-        .addMethod('POST', createMessageIntegration);
+      const messages = conversation.addResource('messages');
+      messages.addMethod('POST', createMessageIntegration);
+
+      // POST /agentic-chat/v{version}/conversations/{conversationId}/messages/{messageId}/feedback
+      messages
+        .addResource('{messageId}')
+        .addResource('feedback')
+        .addMethod('POST', createFeedbackIntegration);
     }
 
     return api;

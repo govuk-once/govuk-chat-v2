@@ -38,3 +38,26 @@ export function createMessageRequestSchema(
 ): z.ZodType<CreateMessageRequest> {
   return specSchema('CreateMessageRequest', apiVersion);
 }
+
+export interface MessagePath extends ConversationPath {
+  messageId: string;
+}
+
+export function messagePathSchema(
+  apiVersion: ApiVersion,
+): z.ZodType<MessagePath> {
+  return z.object({
+    conversationId: specSchema<string>('ConversationIdPath', apiVersion),
+    messageId: specSchema<string>('MessageIdPath', apiVersion),
+  });
+}
+
+export interface CreateFeedbackRequest {
+  reaction: 'positive' | 'negative';
+}
+
+export function createFeedbackRequestSchema(
+  apiVersion: ApiVersion,
+): z.ZodType<CreateFeedbackRequest> {
+  return specSchema('CreateFeedbackRequest', apiVersion);
+}
