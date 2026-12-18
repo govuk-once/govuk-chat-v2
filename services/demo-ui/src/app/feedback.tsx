@@ -1,9 +1,8 @@
-import { useAui, useAuiState } from '@assistant-ui/react';
+import { useAuiState } from '@assistant-ui/react';
 import { useState } from 'react';
 import type { Reaction } from '#chat-api/client.ts';
-import { findAssistantTurnId } from './assistant-turn-id.ts';
+import { useRecordFeedback } from './conversation-runtime.ts';
 import { sendFeedback, type FeedbackOutcome } from './send-feedback.ts';
-import { useThreadId } from './thread-id.ts';
 
 const REACTIONS: Record<
   Reaction,
@@ -30,8 +29,11 @@ const ERROR_MESSAGES: Record<Exclude<FeedbackOutcome, 'recorded'>, string> = {
 // relying on assistant-ui's feedback adapter, which marks feedback as given
 // without waiting to hear whether it was stored.
 export function Feedback() {
-  const turnId = useAuiState((state) =>
-    findAssistantTurnId(state.message.content),
+  const messageId = useAuiState((state) => state.message.id);
+  // The API gives a message's feedbackUrl once it's stored, which is when it
+  // can take feedback.
+  const canGiveFeedback = useAuiState(
+    (state) => state.message.metadata.custom.canGiveFeedback === true,
   );
   const submitted = useAuiState(
     (state) => state.message.metadata.submittedFeedback,
@@ -52,27 +54,25 @@ export function Feedback() {
     );
   }
 
-  // Only the last message of an assistant turn stored as several carries its id.
-  if (!turnId) {
+  if (!canGiveFeedback) {
     return;
   }
-  return <FeedbackButtons turnId={turnId} />;
+  return <FeedbackButtons messageId={messageId} />;
 }
 
-function FeedbackButtons({ turnId }: { turnId: string }) {
-  const aui = useAui();
-  const threadId = useThreadId();
+function FeedbackButtons({ messageId }: { messageId: string }) {
+  const recordFeedback = useRecordFeedback();
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string>();
 
   async function give(reaction: Reaction): Promise<void> {
     setIsSending(true);
     setError(undefined);
-    const outcome = await sendFeedback({ threadId, turnId, reaction });
+    const outcome = await sendFeedback({ messageId, reaction });
     setIsSending(false);
 
     if (outcome === 'recorded') {
-      aui.message.submitFeedback({ type: reaction });
+      recordFeedback(messageId, reaction);
     } else {
       setError(ERROR_MESSAGES[outcome]);
     }

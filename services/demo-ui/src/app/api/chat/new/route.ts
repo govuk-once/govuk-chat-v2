@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { clearThreadId } from '../cookies.ts';
+import { clearConversationId } from '../cookies.ts';
 
 export function POST(): NextResponse {
   // A relative redirect, because behind the load balancer `request.url` may
@@ -8,6 +8,6 @@ export function POST(): NextResponse {
     status: 303,
     headers: { Location: '/' },
   });
-  clearThreadId(response);
+  clearConversationId(response);
   return response;
 }

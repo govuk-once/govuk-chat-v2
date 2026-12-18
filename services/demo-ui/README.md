@@ -7,12 +7,16 @@ system working.
 On its one page, you can:
 
 - send a message and watch the reply stream in
-- refresh the page and carry on the same conversation, as the thread is kept
-  in a cookie
+- refresh the page and carry on the same conversation, as the conversation
+  is kept in a cookie
 - start a new conversation with the "New conversation" button
 - give 👍 or 👎 feedback on each finished reply, once
 - see a notice when the agent's guardrail blocks a message, which takes the
-  place of a blocked reply
+  place of a blocked reply, or when a message is out of scope
+
+It's a client of the
+[agentic chat API](../../libs/typescript/agentic-chat-api-spec/README.md), so
+it needs the agent version that emits that API's events.
 
 The browser never calls the Chat API directly. The page goes through the
 app's own server-side routes under `/api/chat`, which call the Chat API.

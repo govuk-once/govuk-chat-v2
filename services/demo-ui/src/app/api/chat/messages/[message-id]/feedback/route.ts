@@ -1,26 +1,27 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { readSession } from '#auth/session.ts';
-import { giveFeedback } from '#chat-api/client.ts';
+import { createFeedback } from '#chat-api/client.ts';
 import { endUserIdFor } from '#chat-api/end-user-id.ts';
 import { readJson } from '#lib/read-json.ts';
+import { readConversationId } from '../../../cookies.ts';
 
-const parametersSchema = z.object({
-  'thread-id': z.uuid(),
-  'turn-id': z.uuid(),
+const messageIdSchema = z.uuid();
+const feedbackBodySchema = z.strictObject({
+  reaction: z.enum(['positive', 'negative']),
 });
-const feedbackBodySchema = z
-  .object({ reaction: z.enum(['positive', 'negative']) })
-  .strict();
 
 interface FeedbackRouteContext {
-  params: Promise<{ 'thread-id': string; 'turn-id': string }>;
+  params: Promise<{ 'message-id': string }>;
 }
 
 function errorResponse(status: number, error: string): NextResponse {
   return NextResponse.json({ error }, { status });
 }
 
+// The upstream URL is built from the conversation cookie and the message id,
+// rather than following the message's feedbackUrl from the browser, so the
+// route can only reach the feedback endpoint.
 export async function POST(
   request: NextRequest,
   { params }: FeedbackRouteContext,
@@ -30,15 +31,17 @@ export async function POST(
     return errorResponse(401, 'Not authenticated');
   }
 
-  const ids = parametersSchema.safeParse(await params);
+  const conversationId = readConversationId(request.cookies);
+  const { 'message-id': messageIdParameter } = await params;
+  const messageId = messageIdSchema.safeParse(messageIdParameter);
   const body = feedbackBodySchema.safeParse(await readJson(request));
-  if (!ids.success || !body.success) {
+  if (!conversationId || !messageId.success || !body.success) {
     return errorResponse(422, 'Invalid request');
   }
 
-  const upstream = await giveFeedback({
-    threadId: ids.data['thread-id'],
-    turnId: ids.data['turn-id'],
+  const upstream = await createFeedback({
+    conversationId,
+    messageId: messageId.data,
     endUserId: endUserIdFor(session.sub),
     reaction: body.data.reaction,
     signal: request.signal,
