@@ -232,12 +232,22 @@ export class ChatApiStack extends cdk.Stack {
           stageName: props.environment,
           throttlingRateLimit: RATE_LIMITS.stageDefaultMethodRequestsPerSecond,
           throttlingBurstLimit: RATE_LIMITS.stageDefaultMethodBurst,
-          methodOptions: {
-            '/v1/threads/invoke/POST': {
-              throttlingRateLimit: RATE_LIMITS.stageInvokesPerSecond,
-              throttlingBurstLimit: RATE_LIMITS.stageInvokeBurst,
-            },
-          },
+          methodOptions: Object.fromEntries(
+            [
+              '/v1/threads/invoke/POST',
+              ...SUPPORTED_API_VERSIONS.map(
+                ({ version }) =>
+                  // eslint-disable-next-line unicorn/no-incorrect-template-string-interpolation -- API Gateway names a route's path parameters in braces
+                  `/agentic-chat/v${version}/conversations/{conversationId}/messages/POST`,
+              ),
+            ].map((method) => [
+              method,
+              {
+                throttlingRateLimit: RATE_LIMITS.stageInvokesPerSecond,
+                throttlingBurstLimit: RATE_LIMITS.stageInvokeBurst,
+              },
+            ]),
+          ),
         },
         defaultMethodOptions: {
           authorizationType: apigateway.AuthorizationType.COGNITO,
@@ -381,7 +391,21 @@ export class ChatApiStack extends cdk.Stack {
     const name = `${getResourceNamePrefix()}-chat-api-web-acl`;
     const tooManyRequestsBodyKey = 'too-many-requests';
 
-    // Shared by both end-user rules so every request falls into exactly one
+    // The stage name prefixes the path as WAF sees it
+    const pathEndsWith = (
+      searchString: string,
+    ): wafv2.CfnWebACL.StatementProperty => ({
+      byteMatchStatement: {
+        fieldToMatch: { uriPath: {} },
+        positionalConstraint: 'ENDS_WITH',
+        searchString,
+        textTransformations: [{ priority: 0, type: 'NONE' }],
+      },
+    });
+
+    // Shared by both end-user rules so every request falls into exactly one.
+    // Adding an agentic chat message is the only POST to a path ending in
+    // /messages, whatever its version or conversation.
     const invokeRequest: wafv2.CfnWebACL.StatementProperty = {
       andStatement: {
         statements: [
@@ -394,12 +418,11 @@ export class ChatApiStack extends cdk.Stack {
             },
           },
           {
-            // The stage name prefixes the path as WAF sees it
-            byteMatchStatement: {
-              fieldToMatch: { uriPath: {} },
-              positionalConstraint: 'ENDS_WITH',
-              searchString: '/v1/threads/invoke',
-              textTransformations: [{ priority: 0, type: 'NONE' }],
+            orStatement: {
+              statements: [
+                pathEndsWith('/v1/threads/invoke'),
+                pathEndsWith('/messages'),
+              ],
             },
           },
         ],

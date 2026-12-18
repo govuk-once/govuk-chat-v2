@@ -118,14 +118,16 @@ it. User turns have neither.
 
 ## Rate limits
 
-These limits apply at the API Gateway, before the lambda runs:
+These limits apply at the API Gateway, before the lambda runs. The endpoints
+that invoke the agent, `POST /v1/threads/invoke` and adding a message to an
+agentic chat conversation, are limited as invokes:
 
-- `POST /v1/threads/invoke` accepts 15 requests a second, with a burst of
-  30, and each other endpoint accepts 180 requests a second, with a burst
-  of 360. These apply to the whole stage, not to each client, so every
-  client shares them.
-- Each end user, identified by the `end-user-id` header, can send 15
-  `POST /v1/threads/invoke` requests a minute, and 180 other requests a
+- Each invoke endpoint accepts 15 requests a second, with a burst of 30, and
+  each other endpoint accepts 180 requests a second, with a burst of 360.
+  These apply to the whole stage, not to each client, so every client
+  shares them.
+- Each end user, identified by the `end-user-id` header, can send 15 invoke
+  requests a minute, across both invoke endpoints, and 180 other requests a
   minute, such as listing turns or giving feedback. Each request counts
   towards exactly one of these, so other requests don't use up the
   allowance for invoking the agent.

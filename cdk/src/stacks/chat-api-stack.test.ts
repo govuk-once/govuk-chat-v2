@@ -461,7 +461,7 @@ describe('ChatApiStack', () => {
       template.hasOutput('GatewayUrl', {});
     });
 
-    it('throttles invoke separately from other requests and answers with the API error body', () => {
+    it('throttles invokes separately from other requests and answers with the API error body', () => {
       const template = stackTemplate();
 
       template.hasResourceProperties('AWS::ApiGateway::Stage', {
@@ -478,6 +478,15 @@ describe('ChatApiStack', () => {
             ThrottlingRateLimit: 15,
             ThrottlingBurstLimit: 30,
           }),
+          ...SUPPORTED_API_VERSIONS.map(({ version }) =>
+            Match.objectLike({
+              HttpMethod: 'POST',
+              // eslint-disable-next-line unicorn/no-incorrect-template-string-interpolation -- API Gateway names a route's path parameters in braces
+              ResourcePath: `/~1agentic-chat~1v${version}~1conversations~1{conversationId}~1messages`,
+              ThrottlingRateLimit: 15,
+              ThrottlingBurstLimit: 30,
+            }),
+          ),
         ]),
       });
       template.hasResourceProperties('AWS::ApiGateway::GatewayResponse', {
@@ -518,11 +527,18 @@ describe('ChatApiStack', () => {
             Match.objectLike({
               ByteMatchStatement: Match.objectLike({ SearchString: 'POST' }),
             }),
-            Match.objectLike({
-              ByteMatchStatement: Match.objectLike({
-                SearchString: '/v1/threads/invoke',
-              }),
-            }),
+            {
+              OrStatement: {
+                Statements: ['/v1/threads/invoke', '/messages'].map(
+                  (searchString) => ({
+                    ByteMatchStatement: Match.objectLike({
+                      PositionalConstraint: 'ENDS_WITH',
+                      SearchString: searchString,
+                    }),
+                  }),
+                ),
+              },
+            },
           ],
         },
       };
