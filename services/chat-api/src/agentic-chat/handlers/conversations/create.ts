@@ -2,10 +2,7 @@ import httpJsonBodyParser from '@middy/http-json-body-parser';
 import { getSchema } from '@govuk-chat-v2/agentic-chat-api-spec';
 import type { APIGatewayProxyResult } from 'aws-lambda';
 import type { ClientInputHeaders } from '../../../schemas/client-input.ts';
-import type {
-  ValidatedBodyEvent,
-  ValidatedHeadersEvent,
-} from '../../../http/zod-validator.ts';
+import type { ValidatedHeadersEvent } from '../../../http/zod-validator.ts';
 import { endUserRequestHandler } from '../../../http/end-user-request-handler.ts';
 import { logger } from '../../../logging/logger.ts';
 import {
@@ -13,13 +10,16 @@ import {
   type ApiVersionEvent,
 } from '../../http/api-version.ts';
 import { errorResponses } from '../../http/errors.ts';
-import { versionedBodyValidator } from '../../http/versioned-validator.ts';
+import {
+  versionedValidator,
+  type ValidatedEvent,
+} from '../../http/versioned-validator.ts';
 import { createConversation } from '../../persistence/conversations.ts';
 import { conversationResponse } from './conversation-response.ts';
 
 type CreateConversationEvent = ValidatedHeadersEvent<ClientInputHeaders> &
   ApiVersionEvent &
-  ValidatedBodyEvent<unknown>;
+  ValidatedEvent<'body', unknown>;
 
 async function create(
   event: CreateConversationEvent,
@@ -37,7 +37,7 @@ export const handler = endUserRequestHandler({
       .use(apiVersionResolver())
       .use(httpJsonBodyParser())
       .use(
-        versionedBodyValidator((apiVersion) =>
+        versionedValidator('body', (apiVersion) =>
           getSchema('CreateConversationRequest', apiVersion),
         ),
       ),
