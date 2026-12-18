@@ -8,6 +8,8 @@ const EMPTY_CONVERSATION_RETENTION_IN_SECONDS = 86_400;
 
 export interface StoredConversation {
   conversationId: string;
+  firstMessageAt?: string;
+  lastMessageAt?: string;
 }
 
 export async function createConversation(endUserId: string): Promise<string> {
@@ -37,9 +39,13 @@ export async function findConversation(
     .get({ conversationId })
     .go({ consistent: true });
 
-  return !data ||
+  if (
+    !data ||
     data.endUserId !== endUserId ||
     data.expiresAt <= epochSeconds(new Date())
-    ? undefined
-    : { conversationId: data.conversationId };
+  ) {
+    return undefined;
+  }
+  const { conversationId: id, firstMessageAt, lastMessageAt } = data;
+  return { conversationId: id, firstMessageAt, lastMessageAt };
 }

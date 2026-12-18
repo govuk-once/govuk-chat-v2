@@ -69,6 +69,25 @@ describe('showing a conversation', () => {
     expect(body).toMatchObject({ id: CONVERSATION_ID });
   });
 
+  it('gives when its first and last messages were added', async () => {
+    const messageTimes = {
+      firstMessageAt: '2026-12-17T11:00:00.000Z',
+      lastMessageAt: '2026-12-17T11:30:00.000Z',
+    };
+    findConversation.mockResolvedValue({
+      conversationId: CONVERSATION_ID,
+      ...messageTimes,
+    });
+
+    const response = await runHandler(showEvent());
+
+    expect(
+      getSchema('Conversation', DEFAULT_API_VERSION).parse(
+        parsedBody(response),
+      ),
+    ).toMatchObject(messageTimes);
+  });
+
   it('returns not found for a conversation the end user does not have', async () => {
     findConversation.mockResolvedValue(undefined);
 

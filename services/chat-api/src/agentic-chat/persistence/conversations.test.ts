@@ -70,12 +70,16 @@ function storedConversation(overrides: Record<string, unknown> = {}) {
 }
 
 describe('findConversation', () => {
-  it("returns the end user's conversation", async () => {
-    send.mockResolvedValueOnce({ Item: storedConversation() });
+  it("returns the end user's conversation, with when its messages were added", async () => {
+    const messageTimes = {
+      firstMessageAt: '2026-12-17T11:00:00.000Z',
+      lastMessageAt: '2026-12-17T11:30:00.000Z',
+    };
+    send.mockResolvedValueOnce({ Item: storedConversation(messageTimes) });
 
     await expect(
       testEnv.findConversation(END_USER_ID, CONVERSATION_ID),
-    ).resolves.toEqual({ conversationId: CONVERSATION_ID });
+    ).resolves.toEqual({ conversationId: CONVERSATION_ID, ...messageTimes });
   });
 
   it.each([

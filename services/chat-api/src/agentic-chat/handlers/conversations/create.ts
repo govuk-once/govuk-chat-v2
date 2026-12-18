@@ -27,7 +27,7 @@ async function create(
   const conversationId = await createConversation(event.headers['end-user-id']);
   logger.appendKeys({ conversationId });
 
-  return conversationResponse(201, conversationId, event.apiVersion);
+  return conversationResponse(201, { conversationId }, event.apiVersion);
 }
 
 export const handler = endUserRequestHandler({

@@ -34,7 +34,7 @@ async function show(
     conversationId,
   );
   return conversation
-    ? conversationResponse(200, conversation.conversationId, event.apiVersion)
+    ? conversationResponse(200, conversation, event.apiVersion)
     : errorResponses.general(404, 'Conversation not found');
 }
 
