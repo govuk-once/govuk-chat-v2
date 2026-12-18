@@ -6,6 +6,13 @@ They're generated from the schemas in
 
 ## Development
 
+After changing an agent event in agentic-chat-api-spec, regenerate the models
+and commit the result. CI fails if they're out of date.
+
+```
+./scripts/generate-models.sh
+```
+
 Run the checks CI runs with:
 
 ```
