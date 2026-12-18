@@ -86,3 +86,29 @@ export async function recordFeedback(
   }
   throw new Error(`Feedback recording was cancelled: ${codes.join(', ')}`);
 }
+
+// The feedback given on each of the messages that have some, by message id.
+export async function readFeedback(
+  conversationId: string,
+  messageIds: readonly string[],
+): Promise<Map<string, StoredFeedback>> {
+  if (messageIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, unprocessed } = await conversationStore.entities.feedback
+    .get(messageIds.map((messageId) => ({ conversationId, messageId })))
+    .go({ consistent: true });
+  if (unprocessed.length > 0) {
+    throw new Error(
+      `Feedback read left ${unprocessed.length} keys unprocessed`,
+    );
+  }
+
+  return new Map(
+    data.map(({ messageId, reaction, createdAt }) => [
+      messageId,
+      { reaction, createdAt },
+    ]),
+  );
+}

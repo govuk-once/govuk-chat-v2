@@ -197,6 +197,14 @@ With the `id` from creating a conversation as `CONVERSATION_ID`, and the
   -d '{"type": "textInput", "content": "Tell me about Statutory Sick Pay"}'
 ```
 
+`GET /agentic-chat/v1/conversations/{conversationId}/messages` returns a page
+of up to 100 of the conversation's messages, oldest first, starting with the
+latest, as the stored user and assistant messages with their blocks. A page
+links to those either side of it with `earlierMessagesUrl` and
+`laterMessagesUrl`, which carry a `cursor`. An assistant message has its
+`feedback`, or a `feedbackUrl` until it has some. It returns `404` for a
+conversation the end user doesn't have, as showing one does.
+
 `POST /agentic-chat/v1/conversations/{conversationId}/messages/{messageId}/feedback`,
 with a body of `{ "reaction": "positive" }` or `{ "reaction": "negative" }`,
 records the end user's reaction to an assistant message, and returns it with

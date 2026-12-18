@@ -376,6 +376,11 @@ describe('ChatApiStack', () => {
         operation: 'show-conversation',
       },
       {
+        method: 'GET',
+        path: 'conversations/{conversationId}/messages',
+        operation: 'list-messages',
+      },
+      {
         method: 'POST',
         path: 'conversations/{conversationId}/messages',
         operation: 'create-message',

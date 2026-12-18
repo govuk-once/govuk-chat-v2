@@ -3,6 +3,10 @@ import {
   type ApiVersion,
 } from '@govuk-chat-v2/agentic-chat-api-spec';
 import { z } from 'zod';
+import {
+  MessageCursorSchema,
+  type MessageCursor,
+} from '../persistence/message-cursor.ts';
 
 // TODO: getSchema types every schema as unknown, so each request type here is
 // declared by hand, and tests parse with the spec's schemas to check them.
@@ -60,4 +64,18 @@ export function createFeedbackRequestSchema(
   apiVersion: ApiVersion,
 ): z.ZodType<CreateFeedbackRequest> {
   return specSchema('CreateFeedbackRequest', apiVersion);
+}
+
+export interface ListMessagesQuery {
+  cursor?: MessageCursor;
+}
+
+export function listMessagesQuerySchema(
+  apiVersion: ApiVersion,
+): z.ZodType<ListMessagesQuery> {
+  return z.object({
+    cursor: specSchema<string>('CursorQuery', apiVersion)
+      .pipe(MessageCursorSchema)
+      .optional(),
+  });
 }
