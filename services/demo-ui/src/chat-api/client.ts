@@ -1,4 +1,8 @@
 import type { Message } from '@ag-ui/core';
+import {
+  buildUrl,
+  DEFAULT_API_VERSION,
+} from '@govuk-chat-v2/agentic-chat-api-spec';
 import { fetchClientSecret } from '#lib/cognito-client-secret.ts';
 import { requireEnv } from '#lib/env.ts';
 
@@ -34,6 +38,24 @@ export interface InvokeThreadInput extends ThreadInput {
 }
 
 export type Reaction = 'positive' | 'negative';
+
+interface EndUserInput {
+  endUserId: string;
+  signal: AbortSignal;
+}
+
+export interface ConversationInput extends EndUserInput {
+  conversationId: string;
+}
+
+export interface CreateMessageInput extends ConversationInput {
+  content: string;
+}
+
+export interface CreateFeedbackInput extends ConversationInput {
+  messageId: string;
+  reaction: Reaction;
+}
 
 export interface GiveFeedbackInput extends ThreadInput {
   turnId: string;
@@ -153,6 +175,70 @@ export async function giveFeedback(
 ): Promise<Response> {
   return requestChatApi(
     `/v1/threads/${input.threadId}/turns/${input.turnId}/feedback`,
+    input.endUserId,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reaction: input.reaction }),
+      signal: input.signal,
+    },
+  );
+}
+
+// The demo is a client of one version, so it pins the version it's built for.
+const apiVersion = DEFAULT_API_VERSION;
+
+export async function createConversation(
+  input: EndUserInput,
+): Promise<Response> {
+  return requestChatApi(
+    buildUrl('createConversation', { apiVersion }),
+    input.endUserId,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: input.signal,
+    },
+  );
+}
+
+export async function createMessage(
+  input: CreateMessageInput,
+): Promise<Response> {
+  const { conversationId } = input;
+  return requestChatApi(
+    buildUrl('createMessage', { apiVersion, conversationId }),
+    input.endUserId,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify({ type: 'textInput', content: input.content }),
+      signal: input.signal,
+    },
+  );
+}
+
+export async function listMessages(
+  input: ConversationInput,
+): Promise<Response> {
+  const { conversationId } = input;
+  return requestChatApi(
+    buildUrl('listMessages', { apiVersion, conversationId }),
+    input.endUserId,
+    { signal: input.signal },
+  );
+}
+
+export async function createFeedback(
+  input: CreateFeedbackInput,
+): Promise<Response> {
+  const { conversationId, messageId } = input;
+  return requestChatApi(
+    buildUrl('createFeedback', { apiVersion, conversationId, messageId }),
     input.endUserId,
     {
       method: 'POST',

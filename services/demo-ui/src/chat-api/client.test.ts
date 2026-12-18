@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as ClientModule from './client.ts';
 import type {
+  CreateMessageInput,
   GiveFeedbackInput,
   InvokeThreadInput,
   ThreadInput,
@@ -22,7 +24,19 @@ const testEnv = {} as {
   invokeThread: (input: InvokeThreadInput) => Promise<Response>;
   listThreadTurns: (input: ThreadInput) => Promise<Response>;
   giveFeedback: (input: GiveFeedbackInput) => Promise<Response>;
-};
+} & Pick<
+  typeof ClientModule,
+  'createConversation' | 'createMessage' | 'listMessages' | 'createFeedback'
+>;
+
+function createMessageInput(): CreateMessageInput {
+  return {
+    conversationId: crypto.randomUUID(),
+    endUserId: crypto.randomUUID(),
+    content: 'Tell me about SSP',
+    signal: new AbortController().signal,
+  };
+}
 
 function invokeInput(): InvokeThreadInput {
   return {
@@ -67,6 +81,10 @@ beforeEach(async () => {
   testEnv.invokeThread = clientModule.invokeThread;
   testEnv.listThreadTurns = clientModule.listThreadTurns;
   testEnv.giveFeedback = clientModule.giveFeedback;
+  testEnv.createConversation = clientModule.createConversation;
+  testEnv.createMessage = clientModule.createMessage;
+  testEnv.listMessages = clientModule.listMessages;
+  testEnv.createFeedback = clientModule.createFeedback;
 });
 
 afterAll(() => {
@@ -188,5 +206,85 @@ describe('giveFeedback', () => {
     expect(init?.body).toBe(JSON.stringify({ reaction: 'positive' }));
     expect(init?.signal).toBe(input.signal);
     expect(await response.text()).toBe('upstream');
+  });
+});
+
+describe('createConversation', () => {
+  it('posts an empty body to the conversations endpoint', async () => {
+    const input = {
+      endUserId: crypto.randomUUID(),
+      signal: new AbortController().signal,
+    };
+
+    await testEnv.createConversation(input);
+
+    const [url, init] = fetchMock.mock.calls.at(-1)!;
+    expect(url).toBe(`${CHAT_API_URL}agentic-chat/v1/conversations`);
+    expect(init?.method).toBe('POST');
+    expect(init?.body).toBe('{}');
+  });
+});
+
+describe('createMessage', () => {
+  it("posts the text input to the conversation's messages endpoint and returns the response", async () => {
+    const input = createMessageInput();
+
+    const response = await testEnv.createMessage(input);
+
+    const [url, init] = fetchMock.mock.calls.at(-1)!;
+    expect(url).toBe(
+      `${CHAT_API_URL}agentic-chat/v1/conversations/${input.conversationId}/messages`,
+    );
+    expect(init?.signal).toBe(input.signal);
+    expect(init?.headers).toEqual({
+      Authorization: `Bearer ${ACCESS_TOKEN}`,
+      'end-user-id': input.endUserId,
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+    });
+    expect(JSON.parse(init?.body as string)).toEqual({
+      type: 'textInput',
+      content: input.content,
+    });
+    expect(await response.text()).toBe('upstream');
+  });
+});
+
+describe('listMessages', () => {
+  it("gets the conversation's messages endpoint", async () => {
+    const input = {
+      conversationId: crypto.randomUUID(),
+      endUserId: crypto.randomUUID(),
+      signal: new AbortController().signal,
+    };
+
+    await testEnv.listMessages(input);
+
+    const [url, init] = fetchMock.mock.calls.at(-1)!;
+    expect(url).toBe(
+      `${CHAT_API_URL}agentic-chat/v1/conversations/${input.conversationId}/messages`,
+    );
+    expect(init?.method).toBeUndefined();
+  });
+});
+
+describe('createFeedback', () => {
+  it("posts the reaction to the message's feedback endpoint", async () => {
+    const input = {
+      conversationId: crypto.randomUUID(),
+      messageId: crypto.randomUUID(),
+      endUserId: crypto.randomUUID(),
+      reaction: 'positive' as const,
+      signal: new AbortController().signal,
+    };
+
+    await testEnv.createFeedback(input);
+
+    const [url, init] = fetchMock.mock.calls.at(-1)!;
+    expect(url).toBe(
+      `${CHAT_API_URL}agentic-chat/v1/conversations/${input.conversationId}/messages/${input.messageId}/feedback`,
+    );
+    expect(init?.method).toBe('POST');
+    expect(init?.body).toBe(JSON.stringify({ reaction: 'positive' }));
   });
 });
