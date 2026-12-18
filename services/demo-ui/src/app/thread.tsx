@@ -4,15 +4,10 @@ import {
   ErrorPrimitive,
   MessagePrimitive,
   ThreadPrimitive,
-  useAuiState,
 } from '@assistant-ui/react';
 import { StreamdownTextPrimitive } from '@assistant-ui/react-streamdown';
+import { COMPONENT_BLOCKS } from './component-blocks.tsx';
 import { Feedback } from './feedback.tsx';
-import {
-  GUARDRAIL_TRIGGERED_PART,
-  GuardrailNotice,
-  isAssistantMessageBlocked,
-} from './guardrail-notice.tsx';
 
 export function Thread({ isNewConversation }: { isNewConversation: boolean }) {
   return (
@@ -54,24 +49,13 @@ function UserMessage() {
   );
 }
 
-const ACTIVITY_NOTICES = {
-  by_name: { [GUARDRAIL_TRIGGERED_PART]: GuardrailNotice },
-};
-
-function HiddenText() {
-  return <></>;
-}
-
 function AssistantMessage() {
-  const isBlocked = useAuiState((state) =>
-    isAssistantMessageBlocked(state.message.content),
-  );
   return (
     <MessagePrimitive.Root className="message message-assistant">
       <MessagePrimitive.Parts
         components={{
-          Text: isBlocked ? HiddenText : MarkdownText,
-          data: ACTIVITY_NOTICES,
+          Text: MarkdownText,
+          data: COMPONENT_BLOCKS,
         }}
       />
       <AuiIf
@@ -86,11 +70,7 @@ function AssistantMessage() {
           <ErrorPrimitive.Message />
         </ErrorPrimitive.Root>
       </MessagePrimitive.Error>
-      {/* The Chat API stores an answer as its run finishes, so feedback is
-          only offered on complete answers. */}
-      <AuiIf condition={(state) => state.message.status?.type === 'complete'}>
-        <Feedback />
-      </AuiIf>
+      <Feedback />
     </MessagePrimitive.Root>
   );
 }

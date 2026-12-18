@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendFeedback } from './send-feedback.ts';
 
 const INPUT = {
-  threadId: crypto.randomUUID(),
-  turnId: crypto.randomUUID(),
+  messageId: crypto.randomUUID(),
   reaction: 'positive' as const,
 };
 
@@ -19,7 +18,7 @@ describe('sendFeedback', () => {
 
     expect(await sendFeedback(INPUT)).toBe('recorded');
     expect(fetchMock).toHaveBeenCalledWith(
-      `/api/chat/threads/${INPUT.threadId}/turns/${INPUT.turnId}/feedback`,
+      `/api/chat/messages/${INPUT.messageId}/feedback`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ reaction: 'positive' }),

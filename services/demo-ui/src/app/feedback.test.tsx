@@ -9,35 +9,37 @@ import {
   it,
   vi,
 } from 'vitest';
-import { assistantTurnIdPart } from './assistant-turn-id.ts';
 import type { FeedbackOutcome } from './send-feedback.ts';
-import { ThreadIdContext } from './thread-id.ts';
 
-const THREAD_ID = crypto.randomUUID();
-const TURN_ID = crypto.randomUUID();
+const MESSAGE_ID = crypto.randomUUID();
 
 interface MessageState {
-  content: readonly object[];
-  metadata: { submittedFeedback?: { type: 'positive' | 'negative' } };
+  id: string;
+  metadata: {
+    submittedFeedback?: { type: 'positive' | 'negative' };
+    custom: { canGiveFeedback?: boolean };
+  };
 }
 
 function assistantMessage(): MessageState {
-  return { content: [assistantTurnIdPart(TURN_ID)], metadata: {} };
+  return { id: MESSAGE_ID, metadata: { custom: { canGiveFeedback: true } } };
 }
 
 const message: { current: MessageState } = { current: assistantMessage() };
-const submitFeedback = vi.fn();
+const recordFeedback = vi.fn();
 const sendFeedback = vi.fn<() => Promise<FeedbackOutcome>>();
 
 const testEnv = {} as { Feedback: () => React.ReactNode };
 
 beforeAll(async () => {
   vi.doMock('@assistant-ui/react', () => ({
-    useAui: () => ({ message: { submitFeedback } }),
     useAuiState: (selector: (state: { message: MessageState }) => unknown) =>
       selector({ message: message.current }),
   }));
   vi.doMock('./send-feedback.ts', () => ({ sendFeedback }));
+  vi.doMock('./conversation-runtime.ts', () => ({
+    useRecordFeedback: () => recordFeedback,
+  }));
   const feedbackModule = await import('./feedback.tsx');
   testEnv.Feedback = feedbackModule.Feedback;
 });
@@ -51,11 +53,7 @@ afterEach(() => {
 });
 
 function renderFeedback(): void {
-  render(
-    <ThreadIdContext value={THREAD_ID}>
-      <testEnv.Feedback />
-    </ThreadIdContext>,
-  );
+  render(<testEnv.Feedback />);
 }
 
 describe('Feedback', () => {
@@ -66,11 +64,10 @@ describe('Feedback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
 
     await vi.waitFor(() =>
-      expect(submitFeedback).toHaveBeenCalledWith({ type: 'negative' }),
+      expect(recordFeedback).toHaveBeenCalledWith(MESSAGE_ID, 'negative'),
     );
     expect(sendFeedback).toHaveBeenCalledWith({
-      threadId: THREAD_ID,
-      turnId: TURN_ID,
+      messageId: MESSAGE_ID,
       reaction: 'negative',
     });
   });
@@ -82,7 +79,7 @@ describe('Feedback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Helpful' }));
 
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(submitFeedback).not.toHaveBeenCalled();
+    expect(recordFeedback).not.toHaveBeenCalled();
   });
 
   it('shows the reaction given instead of the buttons', () => {
@@ -95,8 +92,8 @@ describe('Feedback', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('shows nothing on a message that does not carry its turn', () => {
-    message.current.content = [];
+  it('shows nothing on a message that cannot take feedback yet', () => {
+    message.current.metadata.custom = {};
     renderFeedback();
 
     expect(screen.queryByRole('button')).toBeNull();
