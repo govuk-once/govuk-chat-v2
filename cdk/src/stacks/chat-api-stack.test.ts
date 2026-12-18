@@ -314,45 +314,58 @@ describe('ChatApiStack', () => {
       });
     });
 
-    it.each(SUPPORTED_API_VERSIONS)(
-      'exposes POST /agentic-chat/v$version/conversations from its lambda',
-      ({ version }) => {
+    // Each agentic chat route, by its path below the version, and the name
+    // of the operation its lambda is named for.
+    const agenticChatRoutes = [
+      {
+        method: 'POST',
+        path: 'conversations',
+        operation: 'create-conversation',
+      },
+      {
+        method: 'GET',
+        path: 'conversations/{conversationId}',
+        operation: 'show-conversation',
+      },
+    ];
+
+    it.each(
+      SUPPORTED_API_VERSIONS.flatMap(({ version }) =>
+        agenticChatRoutes.map((route) => ({ version, ...route })),
+      ),
+    )(
+      'exposes $method /agentic-chat/v$version/$path from its lambda',
+      ({ version, method, path, operation }) => {
         const template = stackTemplate();
 
-        const [agenticChatResourceId] = Object.keys(
-          template.findResources('AWS::ApiGateway::Resource', {
-            Properties: { PathPart: 'agentic-chat' },
-          }),
-        );
-        const [apiVersionResourceId] = Object.keys(
-          template.findResources('AWS::ApiGateway::Resource', {
-            Properties: {
-              PathPart: `v${version}`,
-              ParentId: { Ref: agenticChatResourceId },
-            },
-          }),
-        );
-        const [conversationsResourceId] = Object.keys(
-          template.findResources('AWS::ApiGateway::Resource', {
-            Properties: {
-              PathPart: 'conversations',
-              ParentId: { Ref: apiVersionResourceId },
-            },
-          }),
-        );
+        let resourceId: string | undefined;
+        for (const pathPart of [
+          'agentic-chat',
+          `v${version}`,
+          ...path.split('/'),
+        ]) {
+          [resourceId] = Object.keys(
+            template.findResources('AWS::ApiGateway::Resource', {
+              Properties: {
+                PathPart: pathPart,
+                ...(resourceId && { ParentId: { Ref: resourceId } }),
+              },
+            }),
+          );
+        }
         const [functionId] = Object.keys(
           template.findResources('AWS::Lambda::Function', {
             Properties: {
               FunctionName: Match.stringLikeRegexp(
-                'chat-api-agentic-create-conversation',
+                `chat-api-agentic-${operation}$`,
               ),
             },
           }),
         );
 
         template.hasResourceProperties('AWS::ApiGateway::Method', {
-          HttpMethod: 'POST',
-          ResourceId: { Ref: conversationsResourceId },
+          HttpMethod: method,
+          ResourceId: { Ref: resourceId },
           Integration: Match.objectLike({
             Uri: Match.objectLike({
               'Fn::Join': Match.arrayWith([

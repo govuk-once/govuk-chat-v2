@@ -7,6 +7,10 @@ import { conversationStore } from './conversation-store.ts';
 // messages endpoint exists.
 const EMPTY_CONVERSATION_RETENTION_IN_SECONDS = 86_400;
 
+export interface StoredConversation {
+  conversationId: string;
+}
+
 export async function createConversation(endUserId: string): Promise<string> {
   const now = new Date();
   const timestamp = now.toISOString();
@@ -21,4 +25,22 @@ export async function createConversation(endUserId: string): Promise<string> {
     .go();
 
   return data.conversationId;
+}
+
+// Another end user's conversation is treated as absent, so a client can't
+// tell it from one that doesn't exist. So is an expired one, as DynamoDB
+// can take a while to delete it.
+export async function findConversation(
+  endUserId: string,
+  conversationId: string,
+): Promise<StoredConversation | undefined> {
+  const { data } = await conversationStore.entities.conversation
+    .get({ conversationId })
+    .go({ consistent: true });
+
+  return !data ||
+    data.endUserId !== endUserId ||
+    data.expiresAt <= epochSeconds(new Date())
+    ? undefined
+    : { conversationId: data.conversationId };
 }

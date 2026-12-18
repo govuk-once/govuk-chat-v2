@@ -164,3 +164,7 @@ there's no endpoint to add them yet.
   -H "end-user-id: $(uuidgen)" \
   -d '{}'
 ```
+
+`GET /agentic-chat/v1/conversations/{conversationId}` returns the end user's
+conversation. It returns `404` for a conversation that has expired or is
+another end user's, as for one that doesn't exist.
