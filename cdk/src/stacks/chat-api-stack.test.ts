@@ -81,6 +81,54 @@ describe('ChatApiStack', () => {
       });
     });
 
+    it('creates the agentic create-message lambda with its environment and a lock lease matching its timeout', () => {
+      const template = stackTemplate();
+
+      const [tableId] = Object.keys(
+        template.findResources('AWS::DynamoDB::Table'),
+      );
+
+      template.hasResourceProperties('AWS::Lambda::Function', {
+        FunctionName: Match.stringLikeRegexp(
+          'chat-api-agentic-create-message$',
+        ),
+        Timeout: 900,
+        Environment: {
+          Variables: Match.objectLike({
+            AGENT_RUNTIME_ARN: baseProps.agentRuntimeArn,
+            CHAT_API_TABLE_NAME: { Ref: tableId },
+            INVOKE_LOCK_LEASE_SECONDS: '900',
+          }),
+        },
+      });
+    });
+
+    it('lets the agentic create-message lambda invoke the agent', () => {
+      const template = stackTemplate();
+
+      const functions = template.findResources('AWS::Lambda::Function', {
+        Properties: {
+          FunctionName: Match.stringLikeRegexp(
+            'chat-api-agentic-create-message$',
+          ),
+        },
+      });
+      const roleId =
+        Object.values(functions)[0].Properties.Role['Fn::GetAtt'][0];
+
+      template.hasResourceProperties('AWS::IAM::Policy', {
+        PolicyDocument: {
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Action: 'bedrock-agentcore:InvokeAgentRuntime',
+              Resource: Match.arrayWith([baseProps.agentRuntimeArn]),
+            }),
+          ]),
+        },
+        Roles: Match.arrayWith([Match.objectLike({ Ref: roleId })]),
+      });
+    });
+
     it('creates the threads-turns-ts lambda', () => {
       const template = stackTemplate();
 
@@ -314,50 +362,83 @@ describe('ChatApiStack', () => {
       });
     });
 
-    it.each(SUPPORTED_API_VERSIONS)(
-      'exposes POST /agentic-chat/v$version/conversations from its lambda',
-      ({ version }) => {
+    // Each agentic chat route, by its path below the version, and the name
+    // of the operation its lambda is named for.
+    const agenticChatRoutes = [
+      {
+        method: 'POST',
+        path: 'conversations',
+        operation: 'create-conversation',
+      },
+      {
+        method: 'GET',
+        path: 'conversations/{conversationId}',
+        operation: 'show-conversation',
+      },
+      {
+        method: 'GET',
+        path: 'conversations/{conversationId}/messages',
+        operation: 'list-messages',
+      },
+      {
+        method: 'POST',
+        path: 'conversations/{conversationId}/messages',
+        operation: 'create-message',
+        isStreamed: true,
+      },
+      {
+        method: 'POST',
+        path: 'conversations/{conversationId}/messages/{messageId}/feedback',
+        operation: 'create-feedback',
+      },
+    ];
+
+    it.each(
+      SUPPORTED_API_VERSIONS.flatMap(({ version }) =>
+        agenticChatRoutes.map((route) => ({ version, ...route })),
+      ),
+    )(
+      'exposes $method /agentic-chat/v$version/$path from its lambda',
+      ({ version, method, path, operation, isStreamed }) => {
         const template = stackTemplate();
 
-        const [agenticChatResourceId] = Object.keys(
-          template.findResources('AWS::ApiGateway::Resource', {
-            Properties: { PathPart: 'agentic-chat' },
-          }),
-        );
-        const [apiVersionResourceId] = Object.keys(
-          template.findResources('AWS::ApiGateway::Resource', {
-            Properties: {
-              PathPart: `v${version}`,
-              ParentId: { Ref: agenticChatResourceId },
-            },
-          }),
-        );
-        const [conversationsResourceId] = Object.keys(
-          template.findResources('AWS::ApiGateway::Resource', {
-            Properties: {
-              PathPart: 'conversations',
-              ParentId: { Ref: apiVersionResourceId },
-            },
-          }),
-        );
+        let resourceId: string | undefined;
+        for (const pathPart of [
+          'agentic-chat',
+          `v${version}`,
+          ...path.split('/'),
+        ]) {
+          [resourceId] = Object.keys(
+            template.findResources('AWS::ApiGateway::Resource', {
+              Properties: {
+                PathPart: pathPart,
+                ...(resourceId && { ParentId: { Ref: resourceId } }),
+              },
+            }),
+          );
+        }
         const [functionId] = Object.keys(
           template.findResources('AWS::Lambda::Function', {
             Properties: {
               FunctionName: Match.stringLikeRegexp(
-                'chat-api-agentic-create-conversation',
+                `chat-api-agentic-${operation}$`,
               ),
             },
           }),
         );
 
         template.hasResourceProperties('AWS::ApiGateway::Method', {
-          HttpMethod: 'POST',
-          ResourceId: { Ref: conversationsResourceId },
+          HttpMethod: method,
+          ResourceId: { Ref: resourceId },
           Integration: Match.objectLike({
             Uri: Match.objectLike({
               'Fn::Join': Match.arrayWith([
                 Match.arrayWith([{ 'Fn::GetAtt': [functionId, 'Arn'] }]),
               ]),
+            }),
+            ...(isStreamed && {
+              ResponseTransferMode: 'STREAM',
+              TimeoutInMillis: 900_000,
             }),
           }),
         });
@@ -390,7 +471,7 @@ describe('ChatApiStack', () => {
       template.hasOutput('GatewayUrl', {});
     });
 
-    it('throttles invoke separately from other requests and answers with the API error body', () => {
+    it('throttles invokes separately from other requests and answers with the API error body', () => {
       const template = stackTemplate();
 
       template.hasResourceProperties('AWS::ApiGateway::Stage', {
@@ -407,6 +488,15 @@ describe('ChatApiStack', () => {
             ThrottlingRateLimit: 15,
             ThrottlingBurstLimit: 30,
           }),
+          ...SUPPORTED_API_VERSIONS.map(({ version }) =>
+            Match.objectLike({
+              HttpMethod: 'POST',
+              // eslint-disable-next-line unicorn/no-incorrect-template-string-interpolation -- API Gateway names a route's path parameters in braces
+              ResourcePath: `/~1agentic-chat~1v${version}~1conversations~1{conversationId}~1messages`,
+              ThrottlingRateLimit: 15,
+              ThrottlingBurstLimit: 30,
+            }),
+          ),
         ]),
       });
       template.hasResourceProperties('AWS::ApiGateway::GatewayResponse', {
@@ -447,11 +537,18 @@ describe('ChatApiStack', () => {
             Match.objectLike({
               ByteMatchStatement: Match.objectLike({ SearchString: 'POST' }),
             }),
-            Match.objectLike({
-              ByteMatchStatement: Match.objectLike({
-                SearchString: '/v1/threads/invoke',
-              }),
-            }),
+            {
+              OrStatement: {
+                Statements: ['/v1/threads/invoke', '/messages'].map(
+                  (searchString) => ({
+                    ByteMatchStatement: Match.objectLike({
+                      PositionalConstraint: 'ENDS_WITH',
+                      SearchString: searchString,
+                    }),
+                  }),
+                ),
+              },
+            },
           ],
         },
       };

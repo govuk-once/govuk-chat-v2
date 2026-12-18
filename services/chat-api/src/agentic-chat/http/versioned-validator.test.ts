@@ -3,7 +3,7 @@ import middy from '@middy/core';
 import type { Context } from 'aws-lambda';
 import type { ApiVersion } from '@govuk-chat-v2/agentic-chat-api-spec';
 import { z } from 'zod';
-import { versionedBodyValidator } from './versioned-validator.ts';
+import { versionedValidator } from './versioned-validator.ts';
 
 const apiVersion = 1000 as ApiVersion;
 const schemaFor = vi.fn((_version: ApiVersion) =>
@@ -11,9 +11,9 @@ const schemaFor = vi.fn((_version: ApiVersion) =>
 );
 const validId = crypto.randomUUID();
 
-describe('versionedBodyValidator', () => {
+describe('versionedValidator', () => {
   const handler = middy()
-    .use(versionedBodyValidator(schemaFor))
+    .use(versionedValidator('body', schemaFor))
     .handler(async (event) => ({
       statusCode: 200,
       body: JSON.stringify(event.body),
@@ -41,5 +41,27 @@ describe('versionedBodyValidator', () => {
     expect(JSON.parse(response.body)).toMatchObject({
       errorType: 'validation',
     });
+  });
+});
+
+describe('versionedValidator for another part of the request', () => {
+  it('validates that part, in place of the body', async () => {
+    const handler = middy()
+      .use(versionedValidator('pathParameters', schemaFor))
+      .handler(async (event) => ({
+        statusCode: 200,
+        body: JSON.stringify(event.pathParameters),
+      }));
+
+    const response = await handler(
+      {
+        apiVersion,
+        body: { id: 'not-a-uuid' },
+        pathParameters: { id: validId },
+      } as unknown as Parameters<typeof handler>[0],
+      {} as Context,
+    );
+
+    expect(JSON.parse(response.body)).toEqual({ id: validId });
   });
 });

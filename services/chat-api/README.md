@@ -118,14 +118,16 @@ it. User turns have neither.
 
 ## Rate limits
 
-These limits apply at the API Gateway, before the lambda runs:
+These limits apply at the API Gateway, before the lambda runs. The endpoints
+that invoke the agent, `POST /v1/threads/invoke` and adding a message to an
+agentic chat conversation, are limited as invokes:
 
-- `POST /v1/threads/invoke` accepts 15 requests a second, with a burst of
-  30, and each other endpoint accepts 180 requests a second, with a burst
-  of 360. These apply to the whole stage, not to each client, so every
-  client shares them.
-- Each end user, identified by the `end-user-id` header, can send 15
-  `POST /v1/threads/invoke` requests a minute, and 180 other requests a
+- Each invoke endpoint accepts 15 requests a second, with a burst of 30, and
+  each other endpoint accepts 180 requests a second, with a burst of 360.
+  These apply to the whole stage, not to each client, so every client
+  shares them.
+- Each end user, identified by the `end-user-id` header, can send 15 invoke
+  requests a minute, across both invoke endpoints, and 180 other requests a
   minute, such as listing turns or giving feedback. Each request counts
   towards exactly one of these, so other requests don't use up the
   allowance for invoking the agent.
@@ -155,8 +157,8 @@ one with an unsupported version, have API Gateway's default body.
 
 `POST /agentic-chat/v1/conversations`, with a body of `{}`, creates a
 conversation for the end user and returns it with `201`. A conversation
-expires a day after it's created, as it does nothing without messages, and
-there's no endpoint to add them yet.
+expires a day after it's created if it has no messages, and a year after its
+latest one otherwise.
 
 ```
 ./scripts/api-curl.sh -X POST "${GATEWAY_URL%/}/agentic-chat/v1/conversations" \
@@ -164,3 +166,49 @@ there's no endpoint to add them yet.
   -H "end-user-id: $(uuidgen)" \
   -d '{}'
 ```
+
+`GET /agentic-chat/v1/conversations/{conversationId}` returns the end user's
+conversation. It returns `404` for a conversation that has expired or is
+another end user's, as for one that doesn't exist.
+
+`POST /agentic-chat/v1/conversations/{conversationId}/messages` adds the end
+user's message, sends it to the agent, and streams the assistant message
+back as the spec's events. It needs the agent version that emits them,
+rather than AG-UI. The agent keeps the conversation in its memory, under the
+conversation's id, so it's sent only the new message.
+
+A conversation answers one message at a time, so adding one while another is
+being answered returns `409`, as invoking a busy thread does. The API checks
+the agent's events against the version's schemas, and drops and logs the
+type of any the agent doesn't emit in it. It adds the updates that give the
+messages' ids and, once both are stored, the assistant message's
+`feedbackUrl`. Nothing is stored for an invocation that fails, and the
+stream ends with `invokeFailedEvent`. A guardrail that clears the assistant
+message clears it from what's stored too.
+
+With the `id` from creating a conversation as `CONVERSATION_ID`, and the
+`end-user-id` it was created with as `END_USER_ID`:
+
+```
+./scripts/api-curl.sh -N -X POST \
+  "${GATEWAY_URL%/}/agentic-chat/v1/conversations/$CONVERSATION_ID/messages" \
+  -H "Content-Type: application/json" \
+  -H "end-user-id: $END_USER_ID" \
+  -d '{"type": "textInput", "content": "Tell me about Statutory Sick Pay"}'
+```
+
+`GET /agentic-chat/v1/conversations/{conversationId}/messages` returns a page
+of up to 100 of the conversation's messages, oldest first, starting with the
+latest, as the stored user and assistant messages with their blocks. A page
+links to those either side of it with `earlierMessagesUrl` and
+`laterMessagesUrl`, which carry a `cursor`. An assistant message has its
+`feedback`, or a `feedbackUrl` until it has some. It returns `404` for a
+conversation the end user doesn't have, as showing one does.
+
+`POST /agentic-chat/v1/conversations/{conversationId}/messages/{messageId}/feedback`,
+with a body of `{ "reaction": "positive" }` or `{ "reaction": "negative" }`,
+records the end user's reaction to an assistant message, and returns it with
+`201`. A message can have one reaction, which can't be changed, so another
+returns `409`. It returns `404` if the conversation isn't the end user's, or
+the message isn't an assistant message in it. A reaction expires a year after
+it's given, so it can outlive its message.

@@ -232,12 +232,22 @@ export class ChatApiStack extends cdk.Stack {
           stageName: props.environment,
           throttlingRateLimit: RATE_LIMITS.stageDefaultMethodRequestsPerSecond,
           throttlingBurstLimit: RATE_LIMITS.stageDefaultMethodBurst,
-          methodOptions: {
-            '/v1/threads/invoke/POST': {
-              throttlingRateLimit: RATE_LIMITS.stageInvokesPerSecond,
-              throttlingBurstLimit: RATE_LIMITS.stageInvokeBurst,
-            },
-          },
+          methodOptions: Object.fromEntries(
+            [
+              '/v1/threads/invoke/POST',
+              ...SUPPORTED_API_VERSIONS.map(
+                ({ version }) =>
+                  // eslint-disable-next-line unicorn/no-incorrect-template-string-interpolation -- API Gateway names a route's path parameters in braces
+                  `/agentic-chat/v${version}/conversations/{conversationId}/messages/POST`,
+              ),
+            ].map((method) => [
+              method,
+              {
+                throttlingRateLimit: RATE_LIMITS.stageInvokesPerSecond,
+                throttlingBurstLimit: RATE_LIMITS.stageInvokeBurst,
+              },
+            ]),
+          ),
         },
         defaultMethodOptions: {
           authorizationType: apigateway.AuthorizationType.COGNITO,
@@ -264,18 +274,7 @@ export class ChatApiStack extends cdk.Stack {
     );
 
     table.grantReadWriteData(agentStreamFunction);
-
-    agentStreamFunction.addToRolePolicy(
-      new iam.PolicyStatement({
-        actions: ['bedrock-agentcore:InvokeAgentRuntime'],
-        resources: [
-          // AgentCore requires both the base runtime ARN and a wildcard for sub-paths
-          // (e.g. /runtime-endpoint/DEFAULT).
-          props.agentRuntimeArn,
-          `${props.agentRuntimeArn}/*`,
-        ],
-      }),
-    );
+    this.grantAgentInvoke(agentStreamFunction, props.agentRuntimeArn);
 
     const agentStreamLambda = new apigateway.LambdaIntegration(
       agentStreamFunction,
@@ -328,18 +327,89 @@ export class ChatApiStack extends cdk.Stack {
 
     table.grantWriteData(createConversationFunction);
 
+    const showConversationFunction = this.agenticChatLambdaHandler(
+      'show-conversation',
+      'conversations/show.ts',
+      { CHAT_API_TABLE_NAME: table.tableName },
+    );
+
+    table.grantReadData(showConversationFunction);
+
+    const createMessageFunction = this.agenticChatLambdaHandler(
+      'create-message',
+      'messages/create.ts',
+      {
+        AGENT_RUNTIME_ARN: props.agentRuntimeArn,
+        CHAT_API_TABLE_NAME: table.tableName,
+        INVOKE_LOCK_LEASE_SECONDS:
+          STREAMING_LAMBDA_TIMEOUT.toSeconds().toString(),
+      },
+      STREAMING_LAMBDA_TIMEOUT,
+    );
+
+    table.grantReadWriteData(createMessageFunction);
+    this.grantAgentInvoke(createMessageFunction, props.agentRuntimeArn);
+
+    const listMessagesFunction = this.agenticChatLambdaHandler(
+      'list-messages',
+      'messages/list.ts',
+      { CHAT_API_TABLE_NAME: table.tableName },
+    );
+
+    table.grantReadData(listMessagesFunction);
+
+    const createFeedbackFunction = this.agenticChatLambdaHandler(
+      'create-feedback',
+      'feedback/create.ts',
+      { CHAT_API_TABLE_NAME: table.tableName },
+    );
+
+    table.grantReadWriteData(createFeedbackFunction);
+
     const agenticChat = api.root.addResource('agentic-chat');
     const createConversationIntegration = new apigateway.LambdaIntegration(
       createConversationFunction,
     );
+    const showConversationIntegration = new apigateway.LambdaIntegration(
+      showConversationFunction,
+    );
+    const listMessagesIntegration = new apigateway.LambdaIntegration(
+      listMessagesFunction,
+    );
+    const createFeedbackIntegration = new apigateway.LambdaIntegration(
+      createFeedbackFunction,
+    );
+    const createMessageIntegration = new apigateway.LambdaIntegration(
+      createMessageFunction,
+      {
+        responseTransferMode: apigateway.ResponseTransferMode.STREAM,
+        timeout: STREAMING_LAMBDA_TIMEOUT,
+      },
+    );
 
     // A route for each supported version, so API Gateway rejects any other.
     for (const { version } of SUPPORTED_API_VERSIONS) {
-      // POST /agentic-chat/v{version}/conversations
-      agenticChat
+      const conversations = agenticChat
         .addResource(`v${version}`)
-        .addResource('conversations')
-        .addMethod('POST', createConversationIntegration);
+        .addResource('conversations');
+
+      // POST /agentic-chat/v{version}/conversations
+      conversations.addMethod('POST', createConversationIntegration);
+
+      // GET /agentic-chat/v{version}/conversations/{conversationId}
+      const conversation = conversations.addResource('{conversationId}');
+      conversation.addMethod('GET', showConversationIntegration);
+
+      // GET and POST /agentic-chat/v{version}/conversations/{conversationId}/messages
+      const messages = conversation.addResource('messages');
+      messages.addMethod('GET', listMessagesIntegration);
+      messages.addMethod('POST', createMessageIntegration);
+
+      // POST /agentic-chat/v{version}/conversations/{conversationId}/messages/{messageId}/feedback
+      messages
+        .addResource('{messageId}')
+        .addResource('feedback')
+        .addMethod('POST', createFeedbackIntegration);
     }
 
     return api;
@@ -349,7 +419,21 @@ export class ChatApiStack extends cdk.Stack {
     const name = `${getResourceNamePrefix()}-chat-api-web-acl`;
     const tooManyRequestsBodyKey = 'too-many-requests';
 
-    // Shared by both end-user rules so every request falls into exactly one
+    // The stage name prefixes the path as WAF sees it
+    const pathEndsWith = (
+      searchString: string,
+    ): wafv2.CfnWebACL.StatementProperty => ({
+      byteMatchStatement: {
+        fieldToMatch: { uriPath: {} },
+        positionalConstraint: 'ENDS_WITH',
+        searchString,
+        textTransformations: [{ priority: 0, type: 'NONE' }],
+      },
+    });
+
+    // Shared by both end-user rules so every request falls into exactly one.
+    // Adding an agentic chat message is the only POST to a path ending in
+    // /messages, whatever its version or conversation.
     const invokeRequest: wafv2.CfnWebACL.StatementProperty = {
       andStatement: {
         statements: [
@@ -362,12 +446,11 @@ export class ChatApiStack extends cdk.Stack {
             },
           },
           {
-            // The stage name prefixes the path as WAF sees it
-            byteMatchStatement: {
-              fieldToMatch: { uriPath: {} },
-              positionalConstraint: 'ENDS_WITH',
-              searchString: '/v1/threads/invoke',
-              textTransformations: [{ priority: 0, type: 'NONE' }],
+            orStatement: {
+              statements: [
+                pathEndsWith('/v1/threads/invoke'),
+                pathEndsWith('/messages'),
+              ],
             },
           },
         ],
@@ -473,12 +556,27 @@ export class ChatApiStack extends cdk.Stack {
     operationName: string,
     handlerPath: string,
     environment?: { [key: string]: string },
+    timeout: cdk.Duration = BUFFERED_LAMBDA_TIMEOUT,
   ): NodejsFunction {
     return this.chatApiFunction(
       `agentic-${operationName}`,
       `agentic-chat/handlers/${handlerPath}`,
       environment,
-      BUFFERED_LAMBDA_TIMEOUT,
+      timeout,
+    );
+  }
+
+  grantAgentInvoke(lambdaFunction: NodejsFunction, agentRuntimeArn: string) {
+    lambdaFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['bedrock-agentcore:InvokeAgentRuntime'],
+        resources: [
+          // AgentCore requires both the base runtime ARN and a wildcard for sub-paths
+          // (e.g. /runtime-endpoint/DEFAULT).
+          agentRuntimeArn,
+          `${agentRuntimeArn}/*`,
+        ],
+      }),
     );
   }
 
