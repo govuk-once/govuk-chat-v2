@@ -7,4 +7,4 @@ set -e
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-pnpm exec redocly lint openapi/[0-9]*.yaml
+pnpm exec redocly lint openapi/v[0-9]*.yaml

@@ -38,8 +38,9 @@ interface StreamEvent {
 
 function buildStreamEvents(apiVersion: ApiVersion) {
   const document = buildOpenApiDocument(apiVersion);
+  const basePath = `/agentic-chat/v${apiVersion}`;
   const stream = document.paths?.[
-    '/agentic-chat/conversations/{conversationId}/messages'
+    basePath + '/conversations/{conversationId}/messages'
   ]?.post?.responses?.['200']?.content?.['text/event-stream'] as {
     itemSchema: { anyOf: StreamEvent[] };
   };

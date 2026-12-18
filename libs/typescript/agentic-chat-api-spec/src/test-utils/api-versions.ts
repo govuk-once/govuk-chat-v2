@@ -3,9 +3,9 @@ import type { ApiVersion } from '../api-versions.ts';
 // Stand-ins for the real versions, for tests to mock api-versions.ts with.
 // They're typed as ApiVersion, so code that takes one accepts them.
 export const versions = {
-  older: '2000-01-01' as ApiVersion,
-  newer: '2000-02-01' as ApiVersion,
-  newest: '2000-03-01' as ApiVersion,
+  older: 1 as ApiVersion,
+  newer: 2 as ApiVersion,
+  newest: 3 as ApiVersion,
 };
 
 export const SUPPORTED_API_VERSIONS = [

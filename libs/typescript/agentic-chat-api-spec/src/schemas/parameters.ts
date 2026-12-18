@@ -1,8 +1,6 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
-import { allApiVersions } from '../api-version-helpers.ts';
-import { DEFAULT_API_VERSION } from '../api-versions.ts';
 import { registerSchema } from '../schema-register.ts';
 
 export const EndUserIdHeader = registerSchema(
@@ -29,27 +27,3 @@ export const CursorQuery = registerSchema(
     `,
   }),
 );
-
-// Optional for the default version, as a client leaving it out is served that
-// version. A client of any other version would be served a different API, so
-// it's required for theirs.
-for (const apiVersion of allApiVersions()) {
-  const header = z.literal(apiVersion);
-  registerSchema(
-    'ApiVersionHeader',
-    apiVersion === DEFAULT_API_VERSION
-      ? header
-          .meta({
-            description: dedent`
-              The version to serve. Optional, but always send it in
-              production: without it, the default version is served,
-              currently this one, which changes as new versions are released.
-            `,
-          })
-          .optional()
-      : header.meta({
-          description: `The version to serve. Without it, you'll be served API version '${DEFAULT_API_VERSION}'.`,
-        }),
-    { apiVersions: [apiVersion] },
-  );
-}

@@ -21,11 +21,11 @@ for (const apiVersion of allApiVersions()) {
   });
   document.commentBefore = header;
   writeFileSync(
-    new URL(`${apiVersion}.yaml`, outputDirectory),
+    new URL(`v${apiVersion}.yaml`, outputDirectory),
     document.toString(),
   );
 }
 
 const defaultDocument = new URL('default.yaml', outputDirectory);
 rmSync(defaultDocument, { force: true });
-symlinkSync(`${DEFAULT_API_VERSION}.yaml`, defaultDocument);
+symlinkSync(`v${DEFAULT_API_VERSION}.yaml`, defaultDocument);
