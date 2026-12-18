@@ -1,9 +1,5 @@
-import {
-  cancellationCodes,
-  chatRegularRetention,
-  epochSeconds,
-  threadStore,
-} from './thread-store.ts';
+import { cancellationCodes, threadStore } from './thread-store.ts';
+import { chatRegularRetention, epochSeconds } from './chat-table.ts';
 
 export type Reaction = 'positive' | 'negative';
 

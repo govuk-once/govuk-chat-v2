@@ -8,6 +8,7 @@ import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
 import path from 'node:path';
 import { Construct } from 'constructs';
+import { SUPPORTED_API_VERSIONS } from '@govuk-chat-v2/agentic-chat-api-spec';
 import {
   getResourceNamePrefix,
   isEphemeralEnvironment,
@@ -319,6 +320,28 @@ export class ChatApiStack extends cdk.Stack {
     const turnFeedback = turns.addResource('{turnId}').addResource('feedback');
     turnFeedback.addMethod('POST', turnFeedbackLambda);
 
+    const createConversationFunction = this.agenticChatLambdaHandler(
+      'create-conversation',
+      'conversations/create.ts',
+      { CHAT_API_TABLE_NAME: table.tableName },
+    );
+
+    table.grantWriteData(createConversationFunction);
+
+    const agenticChat = api.root.addResource('agentic-chat');
+    const createConversationIntegration = new apigateway.LambdaIntegration(
+      createConversationFunction,
+    );
+
+    // A route for each supported version, so API Gateway rejects any other.
+    for (const { version } of SUPPORTED_API_VERSIONS) {
+      // POST /agentic-chat/v{version}/conversations
+      agenticChat
+        .addResource(`v${version}`)
+        .addResource('conversations')
+        .addMethod('POST', createConversationIntegration);
+    }
+
     return api;
   }
 
@@ -436,7 +459,35 @@ export class ChatApiStack extends cdk.Stack {
     environment?: { [key: string]: string },
     timeout: cdk.Duration = BUFFERED_LAMBDA_TIMEOUT,
   ): NodejsFunction {
-    const nameSuffix = handlerPath.replaceAll(/[^a-zA-Z0-9-]/g, '-');
+    return this.chatApiFunction(
+      handlerPath.replaceAll(/[^a-zA-Z0-9-]/g, '-'),
+      `handlers/${handlerPath}`,
+      environment,
+      timeout,
+    );
+  }
+
+  // Named for the operation it serves, as names from the paths of its
+  // handlers would be longer than the 64 characters a function name can be.
+  agenticChatLambdaHandler(
+    operationName: string,
+    handlerPath: string,
+    environment?: { [key: string]: string },
+  ): NodejsFunction {
+    return this.chatApiFunction(
+      `agentic-${operationName}`,
+      `agentic-chat/handlers/${handlerPath}`,
+      environment,
+      BUFFERED_LAMBDA_TIMEOUT,
+    );
+  }
+
+  chatApiFunction(
+    nameSuffix: string,
+    entryPath: string,
+    environment: { [key: string]: string } | undefined,
+    timeout: cdk.Duration,
+  ): NodejsFunction {
     const functionName = `${getResourceNamePrefix()}-chat-api-${nameSuffix}`;
 
     return new NodejsFunction(this, functionName, {
@@ -450,7 +501,7 @@ export class ChatApiStack extends cdk.Stack {
       },
       entry: path.resolve(
         repositoryRoot(),
-        `services/chat-api/src/handlers/${handlerPath}`,
+        `services/chat-api/src/${entryPath}`,
       ),
       handler: 'handler',
     });
