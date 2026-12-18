@@ -1,4 +1,3 @@
-import type { Message } from '@ag-ui/core';
 import {
   buildUrl,
   DEFAULT_API_VERSION,
@@ -26,19 +25,6 @@ interface TokenResponse {
   expires_in: number;
 }
 
-export interface ThreadInput {
-  threadId: string;
-  endUserId: string;
-  signal: AbortSignal;
-}
-
-export interface InvokeThreadInput extends ThreadInput {
-  runId: string;
-  content: string;
-}
-
-export type Reaction = 'positive' | 'negative';
-
 interface EndUserInput {
   endUserId: string;
   signal: AbortSignal;
@@ -52,21 +38,11 @@ export interface CreateMessageInput extends ConversationInput {
   content: string;
 }
 
+export type Reaction = 'positive' | 'negative';
+
 export interface CreateFeedbackInput extends ConversationInput {
   messageId: string;
   reaction: Reaction;
-}
-
-export interface GiveFeedbackInput extends ThreadInput {
-  turnId: string;
-  reaction: Reaction;
-}
-
-export interface Turn {
-  id: string;
-  sender: 'user' | 'assistant';
-  messages: Message[];
-  feedback?: { reaction: Reaction; createdAt: string };
 }
 
 // A property rather than a top-level `let`, which unicorn's lint rules reject.
@@ -140,49 +116,6 @@ async function requestChatApi(
       ...init.headers,
     },
   });
-}
-
-export async function invokeThread(
-  input: InvokeThreadInput,
-): Promise<Response> {
-  return requestChatApi('/v1/threads/invoke', input.endUserId, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'text/event-stream',
-    },
-    body: JSON.stringify({
-      threadId: input.threadId,
-      runId: input.runId,
-      messages: [
-        { id: crypto.randomUUID(), role: 'user', content: input.content },
-      ],
-    }),
-    signal: input.signal,
-  });
-}
-
-export async function listThreadTurns(input: ThreadInput): Promise<Response> {
-  return requestChatApi(
-    `/v1/threads/${input.threadId}/turns`,
-    input.endUserId,
-    { signal: input.signal },
-  );
-}
-
-export async function giveFeedback(
-  input: GiveFeedbackInput,
-): Promise<Response> {
-  return requestChatApi(
-    `/v1/threads/${input.threadId}/turns/${input.turnId}/feedback`,
-    input.endUserId,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reaction: input.reaction }),
-      signal: input.signal,
-    },
-  );
 }
 
 // The demo is a client of one version, so it pins the version it's built for.
