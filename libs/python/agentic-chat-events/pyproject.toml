@@ -21,6 +21,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+# Only the library is installed, as agentic_chat_events_codegen just
+# generates it.
+include = ["agentic_chat_events", "agentic_chat_events.*"]
 
 [tool.pytest.ini_options]
 pythonpath = [
@@ -50,11 +53,9 @@ snake-case-field = true
 no-alias = true
 allow-population-by-field-name = false
 formatters = ["ruff-check", "ruff-format"]
-custom-file-header = """
-# Don't edit this file. scripts/generate-models.sh generates it from the
-# agent events that libs/typescript/agentic-chat-api-spec exports."""
-# Prepending keeps datamodel-codegen's own header, saying it generated the
-# file.
+# Shared with the modules agentic_chat_events_codegen writes. Prepending it
+# keeps datamodel-codegen's own header, saying it generated the file.
+custom-file-header-path = "src/agentic_chat_events_codegen/generated_file_header.txt"
 custom-file-header-mode = "prepend"
 # Without it, every run would change the header.
 disable-timestamp = true
