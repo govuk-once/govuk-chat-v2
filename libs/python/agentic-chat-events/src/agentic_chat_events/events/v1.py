@@ -41,6 +41,7 @@ __all__ = [
     "InvokeFailedEvent",
     "InvokeStartedEvent",
     "InvokeSucceededEvent",
+    "Models",
     "OutOfScopeNoticeComponentBlock",
     "OutOfScopeNoticeComponentBlockData",
     "SourcesSummaryComponentBlock",
@@ -71,3 +72,30 @@ type AgentEvent = Annotated[
     | GuardrailTriggeredUpdateEvent,
     Field(discriminator="type"),
 ]
+
+
+# The version's classes, for models_for to return, as a function can't be
+# typed as returning a particular module. A class that only other versions
+# have is None, so an agent can check whether this version has it.
+class Models:
+    ComponentBlockEndedEvent = ComponentBlockEndedEvent
+    ComponentBlockEvent = ComponentBlockEvent
+    ComponentBlockSnapshotEvent = ComponentBlockSnapshotEvent
+    ComponentBlockStartedEvent = ComponentBlockStartedEvent
+    GuardrailNoticeComponentBlock = GuardrailNoticeComponentBlock
+    GuardrailNoticeComponentBlockData = GuardrailNoticeComponentBlockData
+    GuardrailTriggeredUpdateEvent = GuardrailTriggeredUpdateEvent
+    InvokeFailedEvent = InvokeFailedEvent
+    InvokeStartedEvent = InvokeStartedEvent
+    InvokeSucceededEvent = InvokeSucceededEvent
+    OutOfScopeNoticeComponentBlock = OutOfScopeNoticeComponentBlock
+    OutOfScopeNoticeComponentBlockData = OutOfScopeNoticeComponentBlockData
+    SourcesSummaryComponentBlock = SourcesSummaryComponentBlock
+    SourcesSummaryComponentBlockData = SourcesSummaryComponentBlockData
+    SourcesSummaryComponentBlockDataSource = SourcesSummaryComponentBlockDataSource
+    TextBlock = TextBlock
+    TextBlockDeltaEvent = TextBlockDeltaEvent
+    TextBlockEndedEvent = TextBlockEndedEvent
+    TextBlockEvent = TextBlockEvent
+    TextBlockStartedEvent = TextBlockStartedEvent
+    TextContent = TextContent
