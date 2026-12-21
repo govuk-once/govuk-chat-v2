@@ -41,7 +41,12 @@ def render_version_module(module: str, datamodel_modules: Mapping[str, str]) -> 
     trees = {name: ast.parse(source) for name, source in datamodel_modules.items()}
     events = _agent_event_members(module, trees)
     classes = _schema_classes_for_version(events, trees)
-    names = sorted([*(location.name for location in classes), "AgentEvent"])
+    class_names = sorted(location.name for location in classes)
+    names = sorted([*class_names, "AgentEvent", "Models"])
+    namespace = "".join(
+        f"    {name} = {name if name in class_names else None}\n"
+        for name in _class_names_in_any_version(trees)
+    )
     union = " | ".join(location.name for location in events)
     return f"""{GENERATED_FILE_HEADER}
 from typing import Annotated
@@ -55,7 +60,25 @@ __all__ = [{", ".join(repr(name) for name in names)}]
 # Written here rather than taken from datamodel-codegen's AgentEvent, which
 # loses its discriminator when its events come from more than one version.
 type AgentEvent = Annotated[{union}, Field(discriminator="type")]
-"""
+
+
+# The version's classes, for models_for to return, as a function can't be
+# typed as returning a particular module. A class that only other versions
+# have is None, so an agent can check whether this version has it.
+class Models:
+{namespace}"""
+
+
+def _class_names_in_any_version(trees: Mapping[str, ast.Module]) -> list[str]:
+    return sorted(
+        {
+            location.name
+            for module in trees
+            for location in _schema_classes_for_version(
+                _agent_event_members(module, trees), trees
+            )
+        }
+    )
 
 
 def _agent_event_members(

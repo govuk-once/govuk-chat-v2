@@ -63,6 +63,26 @@ class TestRenderVersionModule:
             "TextContent",
             "StartedEvent",
             "AgentEvent",
+            "Models",
+        }
+
+    def test_gives_models_the_versions_classes_and_none_for_others(self):
+        rendered = render_version_module("v2", DATAMODEL_MODULES)
+        [models] = [
+            node
+            for node in ast.parse(rendered).body
+            if isinstance(node, ast.ClassDef) and node.name == "Models"
+        ]
+
+        assert {
+            ast.unparse(node.targets[0]): ast.unparse(node.value)
+            for node in models.body
+            if isinstance(node, ast.Assign)
+        } == {
+            "TextBlockEvent": "TextBlockEvent",
+            "TextContent": "TextContent",
+            "StartedEvent": "StartedEvent",
+            "DroppedEvent": "None",
         }
 
     def test_keeps_the_order_of_the_events_in_the_union(self):
