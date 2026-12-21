@@ -49,6 +49,28 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           An experimental API for GOV.UK Chat v2, exploring an alternative to
           AG-UI. It takes inspiration from AG-UI, but is stateful, and gives
           clients a tight contract tailored to GOV.UK Chat.
+
+          ## Versioning
+
+          Versions are numbered, such as \`1\`. Request the version your
+          client was built for in the path, as in
+          \`/agentic-chat/v1/conversations\`.
+
+          These changes are additive, so they're made in every supported
+          version:
+
+          - new endpoints
+          - new optional parameters, headers and request fields
+          - new response fields and headers
+          - new kinds of block, component block and stream event that only
+            come in response to an optional request field
+
+          Your client should ignore response fields it doesn't recognise.
+
+          Any other change comes in a new version, such as removing or renaming
+          a field, changing its type, adding a required field or tightening
+          validation. So do other new kinds of block, component block and
+          stream event, as a client can only show the kinds it knows.
         `,
         version: String(apiVersion),
         license: { name: 'MIT', identifier: 'MIT' },

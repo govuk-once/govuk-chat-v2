@@ -78,13 +78,15 @@ one:
 - adding an optional parameter, header or request field
 - adding a response field or header
 
-New kinds of component block, block, input and stream event are additive to the
-API, but a client can only handle the ones it knows, so they come in a new
-version. The agent knows the client's version, and only makes the kinds of
-component block that version has. A client reading a conversation written for a
-newer version, such as an end user with the app on two devices, gets a fallback
-block in place of any it doesn't have, or nothing for one without
-`fallbackContent`, as it has nothing relevant to show.
+New kinds of component block, block and stream event are additive to the API,
+but a client can only handle the ones it knows, so they come in a new version.
+The exception is a kind that only comes in response to an optional request
+field, as only a client that knows the kind would send that field. The agent
+knows the client's version, and only makes the kinds of component block that
+version has. A client reading a conversation written for a newer version, such
+as an end user with the app on two devices, gets a fallback block in place of
+any it doesn't have, or nothing for one without `fallbackContent`, as it has
+nothing relevant to show.
 
 A new version inherits everything from the one before, and overrides what
 changes, rather than every part opting in to each version.
