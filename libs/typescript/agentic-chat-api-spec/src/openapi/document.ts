@@ -3,11 +3,16 @@ import { z } from 'zod';
 import { createDocument } from 'zod-openapi';
 
 import type { ApiVersion } from '../api-versions.ts';
-import { apiEventSchemas, getSchema } from '../schemas/index.ts';
+import {
+  apiEventSchemas,
+  getSchema,
+  type SchemaName,
+} from '../schemas/index.ts';
 import { errorResponses } from './errors.ts';
 
 export function buildOpenApiDocument(apiVersion: ApiVersion) {
-  const schema = (name: string) => getSchema(name, apiVersion);
+  const schema = <Name extends SchemaName>(name: Name) =>
+    getSchema(name, apiVersion);
   const basePath = `/agentic-chat/v${apiVersion}`;
   const errors = errorResponses(apiVersion);
   const commonErrors = {
