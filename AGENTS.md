@@ -437,6 +437,9 @@ that explains that change.
   virtual environments, coding agents). Personal or device-specific ignores,
   such as editor or OS files, belong in the developer's global gitignore, not
   here.
+- Mark files a script generates, which are committed but never edited by
+  hand, as `linguist-generated` in the root `.gitattributes`, so GitHub
+  collapses them in pull request diffs.
 
 ## Code review
 
