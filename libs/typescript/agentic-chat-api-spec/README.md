@@ -73,6 +73,35 @@ import { getSchema } from '@govuk-chat-v2/agentic-chat-api-spec';
 const input = getSchema('CreateMessageRequest', apiVersion).parse(body);
 ```
 
+`getSchema` is typed as the schema registered with that name, and only
+accepts names that are registered. To check an object you build against a
+schema, such as a response body, use `SchemaOf` with Zod's `z.input`:
+
+```ts
+import type { SchemaOf } from '@govuk-chat-v2/agentic-chat-api-spec';
+import type { z } from 'zod';
+
+return {
+  id: conversationId,
+  type: 'conversation',
+  messagesUrl: `/agentic-chat/v1/conversations/${conversationId}/messages`,
+} satisfies z.input<SchemaOf<'Conversation'>>;
+```
+
+What type you get depends on whether a name has one schema or several:
+
+- **One schema in every version.** You get that schema's exact type, whichever
+  version you give.
+- **Different schemas in different versions.** A version only known at
+  runtime, such as one from `parseApiVersion`, gives a schema of any of
+  them: `parse` returns a union of their types, and `satisfies` accepts an
+  object that matches any one of them. To check against one version's
+  schema, name it:
+
+  ```ts
+  } satisfies z.input<SchemaOf<'Conversation', typeof V1>>;
+  ```
+
 ## Development
 
 Check code is suitable for committing with:
