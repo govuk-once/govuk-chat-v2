@@ -6,6 +6,8 @@ set -e
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+echo "== Generating models =="
+scripts/generate-models.sh
 echo "== Linting =="
 scripts/lint.sh
 echo "== Formatting =="

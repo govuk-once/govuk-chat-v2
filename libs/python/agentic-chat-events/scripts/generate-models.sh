@@ -2,7 +2,8 @@
 
 # Generates a module of Pydantic models for each API version's agent events,
 # from the events exported by libs/typescript/agentic-chat-api-spec, and a
-# metadata module listing them.
+# metadata module listing them. Run it after changing an agent event, and
+# commit the result. In CI, it fails if the committed models are out of date.
 
 set -e
 
@@ -41,5 +42,12 @@ uv run python -m agentic_chat_events_codegen.metadata \
   "$export_directory/metadata.json" >"$events_directory/metadata.py"
 uv run ruff check --fix --quiet "$events_directory"
 uv run ruff format --quiet "$events_directory"
+
+if [ -n "$CI" ] && [ -n "$(git status --porcelain -- "$events_directory")" ]; then
+  git status --short -- "$events_directory"
+  echo "The generated models are out of date. Run" \
+    "scripts/generate-models.sh and commit the result."
+  exit 1
+fi
 
 echo "Generated models in $events_directory"
