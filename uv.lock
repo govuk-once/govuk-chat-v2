@@ -6,6 +6,7 @@ requires-python = ">=3.14.9"
 members = [
     "agentcore-cli-wrapper",
     "agentic-answers-agent",
+    "agentic-chat-events",
     "agui-agent",
     "govuk-chat-v2",
 ]
@@ -118,6 +119,27 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
     { name = "pytest-mock", specifier = ">=3.17.0" },
+    { name = "ruff", specifier = ">=0.17.6" },
+]
+
+[[package]]
+name = "agentic-chat-events"
+version = "0.1.0"
+source = { editable = "libs/python/agentic-chat-events" }
+
+[package.dev-dependencies]
+dev = [
+    { name = "pyright" },
+    { name = "pytest" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pyright", specifier = ">=1.1.414" },
+    { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.6" },
 ]
 
