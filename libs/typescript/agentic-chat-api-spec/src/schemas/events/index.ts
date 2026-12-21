@@ -14,9 +14,6 @@ export const USER_MESSAGE_UPDATE_EVENT = 'UserMessageUpdateEvent';
 export const ASSISTANT_MESSAGE_UPDATE_EVENT = 'AssistantMessageUpdateEvent';
 export const GUARDRAIL_TRIGGERED_UPDATE_EVENT = 'GuardrailTriggeredUpdateEvent';
 
-// TODO: consider an './activity.ts' to report agent progress, once we know
-// what and how
-
 // The order to present events in, such as in documentation. Any not listed
 // go after these.
 export const ORDERED_EVENTS: readonly string[] = [
