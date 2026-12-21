@@ -1372,6 +1372,7 @@ components:
         - type
         - updateType
         - messageId
+      title: 'updateEvent: userMessage'
       description: |-
         What the server knows about the user message, such as its id, so the
         client can keep its copy in step.
@@ -1408,6 +1409,7 @@ components:
         - type
         - updateType
         - messageId
+      title: 'updateEvent: assistantMessage'
       description: |-
         What the server knows about the assistant message, such as its id, so
         the client can keep its copy in step.
@@ -1440,6 +1442,7 @@ components:
         - type
         - updateType
         - source
+      title: 'updateEvent: guardrailTriggered'
       description: A guardrail was triggered by the end user's or the assistant's message.
       examples:
         - type: updateEvent

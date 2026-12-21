@@ -17,6 +17,11 @@ const UpdateEventBase = z.object({
   updateType: z.string(),
 });
 
+// Updates share a type, so the API reference docs tell them apart by
+// updateType too.
+const updateEventTitle = (updateType: string) =>
+  `${eventType(UPDATE_EVENT)}: ${updateType}`;
+
 const exampleMessageId = '9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d';
 
 export const UserMessageUpdateEvent = registerEventSchema(
@@ -26,6 +31,7 @@ export const UserMessageUpdateEvent = registerEventSchema(
     messageId: z.uuid(),
     addedAt: UserMessage.shape.addedAt.optional(),
   }).meta({
+    title: updateEventTitle('userMessage'),
     description: dedent`
       What the server knows about the user message, such as its id, so the
       client can keep its copy in step.
@@ -55,6 +61,7 @@ export const AssistantMessageUpdateEvent = registerEventSchema(
       `,
     }),
   }).meta({
+    title: updateEventTitle('assistantMessage'),
     description: dedent`
       What the server knows about the assistant message, such as its id, so
       the client can keep its copy in step.
@@ -83,6 +90,7 @@ export const GuardrailTriggeredUpdateEvent = registerEventSchema(
       description: 'Whether to clear the assistant message streamed so far.',
     }),
   }).meta({
+    title: updateEventTitle('guardrailTriggered'),
     description:
       "A guardrail was triggered by the end user's or the assistant's message.",
     examples: [
