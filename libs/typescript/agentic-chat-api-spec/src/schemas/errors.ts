@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { registerSchema } from '../schema-register.ts';
 
 // Not registered: each kind of error extends it with its own errorType.
-const HttpErrorBase = z.looseObject({
+const HttpErrorBase = z.object({
   type: z.literal('error'),
   status: z.int().min(400).max(599).meta({
     description: "The response's HTTP status code.",
@@ -37,7 +37,7 @@ export const HttpValidationError = registerSchema(
   HttpErrorBase.extend({
     errorType: z.literal('validation'),
     // Zod's flattened error shape, as z.flattenError gives it.
-    details: z.looseObject({
+    details: z.object({
       formErrors: z.array(z.string()).meta({
         description: 'Problems with the input as a whole.',
       }),

@@ -6,7 +6,7 @@ import { TextContent } from './text.ts';
 
 // Not registered, as it's never used on its own: each block extends it
 // with its own type.
-const BlockBase = z.looseObject({ id: z.uuid() });
+const BlockBase = z.object({ id: z.uuid() });
 
 export const TextBlock = registerSchema(
   'TextBlock',
@@ -66,7 +66,7 @@ export const GuardrailNoticeComponentBlock = registerSchema(
   'GuardrailNoticeComponentBlock',
   ComponentBlockBase.extend({
     componentBlockType: z.literal('guardrailNotice'),
-    data: z.looseObject({
+    data: z.object({
       content: TextContent,
     }),
   }).meta({
@@ -83,7 +83,7 @@ export const OutOfScopeNoticeComponentBlock = registerSchema(
   'OutOfScopeNoticeComponentBlock',
   ComponentBlockBase.extend({
     componentBlockType: z.literal('outOfScopeNotice'),
-    data: z.looseObject({
+    data: z.object({
       content: TextContent,
     }),
   }).meta({
@@ -101,9 +101,9 @@ export const SourcesSummaryComponentBlock = registerSchema(
   'SourcesSummaryComponentBlock',
   ComponentBlockBase.extend({
     componentBlockType: z.literal('sourcesSummary'),
-    data: z.looseObject({
+    data: z.object({
       sources: z
-        .array(z.looseObject({ url: z.httpUrl(), title: z.string() }))
+        .array(z.object({ url: z.httpUrl(), title: z.string() }))
         .min(1),
     }),
   }).meta({

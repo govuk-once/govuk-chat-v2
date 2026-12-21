@@ -4,7 +4,7 @@ import { registerSchema } from '../schema-register.ts';
 
 export const TextContent = registerSchema(
   'TextContent',
-  z.looseObject({
+  z.object({
     type: z.literal('textContent'),
     text: z.string(),
     format: z.enum(['markdown', 'plain']).meta({
