@@ -7,47 +7,59 @@ They're generated from the schemas in
 ## Usage
 
 Each request to an agent says which API version it wants events in. To get
-that version, and the models for it:
+that version:
 
 ```python
-from agentic_chat_events import models_for, resolve_api_version
+from agentic_chat_events import resolve_api_version
 
 api_version = resolve_api_version(requested_version)
-models = models_for(api_version)
 ```
 
-`resolve_api_version` accepts `1`, `"1"` or `"v1"`, and raises an
-`ApiVersionError` if the version is missing or one we don't support. When
-you're calling an agent directly, such as with `agentcore dev`, there may not
-be a version, so pass `default_if_missing=True` to use the default.
+It raises an `ApiVersionError` if the version is missing or one we don't
+support. When you're calling an agent directly, such as with `agentcore dev`,
+pass `default_if_missing=True` to use the default instead.
 
-To send an event, create it with snake_case fields and serialise it to JSON,
-which uses camelCase. You don't need to set `type`:
-
-```python
-event = models.InvokeStartedEvent(invoke_id=invoke_id)
-event.model_dump_json()  # {"type":"invokeStartedEvent","invokeId":"..."}
-```
-
-For an event with nested objects, create those from their models too:
+Then create the invocation's events with an `EventEmitter`, which fills in the
+ids that link them:
 
 ```python
-event = models.TextBlockEvent(
-    block=models.TextBlock(
-        id=uuid4(),
-        content=models.TextContent(text="Hello", format="markdown"),
-    )
+from agentic_chat_events import EventEmitter
+
+emitter = EventEmitter(api_version, invoke_id=invoke_id)
+
+emitter.invoke_started()
+
+emitter.text_block_started()
+emitter.text_block_delta("Statutory Sick Pay is paid by your employer")
+emitter.text_block_ended()
+
+sources = emitter.component_block_started("sourcesSummary")
+emitter.component_block_ended(
+    sources.block_id,
+    emitter.component_blocks.sources_summary(
+        [("https://www.gov.uk/statutory-sick-pay", "Statutory Sick Pay")]
+    ),
 )
+
+emitter.invoke_succeeded()
 ```
 
-### Models only some versions have
+Each method returns its event, ready to send. It raises if events come out of
+order, such as a delta without a text block started, or the invocation
+succeeding with a block still in progress.
 
-If a model is only in some API versions, it's `None` in the others, so check
-for it before you use it:
+For anything the emitter doesn't cover, `models_for` gives the version's
+models:
 
 ```python
-if models.ActivityEvent:
-    models.ActivityEvent(...)
+from agentic_chat_events import models_for
+
+models = models_for(api_version)
+
+models.InvokeFailedEvent(
+    reason="The search service timed out",
+    content=models.TextContent(text="Sorry, something went wrong", format="plain"),
+)
 ```
 
 ## Development
