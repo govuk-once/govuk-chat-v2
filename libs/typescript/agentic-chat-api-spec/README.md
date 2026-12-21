@@ -102,6 +102,16 @@ What type you get depends on whether a name has one schema or several:
   } satisfies z.input<SchemaOf<'Conversation', typeof V1>>;
   ```
 
+Build a URL to give a client, such as a conversation's `messagesUrl`, by the
+`operationId` its OpenAPI document gives. Build it in the version the client
+asked for:
+
+```ts
+import { buildUrl } from '@govuk-chat-v2/agentic-chat-api-spec';
+
+const messagesUrl = buildUrl('listMessages', { apiVersion, conversationId });
+```
+
 ## Development
 
 Check code is suitable for committing with:

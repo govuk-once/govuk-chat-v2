@@ -2,6 +2,7 @@ import dedent from 'dedent';
 import { z } from 'zod';
 import { createDocument } from 'zod-openapi';
 
+import { pathTemplate, type OperationId } from '../api-urls.ts';
 import type { ApiVersion } from '../api-versions.ts';
 import {
   apiEventSchemas,
@@ -13,7 +14,8 @@ import { errorResponses } from './errors.ts';
 export function buildOpenApiDocument(apiVersion: ApiVersion) {
   const schema = <Name extends SchemaName>(name: Name) =>
     getSchema(name, apiVersion);
-  const basePath = `/agentic-chat/v${apiVersion}`;
+  const path = (operationId: OperationId) =>
+    pathTemplate(operationId, apiVersion);
   const errors = errorResponses(apiVersion);
   const commonErrors = {
     '401': errors.unauthorized,
@@ -84,7 +86,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
         schemas: Object.fromEntries(apiEvents),
       },
       paths: {
-        [basePath + '/conversations']: {
+        [path('createConversation')]: {
           post: {
             operationId: 'createConversation',
             summary: 'Create a conversation',
@@ -112,7 +114,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             },
           },
         },
-        [basePath + '/conversations/{conversationId}']: {
+        [path('showConversation')]: {
           get: {
             operationId: 'showConversation',
             summary: 'Show a conversation',
@@ -134,7 +136,8 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             },
           },
         },
-        [basePath + '/conversations/{conversationId}/messages']: {
+        // Shared by listMessages and createMessage.
+        [path('listMessages')]: {
           get: {
             operationId: 'listMessages',
             summary: "List a conversation's messages",
@@ -212,8 +215,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             },
           },
         },
-        [basePath +
-        '/conversations/{conversationId}/messages/{messageId}/feedback']: {
+        [path('createFeedback')]: {
           post: {
             operationId: 'createFeedback',
             summary: 'Add feedback to a message',
