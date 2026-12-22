@@ -299,6 +299,12 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             operationId: 'createFeedback',
             tags: ['Feedback'],
             summary: 'Add feedback to a message',
+            description: dedent`
+              Records the end user's reaction to an assistant message. A message
+              takes one reaction, which can't be changed, so a second request
+              gets a 409 response. An assistant message has a \`feedbackUrl\`
+              until it has feedback.
+            `,
             requestParams: {
               path: z.object({
                 messageId: schema('MessageIdPath'),
