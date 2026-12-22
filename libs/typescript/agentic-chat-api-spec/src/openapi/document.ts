@@ -119,7 +119,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             operationId: 'showConversation',
             summary: 'Show a conversation',
             requestParams: {
-              path: z.object({ conversationId: schema('ConversationIdPath') }),
+              path: schema('ConversationPathParameters'),
               header: commonHeaderParameters,
             },
             responses: {
@@ -142,7 +142,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             operationId: 'listMessages',
             summary: "List a conversation's messages",
             requestParams: {
-              path: z.object({ conversationId: schema('ConversationIdPath') }),
+              path: schema('ConversationPathParameters'),
               query: z.object({ cursor: schema('CursorQuery').optional() }),
               header: commonHeaderParameters,
             },
@@ -185,7 +185,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
               defined yet.
             `,
             requestParams: {
-              path: z.object({ conversationId: schema('ConversationIdPath') }),
+              path: schema('ConversationPathParameters'),
               header: commonHeaderParameters,
             },
             requestBody: {

@@ -314,53 +314,38 @@ describe('ChatApiStack', () => {
       });
     });
 
-    it.each(SUPPORTED_API_VERSIONS)(
-      'exposes POST /agentic-chat/v$version/conversations from its lambda',
-      ({ version }) => {
+    it.each([
+      { method: 'POST', operation: 'create-conversation' },
+      { method: 'GET', operation: 'show-conversation' },
+    ])(
+      'routes $method requests to the $operation lambda in each API version',
+      ({ method, operation }) => {
         const template = stackTemplate();
 
-        const [agenticChatResourceId] = Object.keys(
-          template.findResources('AWS::ApiGateway::Resource', {
-            Properties: { PathPart: 'agentic-chat' },
-          }),
-        );
-        const [apiVersionResourceId] = Object.keys(
-          template.findResources('AWS::ApiGateway::Resource', {
-            Properties: {
-              PathPart: `v${version}`,
-              ParentId: { Ref: agenticChatResourceId },
-            },
-          }),
-        );
-        const [conversationsResourceId] = Object.keys(
-          template.findResources('AWS::ApiGateway::Resource', {
-            Properties: {
-              PathPart: 'conversations',
-              ParentId: { Ref: apiVersionResourceId },
-            },
-          }),
-        );
         const [functionId] = Object.keys(
           template.findResources('AWS::Lambda::Function', {
             Properties: {
               FunctionName: Match.stringLikeRegexp(
-                'chat-api-agentic-create-conversation',
+                `chat-api-agentic-${operation}$`,
               ),
             },
           }),
         );
 
-        template.hasResourceProperties('AWS::ApiGateway::Method', {
-          HttpMethod: 'POST',
-          ResourceId: { Ref: conversationsResourceId },
-          Integration: Match.objectLike({
-            Uri: Match.objectLike({
-              'Fn::Join': Match.arrayWith([
-                Match.arrayWith([{ 'Fn::GetAtt': [functionId, 'Arn'] }]),
-              ]),
+        template.resourcePropertiesCountIs(
+          'AWS::ApiGateway::Method',
+          {
+            HttpMethod: method,
+            Integration: Match.objectLike({
+              Uri: Match.objectLike({
+                'Fn::Join': Match.arrayWith([
+                  Match.arrayWith([{ 'Fn::GetAtt': [functionId, 'Arn'] }]),
+                ]),
+              }),
             }),
-          }),
-        });
+          },
+          SUPPORTED_API_VERSIONS.length,
+        );
       },
     );
 
