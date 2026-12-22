@@ -218,7 +218,7 @@ paths:
                       - event
                       - data
                     title: invokeStartedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -235,7 +235,7 @@ paths:
                       - event
                       - data
                     title: invokeSucceededEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -255,7 +255,7 @@ paths:
                       - event
                       - data
                     title: invokeFailedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -272,7 +272,7 @@ paths:
                       - event
                       - data
                     title: textBlockStartedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -290,7 +290,7 @@ paths:
                       - event
                       - data
                     title: textBlockDeltaEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -307,7 +307,7 @@ paths:
                       - event
                       - data
                     title: textBlockEndedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -327,7 +327,7 @@ paths:
                       - event
                       - data
                     title: textBlockEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -344,7 +344,7 @@ paths:
                       - event
                       - data
                     title: componentBlockStartedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -361,7 +361,7 @@ paths:
                       - event
                       - data
                     title: componentBlockSnapshotEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -379,7 +379,7 @@ paths:
                       - event
                       - data
                     title: componentBlockEndedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -397,7 +397,7 @@ paths:
                       - event
                       - data
                     title: componentBlockEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -414,7 +414,7 @@ paths:
                       - event
                       - data
                     title: 'updateEvent: userMessage'
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -431,7 +431,7 @@ paths:
                       - event
                       - data
                     title: 'updateEvent: assistantMessage'
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -448,7 +448,7 @@ paths:
                       - event
                       - data
                     title: 'updateEvent: guardrailTriggered'
-                    additionalProperties: {}
+                    additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -609,7 +609,7 @@ components:
         - type
         - text
         - format
-      additionalProperties: {}
+      additionalProperties: true
     TextBlock:
       type: object
       properties:
@@ -629,7 +629,7 @@ components:
       description: |-
         Text to render in the format its content gives, such as Markdown. It
         holds what the end user types and what the assistant writes.
-      additionalProperties: {}
+      additionalProperties: true
     ComponentBlock:
       oneOf:
         - $ref: '#/components/schemas/GuardrailNoticeComponentBlock'
@@ -671,7 +671,7 @@ components:
               $ref: '#/components/schemas/TextContent'
           required:
             - content
-          additionalProperties: {}
+          additionalProperties: true
         fallbackContent:
           description: >-
             The component as text, for a client that can't render it. The API
@@ -691,7 +691,7 @@ components:
 
         A notice that a guardrail blocked the end user's message or the
         assistant's.
-      additionalProperties: {}
+      additionalProperties: true
     OutOfScopeNoticeComponentBlock:
       type: object
       properties:
@@ -712,7 +712,7 @@ components:
               $ref: '#/components/schemas/TextContent'
           required:
             - content
-          additionalProperties: {}
+          additionalProperties: true
         fallbackContent:
           description: >-
             The component as text, for a client that can't render it. The API
@@ -733,7 +733,7 @@ components:
         A notice that the end user's message is outside what GOV.UK Chat can
         help with. It's only worth a component if it's shown differently to
         text; otherwise a text block would do.
-      additionalProperties: {}
+      additionalProperties: true
     SourcesSummaryComponentBlock:
       type: object
       properties:
@@ -764,10 +764,10 @@ components:
                 required:
                   - url
                   - title
-                additionalProperties: {}
+                additionalProperties: true
           required:
             - sources
-          additionalProperties: {}
+          additionalProperties: true
         fallbackContent:
           description: >-
             The component as text, for a client that can't render it. The API
@@ -786,7 +786,7 @@ components:
         **Example only:** this component and its data need review before use.
 
         The web pages used to produce the assistant message.
-      additionalProperties: {}
+      additionalProperties: true
     BaseRelativeUrl:
       type: string
       pattern: ^\/(?![/\\])\S*$
@@ -825,7 +825,7 @@ components:
         - type
         - messagesUrl
       description: An end user's conversation with the chat agent.
-      additionalProperties: {}
+      additionalProperties: true
     HttpError:
       type: object
       properties:
@@ -855,7 +855,7 @@ components:
           status: 404
           errorType: general
           message: Conversation not found
-      additionalProperties: {}
+      additionalProperties: true
     HttpValidationError:
       type: object
       properties:
@@ -895,7 +895,7 @@ components:
           required:
             - formErrors
             - fieldErrors
-          additionalProperties: {}
+          additionalProperties: true
       required:
         - type
         - message
@@ -914,7 +914,7 @@ components:
             fieldErrors:
               content:
                 - 'Too big: expected string to have <=2000 characters'
-      additionalProperties: {}
+      additionalProperties: true
     MessagesPage:
       type: object
       properties:
@@ -944,7 +944,7 @@ components:
         - type
         - messages
       description: Up to 100 of a conversation's messages, oldest first.
-      additionalProperties: {}
+      additionalProperties: true
     Message:
       oneOf:
         - $ref: '#/components/schemas/UserMessage'
@@ -998,7 +998,7 @@ components:
         - addedAt
         - blocks
       description: A message the end user sent.
-      additionalProperties: {}
+      additionalProperties: true
     AssistantMessage:
       type: object
       properties:
@@ -1037,7 +1037,7 @@ components:
         - addedAt
         - blocks
       description: A message from the assistant, GOV.UK Chat's AI agent.
-      additionalProperties: {}
+      additionalProperties: true
     Block:
       oneOf:
         - $ref: '#/components/schemas/TextBlock'
@@ -1084,7 +1084,7 @@ components:
         made from its `fallbackContent`. This happens when a conversation is
         read on an older client than it was written on, such as after switching
         device. A block without `fallbackContent` is left out instead.
-      additionalProperties: {}
+      additionalProperties: true
     Feedback:
       type: object
       properties:
@@ -1102,7 +1102,7 @@ components:
         - reaction
         - createdAt
       description: Feedback a user applied to an assistant message.
-      additionalProperties: {}
+      additionalProperties: true
     InvokeStartedEvent:
       type: object
       properties:
@@ -1122,7 +1122,7 @@ components:
       examples:
         - type: invokeStartedEvent
           invokeId: 3f0c8a52-6d1e-4b7a-9c2f-8e5d1a7b4c90
-      additionalProperties: {}
+      additionalProperties: true
     InvokeSucceededEvent:
       type: object
       properties:
@@ -1134,7 +1134,7 @@ components:
       description: The agent's invocation succeeded.
       examples:
         - type: invokeSucceededEvent
-      additionalProperties: {}
+      additionalProperties: true
     InvokeFailedEvent:
       type: object
       properties:
@@ -1159,7 +1159,7 @@ components:
             type: textContent
             text: Sorry, something went wrong. Try sending your message again.
             format: plain
-      additionalProperties: {}
+      additionalProperties: true
     TextBlockStartedEvent:
       type: object
       properties:
@@ -1187,7 +1187,7 @@ components:
         - type: textBlockStartedEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
           format: markdown
-      additionalProperties: {}
+      additionalProperties: true
     TextBlockDeltaEvent:
       type: object
       properties:
@@ -1211,7 +1211,7 @@ components:
         - type: textBlockDeltaEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
           delta: 'You can claim '
-      additionalProperties: {}
+      additionalProperties: true
     TextBlockEndedEvent:
       type: object
       properties:
@@ -1231,7 +1231,7 @@ components:
       examples:
         - type: textBlockEndedEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
-      additionalProperties: {}
+      additionalProperties: true
     TextBlockEvent:
       type: object
       properties:
@@ -1255,7 +1255,7 @@ components:
                 You can claim **Carer’s Allowance** if you care for someone at least 35
                 hours a week.
               format: markdown
-      additionalProperties: {}
+      additionalProperties: true
     ComponentBlockStartedEvent:
       type: object
       properties:
@@ -1285,7 +1285,7 @@ components:
         - type: componentBlockStartedEvent
           blockId: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
           componentBlockType: sourcesSummary
-      additionalProperties: {}
+      additionalProperties: true
     ComponentBlockSnapshotEvent:
       type: object
       properties:
@@ -1316,7 +1316,7 @@ components:
             sources:
               - url: https://www.gov.uk/carers-allowance
                 title: Car
-      additionalProperties: {}
+      additionalProperties: true
     ComponentBlockEndedEvent:
       type: object
       properties:
@@ -1347,7 +1347,7 @@ components:
               sources:
                 - url: https://www.gov.uk/carers-allowance
                   title: Carer’s Allowance
-      additionalProperties: {}
+      additionalProperties: true
     ComponentBlockEvent:
       type: object
       properties:
@@ -1370,7 +1370,7 @@ components:
               sources:
                 - url: https://www.gov.uk/carers-allowance
                   title: Carer’s Allowance
-      additionalProperties: {}
+      additionalProperties: true
     UserMessageUpdateEvent:
       type: object
       properties:
@@ -1402,7 +1402,7 @@ components:
           updateType: userMessage
           messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
           addedAt: 2026-12-14T10:15:30Z
-      additionalProperties: {}
+      additionalProperties: true
     AssistantMessageUpdateEvent:
       type: object
       properties:
@@ -1440,7 +1440,7 @@ components:
           messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
           addedAt: 2026-12-14T10:15:32Z
           feedbackUrl: /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
-      additionalProperties: {}
+      additionalProperties: true
     GuardrailTriggeredUpdateEvent:
       type: object
       properties:
@@ -1470,7 +1470,7 @@ components:
           updateType: guardrailTriggered
           source: assistantMessage
           clearAssistantMessage: true
-      additionalProperties: {}
+      additionalProperties: true
   responses:
     Unauthorized:
       description: Unauthorized

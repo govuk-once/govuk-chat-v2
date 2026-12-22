@@ -301,5 +301,8 @@ function makeNonStrictObjectsExtensible({
   // both a request and a response renders the same, and zod-openapi doesn't
   // document it twice.
   delete jsonSchema.additionalProperties;
-  jsonSchema.additionalProperties = {};
+  // true means the same as {}, but the Redoc in @redocly/cli 2.92.0 invents
+  // properties named property1 and property2 in its examples of an object
+  // whose additionalProperties is a schema.
+  jsonSchema.additionalProperties = true;
 }
