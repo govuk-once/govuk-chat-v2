@@ -98,10 +98,10 @@ What type you get depends on whether a name has one schema or several:
   runtime, such as one from `parseApiVersion`, gives a schema of any of
   them: `parse` returns a union of their types, and `satisfies` accepts an
   object that matches any one of them. To check against one version's
-  schema, name it:
+  schema, name it, such as the current version:
 
   ```ts
-  } satisfies SchemaInput<'Conversation', typeof V1>;
+  } satisfies SchemaInput<'Conversation', CurrentApiVersion>;
   ```
 
 For any event the agent sends, use `AgentEvent`, and for any event the API

@@ -1,5 +1,6 @@
 export {
   type ApiVersion,
+  type CurrentApiVersion,
   DEFAULT_API_VERSION,
   SUPPORTED_API_VERSIONS,
 } from './api-versions.ts';

@@ -13,4 +13,9 @@ export const SUPPORTED_API_VERSIONS = [
 
 export type ApiVersion = (typeof SUPPORTED_API_VERSIONS)[number]['version'];
 
+export type CurrentApiVersion = Extract<
+  (typeof SUPPORTED_API_VERSIONS)[number],
+  { status: 'current' }
+>['version'];
+
 export const DEFAULT_API_VERSION: ApiVersion = V1;
