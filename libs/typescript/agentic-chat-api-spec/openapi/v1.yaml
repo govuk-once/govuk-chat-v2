@@ -884,9 +884,13 @@ components:
           maximum: 599
         message:
           type: string
+          description: |-
+            What went wrong, for developers. A client shouldn't show it to end users
+            or parse it, and should act on the response's status code instead.
         errorType:
           type: string
           const: general
+          description: An error with nothing more to it than its message.
       required:
         - type
         - message
@@ -914,9 +918,13 @@ components:
           maximum: 599
         message:
           type: string
+          description: |-
+            What went wrong, for developers. A client shouldn't show it to end users
+            or parse it, and should act on the response's status code instead.
         errorType:
           type: string
           const: validation
+          description: Invalid input, with the problems set out in `details`.
         details:
           type: object
           properties:
@@ -1523,7 +1531,7 @@ components:
       additionalProperties: true
   responses:
     Unauthorized:
-      description: Unauthorized
+      description: The request has no valid access token, such as when it has expired.
       content:
         application/json:
           example:
@@ -1534,7 +1542,7 @@ components:
           schema:
             $ref: '#/components/schemas/HttpError'
     UnsupportedMediaType:
-      description: Unsupported Media Type
+      description: The request body isn't JSON, as its Content-Type header doesn't say so.
       content:
         application/json:
           example:
@@ -1545,7 +1553,9 @@ components:
           schema:
             $ref: '#/components/schemas/HttpError'
     UnprocessableContent:
-      description: Unprocessable Content
+      description: |-
+        The request's parameters, headers or body are invalid. A validation
+        error sets out the problems in `details`.
       content:
         application/json:
           schema:
@@ -1553,7 +1563,9 @@ components:
               - $ref: '#/components/schemas/HttpValidationError'
               - $ref: '#/components/schemas/HttpError'
     TooManyRequests:
-      description: Too Many Requests
+      description: |-
+        The end user, or every client together, has sent too many requests. A
+        client should retry the request with exponential backoff.
       content:
         application/json:
           example:
@@ -1564,7 +1576,7 @@ components:
           schema:
             $ref: '#/components/schemas/HttpError'
     InternalServerError:
-      description: Internal Server Error
+      description: Something went wrong in the API.
       content:
         application/json:
           example:
@@ -1575,7 +1587,10 @@ components:
           schema:
             $ref: '#/components/schemas/HttpError'
     NotFound:
-      description: Not Found
+      description: |-
+        The conversation or message doesn't exist, or belongs to another end
+        user. The response is the same either way, so a client can't tell
+        whether another end user's conversation exists.
       content:
         application/json:
           example:
@@ -1586,7 +1601,7 @@ components:
           schema:
             $ref: '#/components/schemas/HttpError'
     Conflict:
-      description: Conflict
+      description: The request repeats one the API has already acted on.
       content:
         application/json:
           example:
@@ -1597,7 +1612,7 @@ components:
           schema:
             $ref: '#/components/schemas/HttpError'
     Locked:
-      description: Locked
+      description: The conversation is already processing a message.
       content:
         application/json:
           example:

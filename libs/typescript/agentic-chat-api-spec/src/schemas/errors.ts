@@ -18,13 +18,20 @@ const HttpErrorBase = z.object({
         response's status code instead.
       `,
     }),
-  message: z.string(),
+  message: z.string().meta({
+    description: dedent`
+      What went wrong, for developers. A client shouldn't show it to end users
+      or parse it, and should act on the response's status code instead.
+    `,
+  }),
 });
 
 export const HttpError = registerSchema(
   'HttpError',
   HttpErrorBase.extend({
-    errorType: z.literal('general'),
+    errorType: z.literal('general').meta({
+      description: 'An error with nothing more to it than its message.',
+    }),
   }).meta({
     description: 'The JSON body of an HTTP error response.',
     examples: [
@@ -44,7 +51,9 @@ export const HttpError = registerSchema(
 export const HttpValidationError = registerSchema(
   'HttpValidationError',
   HttpErrorBase.extend({
-    errorType: z.literal('validation'),
+    errorType: z.literal('validation').meta({
+      description: 'Invalid input, with the problems set out in `details`.',
+    }),
     // Zod's flattened error shape, as z.flattenError gives it.
     details: z.object({
       formErrors: z.array(z.string()).meta({
