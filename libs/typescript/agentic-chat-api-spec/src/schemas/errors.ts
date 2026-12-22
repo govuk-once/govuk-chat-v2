@@ -6,9 +6,18 @@ import { registerSchema } from '../schema-register.ts';
 // Not registered: each kind of error extends it with its own errorType.
 const HttpErrorBase = z.object({
   type: z.literal('error'),
-  status: z.int().min(400).max(599).meta({
-    description: "The response's HTTP status code.",
-  }),
+  status: z
+    .int()
+    .min(400)
+    .max(599)
+    .optional()
+    .meta({
+      description: dedent`
+        The response's HTTP status code. It's absent from some errors sent
+        before a request reaches the API, so a client should rely on the
+        response's status code instead.
+      `,
+    }),
   message: z.string(),
 });
 
