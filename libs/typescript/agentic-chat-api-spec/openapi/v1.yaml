@@ -55,7 +55,10 @@ paths:
           schema:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
-          description: A UUID to represent an end user of the client application.
+          description: |-
+            The person using a client, identified by an `end-user-id` that the
+            client sends with every request. The API trusts the client to say who
+            the end user is.
       requestBody:
         content:
           application/json:
@@ -95,7 +98,10 @@ paths:
           schema:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
-          description: A UUID to represent an end user of the client application.
+          description: |-
+            The person using a client, identified by an `end-user-id` that the
+            client sends with every request. The API trusts the client to say who
+            the end user is.
       responses:
         '200':
           description: The conversation.
@@ -134,7 +140,10 @@ paths:
           schema:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
-          description: A UUID to represent an end user of the client application.
+          description: |-
+            The person using a client, identified by an `end-user-id` that the
+            client sends with every request. The API trusts the client to say who
+            the end user is.
       responses:
         '200':
           description: A page of messages.
@@ -221,7 +230,10 @@ paths:
           schema:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
-          description: A UUID to represent an end user of the client application.
+          description: |-
+            The person using a client, identified by an `end-user-id` that the
+            client sends with every request. The API trusts the client to say who
+            the end user is.
       requestBody:
         content:
           application/json:
@@ -510,7 +522,10 @@ paths:
           schema:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
-          description: A UUID to represent an end user of the client application.
+          description: |-
+            The person using a client, identified by an `end-user-id` that the
+            client sends with every request. The API trusts the client to say who
+            the end user is.
       requestBody:
         content:
           application/json:
@@ -543,7 +558,10 @@ components:
       type: string
       format: uuid
       pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
-      description: A UUID to represent an end user of the client application.
+      description: |-
+        The person using a client, identified by an `end-user-id` that the
+        client sends with every request. The API trusts the client to say who
+        the end user is.
     CreateConversationRequest:
       type: object
       properties: {}
