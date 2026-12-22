@@ -35,6 +35,7 @@ export function errorResponses(apiVersion: ApiVersion) {
       'Conversation not found',
     ),
     conflict: errorResponse('Conflict', 'Conflict', 409),
+    locked: errorResponse('Locked', 'Locked', 423),
     unsupportedMediaType: errorResponse(
       'UnsupportedMediaType',
       'Unsupported Media Type',

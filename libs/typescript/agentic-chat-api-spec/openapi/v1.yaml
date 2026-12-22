@@ -171,6 +171,10 @@ paths:
         24 hours with a 409 response. On a 409, a client should reload the
         conversation's messages, as the message is probably already in it.
 
+        A 423 response means the conversation is already processing a
+        message. A client should retry the request with exponential
+        backoff.
+
         A client is expected to use this stream of events to progressively
         render an assistant message. The events come in this order:
 
@@ -478,6 +482,8 @@ paths:
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '423':
+          $ref: '#/components/responses/Locked'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -1570,5 +1576,16 @@ components:
             status: 409
             errorType: general
             message: Conflict
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Locked:
+      description: Locked
+      content:
+        application/json:
+          example:
+            type: error
+            status: 423
+            errorType: general
+            message: Locked
           schema:
             $ref: '#/components/schemas/HttpError'

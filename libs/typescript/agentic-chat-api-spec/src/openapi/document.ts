@@ -213,6 +213,10 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
               24 hours with a 409 response. On a 409, a client should reload the
               conversation's messages, as the message is probably already in it.
 
+              A 423 response means the conversation is already processing a
+              message. A client should retry the request with exponential
+              backoff.
+
               A client is expected to use this stream of events to progressively
               render an assistant message. The events come in this order:
 
@@ -276,6 +280,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
               '404': errors.notFound,
               '409': errors.conflict,
               '415': errors.unsupportedMediaType,
+              '423': errors.locked,
               ...commonErrors,
             },
           },
