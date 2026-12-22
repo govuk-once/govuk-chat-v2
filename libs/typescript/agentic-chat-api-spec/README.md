@@ -50,6 +50,15 @@ To browse a version as an API reference, run:
 
 It opens the default version if you don't give one.
 
+The API reference for every version is published to GitHub Pages at
+<https://govuk-once.github.io/govuk-chat-v2/>, which opens the default
+version's, from `main` whenever the spec changes. To build the site that's
+published, run:
+
+```
+./scripts/build-api-reference.sh <output-directory>
+```
+
 ## Usage
 
 TypeScript code can use the library to work with a version's schemas. Look
