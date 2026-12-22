@@ -9,9 +9,13 @@ export const versions = {
 };
 
 export const API_VERSIONS = [
-  { version: versions.older, status: 'old', summary: 'Older version' },
-  { version: versions.newer, status: 'new', summary: 'Newer version' },
-  { version: versions.newest, status: 'new', summary: 'Newest version' },
+  { version: versions.older, status: 'stable', summary: 'Older version' },
+  { version: versions.newer, status: 'stable', summary: 'Newer version' },
+  {
+    version: versions.newest,
+    status: 'experimental',
+    summary: 'Newest version',
+  },
 ];
 
 export const DEFAULT_API_VERSION = versions.older;

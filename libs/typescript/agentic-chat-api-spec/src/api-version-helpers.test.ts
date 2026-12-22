@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   allApiVersions,
   apiVersionRange,
+  apiVersionStatus,
   parseApiVersion,
 } from './api-version-helpers.ts';
 import type { ApiVersion } from './api-versions.ts';
@@ -30,6 +31,16 @@ describe('allApiVersions', () => {
       versions.newer,
       versions.newest,
     ]);
+  });
+});
+
+describe('apiVersionStatus', () => {
+  it("returns the version's status", () => {
+    expect(apiVersionStatus(versions.newest)).toBe('experimental');
+  });
+
+  it('throws for an unknown version', () => {
+    expect(() => apiVersionStatus(99 as ApiVersion)).toThrow(RangeError);
   });
 });
 

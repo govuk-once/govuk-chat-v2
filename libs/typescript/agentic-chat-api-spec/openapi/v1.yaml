@@ -12,6 +12,9 @@ info:
 
     ## Versioning
 
+    This version's status is **experimental**.
+    It may change in breaking ways, or be removed, without notice.
+
     Versions are numbered, such as `1`. Request the version your
     client was built for in the path, as in
     `/agentic-chat/v1/conversations`.
@@ -27,11 +30,13 @@ info:
 
     Your client should ignore response fields it doesn't recognise.
 
-    Any other change comes in a new version, such as removing or renaming
-    a field, changing its type, adding a required field or tightening
-    validation. So do other new kinds of block, component block and
-    stream event, as a client can only show the kinds it knows.
+    Once a version is stable, any other change comes in a new version,
+    such as removing or renaming a field, changing its type, adding a
+    required field or tightening validation. So do other new kinds of
+    block, component block and stream event, as a client can only show
+    the kinds it knows.
   version: '1'
+  x-status: experimental
   license:
     name: MIT
     identifier: MIT

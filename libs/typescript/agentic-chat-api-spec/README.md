@@ -15,8 +15,8 @@ share them.
 Key points:
 
 - **The API is versioned so it can change safely.** Clients built for an earlier
-  version keep working, and can be given fallback content for anything newer
-  they cannot show.
+  stable version keep working, and can be given fallback content for anything
+  newer they cannot show.
 - **The assistant message is streamed as it is generated.** Text arrives in
   pieces and components as snapshots, so the interface can update straight away.
   Each stream ends by saying whether it succeeded or failed.

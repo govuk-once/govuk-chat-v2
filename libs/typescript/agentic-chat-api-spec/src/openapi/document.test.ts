@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { API_VERSION_STATUSES } from '../api-version-statuses.ts';
 import type { ApiVersion } from '../api-versions.ts';
 import { registerEventSchema } from '../schema-register.ts';
 import { buildOpenApiDocument } from './document.ts';
@@ -58,6 +59,13 @@ function buildStreamEvents(apiVersion: ApiVersion) {
 
 // Testing just the conditional paths of this function
 describe('buildOpenApiDocument', () => {
+  it("gives the version's status and what it means", () => {
+    const { info } = buildOpenApiDocument(versions.newest);
+
+    expect(info['x-status']).toBe('experimental');
+    expect(info.description).toContain(API_VERSION_STATUSES.experimental);
+  });
+
   it('wraps each event in a Server-Sent Event of its type', () => {
     const { events } = buildStreamEvents(versions.older);
 

@@ -1,3 +1,4 @@
+import type { ApiVersionStatus } from './api-version-statuses.ts';
 import { type ApiVersion, API_VERSIONS } from './api-versions.ts';
 
 // Takes the version from a path, with or without its v, such as 'v1' or '1'.
@@ -8,6 +9,16 @@ export function parseApiVersion(value: string): ApiVersion | undefined {
 
 export function allApiVersions(): ApiVersion[] {
   return API_VERSIONS.map((definition) => definition.version);
+}
+
+export function apiVersionStatus(apiVersion: ApiVersion): ApiVersionStatus {
+  const definition = API_VERSIONS.find(
+    (candidate) => candidate.version === apiVersion,
+  );
+  if (!definition) {
+    throw new RangeError(`Unknown API version: ${apiVersion}`);
+  }
+  return definition.status;
 }
 
 // TODO: narrow the return type to the versions in the range once there's a
