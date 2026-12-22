@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import { DEFAULT_API_VERSION } from '../api-versions.ts';
-import { getSchema } from '../schemas/index.ts';
+import { getSchema } from '../versions/index.ts';
 import { errorResponses } from './errors.ts';
 
 const responses = errorResponses(DEFAULT_API_VERSION);

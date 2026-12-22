@@ -19,16 +19,22 @@ const KEY = {
 };
 const CONVERSATION_PK = `$agentic-chat#conversationid_${KEY.conversationId}`;
 
+const textBlock = (text: string) => ({
+  id: crypto.randomUUID(),
+  type: 'textBlock' as const,
+  content: { type: 'textContent' as const, text, format: 'plain' as const },
+});
+
 const EXCHANGE: MessageExchange = {
   userMessage: {
     messageId: KEY.userMessageId,
     addedAt: '2026-12-18T11:59:58.000Z',
-    blocks: [{ id: crypto.randomUUID(), type: 'textBlock' }],
+    blocks: [textBlock('Hello')],
   },
   assistantMessage: {
     messageId: crypto.randomUUID(),
     addedAt: '2026-12-18T11:59:59.000Z',
-    blocks: [{ id: crypto.randomUUID(), type: 'textBlock' }],
+    blocks: [textBlock('Hi')],
   },
 };
 

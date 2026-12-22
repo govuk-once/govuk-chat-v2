@@ -5,10 +5,12 @@ import { createDocument } from 'zod-openapi';
 import { pathTemplate, type OperationId } from '../api-urls.ts';
 import type { ApiVersion } from '../api-versions.ts';
 import {
-  apiEventSchemas,
+  eventSchemas,
   getSchema,
+  schemaId,
   type SchemaName,
-} from '../schemas/index.ts';
+} from '../versions/index.ts';
+import { apiSpecs } from '../versions/all.ts';
 import { errorResponses } from './errors.ts';
 
 export function buildOpenApiDocument(apiVersion: ApiVersion) {
@@ -28,18 +30,18 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
     'end-user-id': schema('EndUserIdHeader'),
   });
 
-  const apiEvents = apiEventSchemas(apiVersion);
+  const apiEvents = eventSchemas(apiSpecs[apiVersion].apiEvent);
 
   // A Server-Sent Event, with its event payload as JSON text in data, as SSE
   // carries only text. The payload is named in components, as only a $ref
   // to it is given here.
-  const streamEvent = (name: string, payload: z.ZodObject) =>
+  const streamEvent = (payload: z.ZodObject) =>
     z
       .object({
         event: payload.shape.type,
         data: z.string().meta({
           contentMediaType: 'application/json',
-          contentSchema: { $ref: `#/components/schemas/${name}` },
+          contentSchema: { $ref: `#/components/schemas/${schemaId(payload)}` },
           examples: payload
             .meta()
             ?.examples?.map((example) => JSON.stringify(example)),
@@ -83,7 +85,9 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
         license: { name: 'MIT', identifier: 'MIT' },
       },
       components: {
-        schemas: Object.fromEntries(apiEvents),
+        schemas: Object.fromEntries(
+          apiEvents.map((event) => [schemaId(event), event]),
+        ),
       },
       paths: {
         [path('createConversation')]: {
@@ -201,9 +205,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
                 content: {
                   'text/event-stream': {
                     itemSchema: z.union(
-                      [...apiEvents].map(([name, payload]) =>
-                        streamEvent(name, payload),
-                      ),
+                      apiEvents.map((event) => streamEvent(event)),
                     ),
                   },
                 },

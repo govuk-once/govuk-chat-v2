@@ -1,6 +1,5 @@
-// Each schema module, which registers its schemas when loaded. List a new
-// module here, or the lookups in index.ts won't find its schemas, at runtime
-// or by type.
+// Every schema with an id, each exported under its id, for an API version to
+// take as its schemas. List a new module here, or no version has its schemas.
 export * from './blocks.ts';
 export * from './conversations.ts';
 export * from './errors.ts';

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { ZodOpenApiResponseObject } from 'zod-openapi';
 
 import type { ApiVersion } from '../api-versions.ts';
-import { getSchema } from '../schemas/index.ts';
+import { getSchema } from '../versions/index.ts';
 
 // Built once per document, as zod-openapi registers a response with an id
 // by the object, so another object with the same id is a duplicate.
