@@ -124,6 +124,10 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             operationId: 'createConversation',
             tags: ['Conversations'],
             summary: 'Create a conversation',
+            description: dedent`
+              Starts a new, empty conversation for the end user. The request
+              body is an empty JSON object.
+            `,
             requestParams: {
               header: commonHeaderParameters,
             },
@@ -153,6 +157,8 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             operationId: 'showConversation',
             tags: ['Conversations'],
             summary: 'Show a conversation',
+            description:
+              'Returns a conversation, with the URL of its messages.',
             requestParams: {
               path: schema('ConversationPathParameters'),
               header: commonHeaderParameters,

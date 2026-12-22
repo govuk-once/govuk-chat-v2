@@ -49,6 +49,9 @@ paths:
       tags:
         - Conversations
       summary: Create a conversation
+      description: |-
+        Starts a new, empty conversation for the end user. The request
+        body is an empty JSON object.
       parameters:
         - in: header
           name: end-user-id
@@ -87,6 +90,7 @@ paths:
       tags:
         - Conversations
       summary: Show a conversation
+      description: Returns a conversation, with the URL of its messages.
       parameters:
         - in: path
           name: conversationId
@@ -621,8 +625,10 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
+          description: What the end user typed.
         format:
           default: plain
+          description: How the content is formatted. Only plain text for now.
           type: string
           const: plain
       required:
@@ -666,6 +672,7 @@ components:
         - type
         - text
         - format
+      description: Text to render, in the format given.
       additionalProperties: true
     TextBlock:
       type: object

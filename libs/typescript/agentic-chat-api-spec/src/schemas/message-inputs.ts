@@ -21,8 +21,14 @@ export const TextInput = registerSchema(
   MessageInputBase.extend({
     type: z.literal('textInput'),
     // An arbitrary limit, to stop infinitely large messages.
-    content: z.string().min(1).max(2000),
-    format: z.literal('plain').default('plain'),
+    content: z
+      .string()
+      .min(1)
+      .max(2000)
+      .meta({ description: 'What the end user typed.' }),
+    format: z.literal('plain').default('plain').meta({
+      description: 'How the content is formatted. Only plain text for now.',
+    }),
   }).meta({ description: 'Free text the end user typed.' }),
 );
 
