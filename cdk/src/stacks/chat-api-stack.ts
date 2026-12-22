@@ -74,6 +74,16 @@ const GATEWAY_ERROR_STATUSES: [apigateway.ResponseType, number][] = [
   [apigateway.ResponseType.INTEGRATION_TIMEOUT, 504],
 ];
 
+// Any other error, of any of several statuses. No context variable gives the
+// status a gateway response is sent with, so the body leaves it out, and
+// gives AWS's own message, which messageString quotes for JSON.
+const CATCH_ALL_GATEWAY_ERRORS = [
+  apigateway.ResponseType.DEFAULT_4XX,
+  apigateway.ResponseType.DEFAULT_5XX,
+];
+const CATCH_ALL_ERROR_BODY =
+  '{"type":"error","errorType":"general","message":$context.error.messageString}';
+
 interface CognitoAuth {
   authorizer: apigateway.CognitoUserPoolsAuthorizer;
   scope: string;
@@ -278,6 +288,12 @@ export class ChatApiStack extends cdk.Stack {
         type,
         statusCode: status.toString(),
         templates: { 'application/json': httpErrorBody(status) },
+      });
+    }
+    for (const type of CATCH_ALL_GATEWAY_ERRORS) {
+      api.addGatewayResponse(type.responseType.toLowerCase(), {
+        type,
+        templates: { 'application/json': CATCH_ALL_ERROR_BODY },
       });
     }
 

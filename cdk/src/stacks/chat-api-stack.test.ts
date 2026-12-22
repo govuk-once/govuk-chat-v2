@@ -420,6 +420,21 @@ describe('ChatApiStack', () => {
         });
       },
     );
+
+    it.each(['DEFAULT_4XX', 'DEFAULT_5XX'])(
+      "answers $0 with AWS's status and an API error body without one",
+      (type) => {
+        const template = stackTemplate();
+
+        template.hasResourceProperties('AWS::ApiGateway::GatewayResponse', {
+          ResponseType: type,
+          StatusCode: Match.absent(),
+          ResponseTemplates: {
+            'application/json': Match.not(Match.stringLikeRegexp('"status"')),
+          },
+        });
+      },
+    );
   });
 
   describe('WAF', () => {
