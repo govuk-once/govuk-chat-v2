@@ -75,18 +75,20 @@ const input = getSchema('CreateMessageRequest', apiVersion).parse(body);
 
 `getSchema` is typed as the schema registered with that name, and only
 accepts names that are registered. To check an object you build against a
-schema, such as a response body, use `SchemaOf` with Zod's `z.input`:
+schema, such as a response body, use `SchemaInput`:
 
 ```ts
-import type { SchemaOf } from '@govuk-chat-v2/agentic-chat-api-spec';
-import type { z } from 'zod';
+import type { SchemaInput } from '@govuk-chat-v2/agentic-chat-api-spec';
 
 return {
   id: conversationId,
   type: 'conversation',
   messagesUrl: `/agentic-chat/v1/conversations/${conversationId}/messages`,
-} satisfies z.input<SchemaOf<'Conversation'>>;
+} satisfies SchemaInput<'Conversation'>;
 ```
+
+For what a schema gives once parsed, such as a block read from storage, use
+`SchemaOutput`. `SchemaOf` is the schema itself, as `getSchema` returns it.
 
 What type you get depends on whether a name has one schema or several:
 
@@ -99,7 +101,7 @@ What type you get depends on whether a name has one schema or several:
   schema, name it:
 
   ```ts
-  } satisfies z.input<SchemaOf<'Conversation', typeof V1>>;
+  } satisfies SchemaInput<'Conversation', typeof V1>;
   ```
 
 Build a URL to give a client, such as a conversation's `messagesUrl`, by the

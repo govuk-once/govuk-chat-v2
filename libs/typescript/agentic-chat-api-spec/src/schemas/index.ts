@@ -46,16 +46,8 @@ Given several versions with different schemas, it's a schema of any of them.
 
 @example
 ```ts
-// A response body, checked against what the schema accepts, so a misspelt or
-// missing field is a type error.
-return {
-  id: conversationId,
-  type: 'conversation',
-  messagesUrl: messagesUrl(conversationId),
-} satisfies z.input<SchemaOf<'Conversation'>>;
-
-// A request body after parsing, with any defaults filled in.
-function addFeedback(feedback: z.infer<SchemaOf<'CreateFeedbackRequest'>>) {
+// A function that takes the schema.
+function documentSchema(schema: SchemaOf<'Conversation'>) {
   // …
 }
 
@@ -67,6 +59,20 @@ export type SchemaOf<
   Name extends SchemaName,
   Version extends ApiVersion = ApiVersion,
 > = OneSchema<Extract<RegisteredFor<Version>, Registration<Name>>>;
+
+// What the schema registered with a name accepts, such as a response body
+// to build.
+export type SchemaInput<
+  Name extends SchemaName,
+  Version extends ApiVersion = ApiVersion,
+> = z.input<SchemaOf<Name, Version>>;
+
+// What the schema registered with a name gives once parsed, with any
+// defaults filled in.
+export type SchemaOutput<
+  Name extends SchemaName,
+  Version extends ApiVersion = ApiVersion,
+> = z.output<SchemaOf<Name, Version>>;
 
 // Calling parse on a union of schema types types the result from only the
 // first, so several are combined into one.

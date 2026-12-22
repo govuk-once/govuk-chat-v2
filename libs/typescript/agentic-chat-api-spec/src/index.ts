@@ -10,6 +10,8 @@ export {
   agentEventSchemas,
   apiEventSchemas,
   getSchema,
+  type SchemaInput,
   type SchemaName,
   type SchemaOf,
+  type SchemaOutput,
 } from './schemas/index.ts';
