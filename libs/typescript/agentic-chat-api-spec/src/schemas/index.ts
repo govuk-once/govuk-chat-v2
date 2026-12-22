@@ -4,30 +4,16 @@ import type { ApiVersion } from '../api-versions.ts';
 // Loads every schema module, so that anything using these lookups finds
 // every schema registered.
 import './all.ts';
-import type * as schemaModules from './all.ts';
 import { ORDERED_EVENTS } from './events/index.ts';
+import type { EventsByVersion, SchemasByName } from './registered.generated.ts';
 import {
   type EventEmitter,
-  type Registration,
   registeredEvents,
   registeredSchemas,
 } from '../schema-register.ts';
 
-type Exported = (typeof schemaModules)[keyof typeof schemaModules];
-
-type AnyRegisteredSchema = Extract<Exported, Registration>;
-
-// Keeps each schema registered for any of the versions.
-type RegisteredFor<Version extends ApiVersion, S = AnyRegisteredSchema> =
-  S extends Registration<string, infer RegisteredVersion>
-    ? [Version & RegisteredVersion] extends [never]
-      ? never
-      : S
-    : never;
-
 /**
-The name of a schema registered for a version, or for any version if none is
-given.
+The name of a registered schema.
 
 @example
 ```ts
@@ -37,8 +23,11 @@ function documentedSchema(name: SchemaName) {
 }
 ```
 */
-export type SchemaName<Version extends ApiVersion = ApiVersion> =
-  RegisteredFor<Version> extends Registration<infer Name> ? Name : never;
+export type SchemaName = keyof SchemasByName;
+
+// The versions a schema is registered for.
+type VersionOf<Name extends SchemaName> = keyof SchemasByName[Name] &
+  ApiVersion;
 
 /**
 The Zod schema registered with a name for a version, as getSchema returns it.
@@ -46,16 +35,8 @@ Given several versions with different schemas, it's a schema of any of them.
 
 @example
 ```ts
-// A response body, checked against what the schema accepts, so a misspelt or
-// missing field is a type error.
-return {
-  id: conversationId,
-  type: 'conversation',
-  messagesUrl: messagesUrl(conversationId),
-} satisfies z.input<SchemaOf<'Conversation'>>;
-
-// A request body after parsing, with any defaults filled in.
-function addFeedback(feedback: z.infer<SchemaOf<'CreateFeedbackRequest'>>) {
+// A function that takes the schema.
+function documentSchema(schema: SchemaOf<'Conversation'>) {
   // …
 }
 
@@ -65,12 +46,36 @@ type ConversationSchema = SchemaOf<'Conversation', typeof V1>;
 */
 export type SchemaOf<
   Name extends SchemaName,
-  Version extends ApiVersion = ApiVersion,
-> = OneSchema<Extract<RegisteredFor<Version>, Registration<Name>>>;
+  Version extends VersionOf<Name> = VersionOf<Name>,
+> = OneSchema<SchemasByName[Name][Version]>;
+
+// What the schema registered with a name accepts, such as a response body
+// to build.
+export type SchemaInput<
+  Name extends SchemaName,
+  Version extends VersionOf<Name> = VersionOf<Name>,
+> = z.input<SchemaOf<Name, Version>>;
+
+// What the schema registered with a name gives once parsed, with any
+// defaults filled in.
+export type SchemaOutput<
+  Name extends SchemaName,
+  Version extends VersionOf<Name> = VersionOf<Name>,
+> = z.output<SchemaOf<Name, Version>>;
+
+// An event the agent sends, once parsed.
+export type AgentEvent<Version extends ApiVersion = ApiVersion> = z.output<
+  EventsByVersion[Version]['agent']
+>;
+
+// An event the API sends a client, as it's built.
+export type ApiEvent<Version extends ApiVersion = ApiVersion> = z.input<
+  EventsByVersion[Version]['api']
+>;
 
 // Calling parse on a union of schema types types the result from only the
 // first, so several are combined into one.
-type OneSchema<S extends z.ZodType> =
+type OneSchema<S> =
   IsUnion<S> extends true ? z.ZodType<z.output<S>, z.input<S>> : S;
 
 type IsUnion<T, All = T> = T extends unknown
@@ -81,11 +86,8 @@ type IsUnion<T, All = T> = T extends unknown
 
 export function getSchema<
   const Name extends SchemaName,
-  Version extends ApiVersion,
->(
-  name: Name & SchemaName<Version>,
-  apiVersion: Version,
-): SchemaOf<Name, Version> {
+  Version extends VersionOf<Name>,
+>(name: Name, apiVersion: Version): SchemaOf<Name, Version> {
   const schema = registeredSchemas.get(apiVersion)?.get(name);
   if (!schema) {
     throw new Error(`No schema registered: ${name} for ${apiVersion}`);

@@ -16,26 +16,11 @@ export const registeredSchemas: ReadonlyMap<
   ReadonlyMap<string, z.ZodType>
 > = schemasByVersion;
 
-declare const registration: unique symbol;
-
-// Records a schema's name and versions on its type, so getSchema can find its
-// type from them. It's only a type: nothing sets it at runtime.
-export interface Registration<
-  Name extends string = string,
-  Version extends ApiVersion = ApiVersion,
-> {
-  readonly [registration]: { name: Name; apiVersion: Version };
-}
-
-export function registerSchema<
-  const Name extends string,
-  S extends z.ZodType,
-  Version extends ApiVersion = ApiVersion,
->(
-  name: Name,
+export function registerSchema<S extends z.ZodType>(
+  name: string,
   schema: S,
-  { apiVersions: requestedVersions }: { apiVersions?: Version[] } = {},
-): S & Registration<Name, Version> {
+  { apiVersions: requestedVersions }: { apiVersions?: ApiVersion[] } = {},
+): S {
   if (!SCHEMA_NAME_PATTERN.test(name)) {
     throw new Error(`Invalid schema name: ${name}`);
   }
@@ -52,7 +37,7 @@ export function registerSchema<
     schemas.set(name, identifiedSchema);
     schemasByVersion.set(version, schemas);
   }
-  return identifiedSchema as S & Registration<Name, Version>;
+  return identifiedSchema;
 }
 
 export type EventEmitter = 'agent' | 'api';
@@ -71,24 +56,20 @@ export const registeredEvents: ReadonlyMap<
   ReadonlyMap<string, RegisteredEvent>
 > = eventsByVersion;
 
-export function registerEventSchema<
-  const Name extends string,
-  S extends z.ZodObject,
-  Version extends ApiVersion = ApiVersion,
->(
-  name: Name,
+export function registerEventSchema<S extends z.ZodObject>(
+  name: string,
   schema: S,
   {
     apiVersions: requestedVersions,
     emittedBy = ['agent', 'api'],
   }: {
-    apiVersions?: Version[];
+    apiVersions?: ApiVersion[];
     /**
     The agent emits events to the API, and the API emits them to clients
     */
     emittedBy?: [EventEmitter, ...EventEmitter[]];
   } = {},
-): S & Registration<Name, Version> {
+): S {
   const identifiedSchema = registerSchema(name, schema, {
     apiVersions: requestedVersions,
   });

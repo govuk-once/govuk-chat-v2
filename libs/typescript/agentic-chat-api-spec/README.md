@@ -74,33 +74,28 @@ const input = getSchema('CreateMessageRequest', apiVersion).parse(body);
 ```
 
 `getSchema` is typed as the schema registered with that name, and only
-accepts names that are registered. To check an object you build against a
-schema, such as a response body, use `SchemaOf` with Zod's `z.input`:
+accepts names that are registered. For a schema's types, use `SchemaInput`
+for what it accepts, such as a response body you build, and `SchemaOutput`
+for what it gives once parsed:
 
 ```ts
-import type { SchemaOf } from '@govuk-chat-v2/agentic-chat-api-spec';
-import type { z } from 'zod';
+import type { SchemaInput } from '@govuk-chat-v2/agentic-chat-api-spec';
 
 return {
   id: conversationId,
   type: 'conversation',
   messagesUrl: `/agentic-chat/v1/conversations/${conversationId}/messages`,
-} satisfies z.input<SchemaOf<'Conversation'>>;
+} satisfies SchemaInput<'Conversation'>;
 ```
 
-What type you get depends on whether a name has one schema or several:
+`AgentEvent` is an event the agent sends, once parsed, and `ApiEvent` one the
+API sends a client, as it's built.
 
-- **One schema in every version.** You get that schema's exact type, whichever
-  version you give.
-- **Different schemas in different versions.** A version only known at
-  runtime, such as one from `parseApiVersion`, gives a schema of any of
-  them: `parse` returns a union of their types, and `satisfies` accepts an
-  object that matches any one of them. To check against one version's
-  schema, name it:
-
-  ```ts
-  } satisfies z.input<SchemaOf<'Conversation', typeof V1>>;
-  ```
+Each of these is for any version a schema is registered for, or for one
+version if you name it, such as `SchemaInput<'Conversation', typeof V1>` or
+`AgentEvent<CurrentApiVersion>`. A version only known at runtime, such as one
+from `parseApiVersion`, gives a union across versions where a schema differs
+between them.
 
 Build a URL to give a client, such as a conversation's `messagesUrl`, by the
 `operationId` its OpenAPI document gives. Build it in the version the client
@@ -126,4 +121,12 @@ or endpoint, and commit the result:
 
 ```
 ./scripts/generate-openapi-specs.sh
+```
+
+The types above look schemas up in `src/schemas/registered.generated.ts`,
+which is generated from the registry in the same way. Regenerate it after
+adding a schema or changing the versions or emitters it's registered for:
+
+```
+./scripts/generate-schema-types.sh
 ```

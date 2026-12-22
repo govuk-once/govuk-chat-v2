@@ -3,3 +3,4 @@
 # rather than edited, so reviewing them line by line adds little.
 libs/python/agentic-chat-events/src/agentic_chat_events/events/** linguist-generated
 libs/typescript/agentic-chat-api-spec/openapi/** linguist-generated
+libs/typescript/agentic-chat-api-spec/src/schemas/registered.generated.ts linguist-generated

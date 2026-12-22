@@ -8,6 +8,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "== Generating OpenAPI specs =="
 scripts/generate-openapi-specs.sh
+echo "== Generating schema types =="
+scripts/generate-schema-types.sh
 echo "== Linting =="
 scripts/lint.sh
 echo "== Formatting =="
