@@ -1,10 +1,18 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
+import { buildUrl } from '../api-urls.ts';
+import { DEFAULT_API_VERSION } from '../api-versions.ts';
 import { registerSchema } from '../schema-register.ts';
 import { Block, TextBlock } from './blocks.ts';
 import { Feedback } from './feedback.ts';
+import { exampleConversationId, exampleMessageId } from './examples.ts';
 import { BaseRelativeUrl } from './urls.ts';
+
+const exampleMessagesUrl = buildUrl('listMessages', {
+  apiVersion: DEFAULT_API_VERSION,
+  conversationId: exampleConversationId,
+});
 
 export const UserMessage = registerSchema(
   'UserMessage',
@@ -36,7 +44,7 @@ export const AssistantMessage = registerSchema(
   'AssistantMessage',
   z
     .object({
-      id: z.uuid(),
+      id: z.uuid().meta({ examples: [exampleMessageId] }),
       type: z.literal('message'),
       messageType: z.literal('assistant'),
       addedAt: z.iso.datetime().meta({
@@ -49,6 +57,13 @@ export const AssistantMessage = registerSchema(
           The base relative URL to give feedback on the message, absent once it
           has feedback.
         `,
+        examples: [
+          buildUrl('createFeedback', {
+            apiVersion: DEFAULT_API_VERSION,
+            conversationId: exampleConversationId,
+            messageId: exampleMessageId,
+          }),
+        ],
       }),
     })
     .meta({
@@ -78,12 +93,14 @@ export const MessagesPage = registerSchema(
           The base relative URL to the page before this one, absent at the start
           of the conversation.
         `,
+        examples: [`${exampleMessagesUrl}?cursor=lSpoiH8efZSbQb3v7NxWhjtI`],
       }),
       laterMessagesUrl: BaseRelativeUrl.optional().meta({
         description: dedent`
           The base relative URL to the page after this one, absent at the latest
           message.
         `,
+        examples: [`${exampleMessagesUrl}?cursor=lGwp7nJThnF5oCfYVficZi83`],
       }),
     })
     .meta({

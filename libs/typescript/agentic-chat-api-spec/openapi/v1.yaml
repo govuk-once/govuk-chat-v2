@@ -800,6 +800,8 @@ components:
           type: string
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          examples:
+            - 5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b
         type:
           type: string
           const: conversation
@@ -819,6 +821,8 @@ components:
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
         messagesUrl:
           description: The base relative URL to the conversation's latest messages.
+          examples:
+            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages
           $ref: '#/components/schemas/BaseRelativeUrl'
       required:
         - id
@@ -932,6 +936,8 @@ components:
             start
 
             of the conversation.
+          examples:
+            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages?cursor=lSpoiH8efZSbQb3v7NxWhjtI
           $ref: '#/components/schemas/BaseRelativeUrl'
         laterMessagesUrl:
           description: >-
@@ -939,6 +945,8 @@ components:
             latest
 
             message.
+          examples:
+            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages?cursor=lGwp7nJThnF5oCfYVficZi83
           $ref: '#/components/schemas/BaseRelativeUrl'
       required:
         - type
@@ -1006,6 +1014,8 @@ components:
           type: string
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          examples:
+            - 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
         type:
           type: string
           const: message
@@ -1029,6 +1039,8 @@ components:
             it
 
             has feedback.
+          examples:
+            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
           $ref: '#/components/schemas/BaseRelativeUrl'
       required:
         - id

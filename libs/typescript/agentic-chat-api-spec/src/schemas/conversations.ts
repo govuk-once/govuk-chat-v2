@@ -1,7 +1,10 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
+import { buildUrl } from '../api-urls.ts';
+import { DEFAULT_API_VERSION } from '../api-versions.ts';
 import { registerSchema } from '../schema-register.ts';
+import { exampleConversationId } from './examples.ts';
 import { BaseRelativeUrl } from './urls.ts';
 
 export const CreateConversationRequest = registerSchema(
@@ -13,7 +16,7 @@ export const Conversation = registerSchema(
   'Conversation',
   z
     .object({
-      id: z.uuid(),
+      id: z.uuid().meta({ examples: [exampleConversationId] }),
       type: z.literal('conversation'),
       firstMessageAt: z.iso
         .datetime()
@@ -36,6 +39,12 @@ export const Conversation = registerSchema(
       messagesUrl: BaseRelativeUrl.meta({
         description:
           "The base relative URL to the conversation's latest messages.",
+        examples: [
+          buildUrl('listMessages', {
+            apiVersion: DEFAULT_API_VERSION,
+            conversationId: exampleConversationId,
+          }),
+        ],
       }),
     })
     .meta({ description: "An end user's conversation with the chat agent." }),
