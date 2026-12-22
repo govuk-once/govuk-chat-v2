@@ -8,22 +8,37 @@ import { getSchema } from '../schemas/index.ts';
 // by the object, so another object with the same id is a duplicate.
 export function errorResponses(apiVersion: ApiVersion) {
   const error = getSchema('HttpError', apiVersion);
+  // Each has an example of its own, as the HttpError schema's example is of
+  // one status.
   const errorResponse = (
     id: string,
     description: string,
+    status: number,
+    message = description,
   ): ZodOpenApiResponseObject => ({
     id,
     description,
-    content: { 'application/json': { schema: error } },
+    content: {
+      'application/json': {
+        schema: error,
+        example: { type: 'error', status, errorType: 'general', message },
+      },
+    },
   });
 
   return {
-    unauthorized: errorResponse('Unauthorized', 'Unauthorized'),
-    notFound: errorResponse('NotFound', 'Not Found'),
-    conflict: errorResponse('Conflict', 'Conflict'),
+    unauthorized: errorResponse('Unauthorized', 'Unauthorized', 401),
+    notFound: errorResponse(
+      'NotFound',
+      'Not Found',
+      404,
+      'Conversation not found',
+    ),
+    conflict: errorResponse('Conflict', 'Conflict', 409),
     unsupportedMediaType: errorResponse(
       'UnsupportedMediaType',
       'Unsupported Media Type',
+      415,
     ),
     unprocessableContent: {
       id: 'UnprocessableContent',
@@ -37,10 +52,11 @@ export function errorResponses(apiVersion: ApiVersion) {
         },
       },
     },
-    tooManyRequests: errorResponse('TooManyRequests', 'Too Many Requests'),
+    tooManyRequests: errorResponse('TooManyRequests', 'Too Many Requests', 429),
     internalServerError: errorResponse(
       'InternalServerError',
       'Internal Server Error',
+      500,
     ),
   } satisfies Record<string, ZodOpenApiResponseObject>;
 }

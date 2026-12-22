@@ -1488,12 +1488,22 @@ components:
       description: Unauthorized
       content:
         application/json:
+          example:
+            type: error
+            status: 401
+            errorType: general
+            message: Unauthorized
           schema:
             $ref: '#/components/schemas/HttpError'
     UnsupportedMediaType:
       description: Unsupported Media Type
       content:
         application/json:
+          example:
+            type: error
+            status: 415
+            errorType: general
+            message: Unsupported Media Type
           schema:
             $ref: '#/components/schemas/HttpError'
     UnprocessableContent:
@@ -1508,23 +1518,43 @@ components:
       description: Too Many Requests
       content:
         application/json:
+          example:
+            type: error
+            status: 429
+            errorType: general
+            message: Too Many Requests
           schema:
             $ref: '#/components/schemas/HttpError'
     InternalServerError:
       description: Internal Server Error
       content:
         application/json:
+          example:
+            type: error
+            status: 500
+            errorType: general
+            message: Internal Server Error
           schema:
             $ref: '#/components/schemas/HttpError'
     NotFound:
       description: Not Found
       content:
         application/json:
+          example:
+            type: error
+            status: 404
+            errorType: general
+            message: Conversation not found
           schema:
             $ref: '#/components/schemas/HttpError'
     Conflict:
       description: Conflict
       content:
         application/json:
+          example:
+            type: error
+            status: 409
+            errorType: general
+            message: Conflict
           schema:
             $ref: '#/components/schemas/HttpError'
