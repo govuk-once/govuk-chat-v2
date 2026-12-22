@@ -27,3 +27,8 @@ export const CursorQuery = registerSchema(
     `,
   }),
 );
+
+export const ConversationPathParameters = registerSchema(
+  'ConversationPathParameters',
+  z.object({ conversationId: ConversationIdPath }),
+);
