@@ -21,8 +21,8 @@ registerEventSchema('AgentOnlyTestEvent', testEvent('agentOnlyTestEvent'), {
   emittedBy: ['agent'],
 });
 registerEventSchema(
-  'TestUpdateEvent',
-  testEvent('updateEvent').extend({ updateType: z.literal('test') }),
+  'TitledTestEvent',
+  testEvent('titledTestEvent').meta({ title: 'Titled test event' }),
 );
 registerEventSchema('NewerTestEvent', testEvent('newerTestEvent'), {
   apiVersions: [versions.newer],
@@ -70,10 +70,10 @@ describe('buildOpenApiDocument', () => {
     });
   });
 
-  it('titles an update with its updateType', () => {
+  it("titles an event by its schema's title, if it has one", () => {
     const { events } = buildStreamEvents(versions.older);
 
-    expect(events.has('updateEvent: test')).toBe(true);
+    expect(events.has('Titled test event')).toBe(true);
   });
 
   it('gives an event without examples no examples', () => {

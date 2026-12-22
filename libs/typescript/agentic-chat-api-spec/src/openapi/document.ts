@@ -45,7 +45,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             ?.examples?.map((example) => JSON.stringify(example)),
         }),
       })
-      .meta({ title: streamEventTitle(payload) });
+      .meta({ title: payload.meta()?.title ?? payload.shape.type.value });
 
   return createDocument(
     {
@@ -280,13 +280,4 @@ function makeNonStrictObjectsExtensible({
   // document it twice.
   delete jsonSchema.additionalProperties;
   jsonSchema.additionalProperties = {};
-}
-
-// Several updates share the type updateEvent, so each is told apart in API
-// references by its updateType too.
-function streamEventTitle(payload: z.ZodObject): string {
-  const { type, updateType } = payload.shape;
-  return updateType instanceof z.ZodLiteral
-    ? `${type.value}: ${updateType.value}`
-    : type.value;
 }
