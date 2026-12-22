@@ -328,18 +328,35 @@ export class ChatApiStack extends cdk.Stack {
 
     table.grantWriteData(createConversationFunction);
 
+    const showConversationFunction = this.agenticChatLambdaHandler(
+      'show-conversation',
+      'conversations/show.ts',
+      { CHAT_API_TABLE_NAME: table.tableName },
+    );
+
+    table.grantReadData(showConversationFunction);
+
     const agenticChat = api.root.addResource('agentic-chat');
     const createConversationIntegration = new apigateway.LambdaIntegration(
       createConversationFunction,
     );
+    const showConversationIntegration = new apigateway.LambdaIntegration(
+      showConversationFunction,
+    );
 
     // A route for each supported version, so API Gateway rejects any other.
     for (const { version } of SUPPORTED_API_VERSIONS) {
-      // POST /agentic-chat/v{version}/conversations
-      agenticChat
+      const conversations = agenticChat
         .addResource(`v${version}`)
-        .addResource('conversations')
-        .addMethod('POST', createConversationIntegration);
+        .addResource('conversations');
+
+      // POST /agentic-chat/v{version}/conversations
+      conversations.addMethod('POST', createConversationIntegration);
+
+      // GET /agentic-chat/v{version}/conversations/{conversationId}
+      conversations
+        .addResource('{conversationId}')
+        .addMethod('GET', showConversationIntegration);
     }
 
     return api;
