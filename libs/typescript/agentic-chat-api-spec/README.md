@@ -104,6 +104,15 @@ What type you get depends on whether a name has one schema or several:
   } satisfies SchemaInput<'Conversation', typeof V1>;
   ```
 
+For any event the agent sends, use `AgentEvent`, and for any event the API
+sends a client, `ApiEvent`. Narrow one to a single event by its `type`:
+
+```ts
+import type { AgentEvent } from '@govuk-chat-v2/agentic-chat-api-spec';
+
+type TextBlockDelta = Extract<AgentEvent, { type: 'textBlockDeltaEvent' }>;
+```
+
 Build a URL to give a client, such as a conversation's `messagesUrl`, by the
 `operationId` its OpenAPI document gives. Build it in the version the client
 asked for:

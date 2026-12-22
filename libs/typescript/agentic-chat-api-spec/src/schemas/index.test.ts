@@ -5,6 +5,8 @@ import {
   agentEventSchemas,
   apiEventSchemas,
   getSchema,
+  type AgentEvent,
+  type ApiEvent,
   type SchemaName,
   type SchemaOf,
 } from './index.ts';
@@ -60,6 +62,23 @@ describe('getSchema types', () => {
   // TODO: test that several schemas of a name are combined into one, once a
   // schema differs between versions. The types only see the real schemas, so
   // a test can't register its own.
+});
+
+// Checked by the type checker, with the real schemas, as for getSchema.
+describe('event types', () => {
+  type UserMessageUpdate = { updateType: 'userMessage' };
+
+  it('types the events the agent sends', () => {
+    expectTypeOf<
+      Extract<AgentEvent, { type: 'invokeStartedEvent' }>
+    >().not.toBeNever();
+    expectTypeOf<Extract<AgentEvent, UserMessageUpdate>>().toBeNever();
+  });
+
+  it('types the events the API sends', () => {
+    expectTypeOf<Extract<ApiEvent, UserMessageUpdate>>().not.toBeNever();
+    expectTypeOf<Extract<ApiEvent, { type: 'conversation' }>>().toBeNever();
+  });
 });
 
 const sharedEvent = registerEventSchema('SharedEvent', z.object({}));

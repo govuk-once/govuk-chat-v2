@@ -10,6 +10,8 @@ export {
   agentEventSchemas,
   apiEventSchemas,
   getSchema,
+  type AgentEvent,
+  type ApiEvent,
   type SchemaInput,
   type SchemaName,
   type SchemaOf,

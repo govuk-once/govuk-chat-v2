@@ -74,6 +74,33 @@ export type SchemaOutput<
   Version extends ApiVersion = ApiVersion,
 > = z.output<SchemaOf<Name, Version>>;
 
+// The names of the events an emitter sends in a version. Extract changes
+// nothing, but tells the type checker they're names SchemaOf accepts.
+type EventName<
+  Emitter extends EventEmitter,
+  Version extends ApiVersion = ApiVersion,
+> = Extract<EmittedEventName<RegisteredFor<Version>, Emitter>, SchemaName>;
+
+// Distributes over the schemas, to keep each event the emitter sends.
+type EmittedEventName<S, Emitter extends EventEmitter> =
+  S extends Registration<infer Name, ApiVersion, infer EmittedBy>
+    ? Emitter extends EmittedBy
+      ? Name
+      : never
+    : never;
+
+// An event the agent sends, once parsed.
+export type AgentEvent<Version extends ApiVersion = ApiVersion> = SchemaOutput<
+  EventName<'agent', Version>,
+  Version
+>;
+
+// An event the API sends a client, as it's built.
+export type ApiEvent<Version extends ApiVersion = ApiVersion> = SchemaInput<
+  EventName<'api', Version>,
+  Version
+>;
+
 // Calling parse on a union of schema types types the result from only the
 // first, so several are combined into one.
 type OneSchema<S extends z.ZodType> =

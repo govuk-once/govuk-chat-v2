@@ -18,13 +18,19 @@ export const registeredSchemas: ReadonlyMap<
 
 declare const registration: unique symbol;
 
-// Records a schema's name and versions on its type, so getSchema can find its
-// type from them. It's only a type: nothing sets it at runtime.
+// Records a schema's name and versions on its type, and who emits it if it's
+// an event, so the lookup types can find a schema's type from them. It's only
+// a type: nothing sets it at runtime.
 export interface Registration<
   Name extends string = string,
   Version extends ApiVersion = ApiVersion,
+  EmittedBy extends EventEmitter = EventEmitter,
 > {
-  readonly [registration]: { name: Name; apiVersion: Version };
+  readonly [registration]: {
+    name: Name;
+    apiVersion: Version;
+    emittedBy: EmittedBy;
+  };
 }
 
 export function registerSchema<
@@ -35,7 +41,7 @@ export function registerSchema<
   name: Name,
   schema: S,
   { apiVersions: requestedVersions }: { apiVersions?: Version[] } = {},
-): S & Registration<Name, Version> {
+): S & Registration<Name, Version, never> {
   if (!SCHEMA_NAME_PATTERN.test(name)) {
     throw new Error(`Invalid schema name: ${name}`);
   }
@@ -52,7 +58,7 @@ export function registerSchema<
     schemas.set(name, identifiedSchema);
     schemasByVersion.set(version, schemas);
   }
-  return identifiedSchema as S & Registration<Name, Version>;
+  return identifiedSchema as S & Registration<Name, Version, never>;
 }
 
 export type EventEmitter = 'agent' | 'api';
@@ -75,30 +81,34 @@ export function registerEventSchema<
   const Name extends string,
   S extends z.ZodObject,
   Version extends ApiVersion = ApiVersion,
+  const EmittedBy extends EventEmitter = EventEmitter,
 >(
   name: Name,
   schema: S,
   {
     apiVersions: requestedVersions,
-    emittedBy = ['agent', 'api'],
+    emittedBy,
   }: {
     apiVersions?: Version[];
     /**
     The agent emits events to the API, and the API emits them to clients
     */
-    emittedBy?: [EventEmitter, ...EventEmitter[]];
+    emittedBy?: [EmittedBy, ...EmittedBy[]];
   } = {},
-): S & Registration<Name, Version> {
+): S & Registration<Name, Version, EmittedBy> {
   const identifiedSchema = registerSchema(name, schema, {
     apiVersions: requestedVersions,
   });
   const apiVersions = requestedVersions ?? allApiVersions();
   for (const version of apiVersions) {
     const events = eventsByVersion.get(version) ?? new Map();
-    events.set(name, { schema: identifiedSchema, emittedBy });
+    events.set(name, {
+      schema: identifiedSchema,
+      emittedBy: emittedBy ?? ['agent', 'api'],
+    });
     eventsByVersion.set(version, events);
   }
-  return identifiedSchema;
+  return identifiedSchema as S & Registration<Name, Version, EmittedBy>;
 }
 
 // zod-openapi makes a schema with an id a component of that name, and refers
