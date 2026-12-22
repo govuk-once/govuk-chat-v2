@@ -1,4 +1,4 @@
-import { type ApiVersion, SUPPORTED_API_VERSIONS } from './api-versions.ts';
+import { type ApiVersion, API_VERSIONS } from './api-versions.ts';
 
 // Takes the version from a path, with or without its v, such as 'v1' or '1'.
 export function parseApiVersion(value: string): ApiVersion | undefined {
@@ -7,7 +7,7 @@ export function parseApiVersion(value: string): ApiVersion | undefined {
 }
 
 export function allApiVersions(): ApiVersion[] {
-  return SUPPORTED_API_VERSIONS.map((supported) => supported.version);
+  return API_VERSIONS.map((definition) => definition.version);
 }
 
 // TODO: narrow the return type to the versions in the range once there's a

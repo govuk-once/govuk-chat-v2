@@ -8,7 +8,7 @@ export const versions = {
   newest: 3 as ApiVersion,
 };
 
-export const SUPPORTED_API_VERSIONS = [
+export const API_VERSIONS = [
   { version: versions.older, status: 'old', summary: 'Older version' },
   { version: versions.newer, status: 'new', summary: 'Newer version' },
   { version: versions.newest, status: 'new', summary: 'Newest version' },
