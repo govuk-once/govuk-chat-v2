@@ -106,6 +106,18 @@ function pointsToText(block: unknown, pointer: string) {
   }
 }
 
+function fixedPointerToComponentContent<const Pointer extends string>(
+  // eslint-disable-next-line unicorn/no-unnecessary-parameters -- for components whose content is at another path
+  pointer: Pointer,
+) {
+  return JsonPointer.extend({ pointer: z.literal(pointer) }).meta({
+    description: dedent`
+      A fixed JSON Pointer to content already in the component's data, so it
+      isn't repeated. A client resolves it against the block.
+    `,
+  });
+}
+
 export const GuardrailNoticeComponentBlock = registerSchema(
   'GuardrailNoticeComponentBlock',
   ComponentBlockBase.safeExtend({
@@ -113,6 +125,7 @@ export const GuardrailNoticeComponentBlock = registerSchema(
     data: z.object({
       content: TextContent,
     }),
+    fallbackContent: fixedPointerToComponentContent('/data/content'),
   }).meta({
     description: dedent`
       ${EXAMPLE_COMPONENT_NOTE}
@@ -130,6 +143,7 @@ export const OutOfScopeNoticeComponentBlock = registerSchema(
     data: z.object({
       content: TextContent,
     }),
+    fallbackContent: fixedPointerToComponentContent('/data/content'),
   }).meta({
     description: dedent`
       ${EXAMPLE_COMPONENT_NOTE}
