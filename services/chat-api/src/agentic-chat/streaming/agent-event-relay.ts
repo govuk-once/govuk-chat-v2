@@ -1,24 +1,19 @@
 import {
-  buildUrl,
+  type AgentEvent,
+  type ApiEvent,
   type ApiVersion,
-  type SchemaOf,
+  buildUrl,
 } from '@govuk-chat-v2/agentic-chat-api-spec';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
-import type { z } from 'zod';
 import { logger } from '../../logging/logger.ts';
 import type { StoredMessage } from '../persistence/invokes.ts';
 import { AssistantMessageBuilder } from './assistant-message-builder.ts';
-import { parseAgentEvent, type AgentEvent } from './agent-events.ts';
+import { parseAgentEvent } from './agent-events.ts';
 
 // TODO: A placeholder that content designers haven't reviewed, matching the
 // agent's own.
 const INVOKE_FAILED_MESSAGE =
   'Sorry, something went wrong. Try sending your message again.';
-
-// An event the API sends a client: the agent's, or one of the API's own.
-export type ApiEvent =
-  | AgentEvent
-  | z.input<SchemaOf<'UserMessageUpdateEvent' | 'AssistantMessageUpdateEvent'>>;
 
 export interface RelayAgentEventsParameters {
   source: AsyncIterable<Uint8Array>;

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  type ApiEvent,
   apiEventSchemas,
   DEFAULT_API_VERSION,
 } from '@govuk-chat-v2/agentic-chat-api-spec';
@@ -10,7 +11,6 @@ import {
 import type { StoredMessage } from '../persistence/invokes.ts';
 import {
   relayAgentEvents,
-  type ApiEvent,
   type RelayAgentEventsParameters,
 } from './agent-event-relay.ts';
 

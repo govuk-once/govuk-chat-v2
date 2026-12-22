@@ -1,30 +1,10 @@
 import {
+  type AgentEvent,
   agentEventSchemas,
   type ApiVersion,
-  type SchemaOf,
 } from '@govuk-chat-v2/agentic-chat-api-spec';
 import { z } from 'zod';
 import { logger } from '../../logging/logger.ts';
-
-// An event as the agent sends it, once it's been checked against its schema.
-// Keep in step with the events the spec registers as the agent's: an event
-// left out still parses, but is typed as one of these.
-export type AgentEvent = z.infer<
-  SchemaOf<
-    | 'InvokeStartedEvent'
-    | 'InvokeSucceededEvent'
-    | 'InvokeFailedEvent'
-    | 'TextBlockStartedEvent'
-    | 'TextBlockDeltaEvent'
-    | 'TextBlockEndedEvent'
-    | 'TextBlockEvent'
-    | 'ComponentBlockStartedEvent'
-    | 'ComponentBlockSnapshotEvent'
-    | 'ComponentBlockEndedEvent'
-    | 'ComponentBlockEvent'
-    | 'GuardrailTriggeredUpdateEvent'
-  >
->;
 
 // Several updates share the type updateEvent, so an event is identified by
 // its updateType too, where it has one.

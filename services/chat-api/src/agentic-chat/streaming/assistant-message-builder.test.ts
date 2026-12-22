@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentEvent } from './agent-events.ts';
+import type { AgentEvent } from '@govuk-chat-v2/agentic-chat-api-spec';
 import { AssistantMessageBuilder } from './assistant-message-builder.ts';
 
 const TEXT_BLOCK_ID = crypto.randomUUID();

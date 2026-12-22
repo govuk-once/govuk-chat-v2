@@ -8,8 +8,6 @@ import { TextContent } from './text.ts';
 // with its own type.
 const BlockBase = z.object({ id: z.uuid(), type: z.string() });
 
-export type BlockBase = z.infer<typeof BlockBase>;
-
 export const TextBlock = registerSchema(
   'TextBlock',
   BlockBase.extend({

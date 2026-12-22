@@ -1,12 +1,10 @@
-import type { BlockBase } from '@govuk-chat-v2/agentic-chat-api-spec';
+import type { SchemaOutput } from '@govuk-chat-v2/agentic-chat-api-spec';
 import { CustomAttributeType, Entity, Service } from 'electrodb';
 import { client, table } from '../../persistence/chat-table.ts';
 
-// A block of a message, as the spec's Block schema gives it. It's stored as
-// it was streamed, so a message renders the same way when it's read later.
-export interface MessageBlock extends BlockBase {
-  [field: string]: unknown;
-}
+// Stored as it was streamed, so a message renders the same way when it's
+// read later.
+export type MessageBlock = SchemaOutput<'Block'>;
 
 // Keyed by the id alone, which we generate and which is also the agent
 // runtime's session id, so creating one fails if the id is already taken.

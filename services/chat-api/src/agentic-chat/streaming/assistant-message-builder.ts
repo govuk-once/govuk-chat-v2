@@ -1,7 +1,10 @@
+import type {
+  AgentEvent,
+  SchemaOutput,
+} from '@govuk-chat-v2/agentic-chat-api-spec';
 import type { MessageBlock } from '../persistence/agentic-chat-store.ts';
-import type { AgentEvent } from './agent-events.ts';
 
-type TextBlock = Extract<AgentEvent, { type: 'textBlockEvent' }>['block'];
+type TextBlock = SchemaOutput<'TextBlock'>;
 
 // A block of the message, in progress until its last event arrives. A text
 // block's text grows with each delta, and a component block has none until

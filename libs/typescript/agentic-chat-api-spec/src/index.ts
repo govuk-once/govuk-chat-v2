@@ -6,7 +6,6 @@ export {
 } from './api-versions.ts';
 export { parseApiVersion } from './api-version-helpers.ts';
 export { buildUrl } from './api-urls.ts';
-export type { BlockBase } from './schemas/blocks.ts';
 export {
   type AgentEvent,
   type ApiEvent,
