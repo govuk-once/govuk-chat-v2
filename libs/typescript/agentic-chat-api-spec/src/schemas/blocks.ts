@@ -6,7 +6,9 @@ import { TextContent } from './text.ts';
 
 // Not registered, as it's never used on its own: each block extends it
 // with its own type.
-const BlockBase = z.object({ id: z.uuid() });
+const BlockBase = z.object({ id: z.uuid(), type: z.string() });
+
+export type BlockBase = z.infer<typeof BlockBase>;
 
 export const TextBlock = registerSchema(
   'TextBlock',
