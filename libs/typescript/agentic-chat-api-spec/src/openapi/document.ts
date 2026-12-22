@@ -177,6 +177,15 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             operationId: 'listMessages',
             tags: ['Messages'],
             summary: "List a conversation's messages",
+            description: dedent`
+              Returns a page of a conversation's messages, oldest first. Without
+              a cursor, it's the page of latest messages.
+
+              To page back through the conversation, follow the page's
+              \`earlierMessagesUrl\`, and to page forward again, its
+              \`laterMessagesUrl\`. A client should follow these URLs as they
+              are, rather than build its own, as their cursors are opaque.
+            `,
             requestParams: {
               path: schema('ConversationPathParameters'),
               query: z.object({ cursor: schema('CursorQuery').optional() }),
