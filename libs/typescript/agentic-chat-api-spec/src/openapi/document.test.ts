@@ -66,6 +66,12 @@ describe('buildOpenApiDocument', () => {
     expect(info.description).toContain(API_VERSION_STATUSES.experimental);
   });
 
+  it("gives the version's summary", () => {
+    const { info } = buildOpenApiDocument(versions.newest);
+
+    expect(info.description).toContain('Newest version');
+  });
+
   it('wraps each event in a Server-Sent Event of its type', () => {
     const { events } = buildStreamEvents(versions.older);
 

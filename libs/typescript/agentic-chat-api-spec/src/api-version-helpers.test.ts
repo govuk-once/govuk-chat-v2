@@ -4,6 +4,7 @@ import {
   allApiVersions,
   apiVersionRange,
   apiVersionStatus,
+  apiVersionSummary,
   parseApiVersion,
   supportedApiVersion,
   supportedApiVersions,
@@ -59,6 +60,12 @@ describe('apiVersionStatus', () => {
 
   it('throws for an unknown version', () => {
     expect(() => apiVersionStatus(99 as ApiVersion)).toThrow(RangeError);
+  });
+});
+
+describe('apiVersionSummary', () => {
+  it("returns the version's summary", () => {
+    expect(apiVersionSummary(versions.newest)).toBe('Newest version');
   });
 });
 

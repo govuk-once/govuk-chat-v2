@@ -39,13 +39,21 @@ export function supportedApiVersions(): ApiVersion[] {
 }
 
 export function apiVersionStatus(apiVersion: ApiVersion): ApiVersionStatus {
+  return definitionOf(apiVersion).status;
+}
+
+export function apiVersionSummary(apiVersion: ApiVersion): string {
+  return definitionOf(apiVersion).summary;
+}
+
+function definitionOf(apiVersion: ApiVersion) {
   const definition = API_VERSIONS.find(
     (candidate) => candidate.version === apiVersion,
   );
   if (!definition) {
     throw new RangeError(`Unknown API version: ${apiVersion}`);
   }
-  return definition.status;
+  return definition;
 }
 
 // TODO: narrow the return type to the versions in the range once there's a
