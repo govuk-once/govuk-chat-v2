@@ -247,10 +247,7 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/InvokeFailedEvent'
                         examples:
-                          - '{"type":"invokeFailedEvent","reason":"Agent timed
-                            out","content":{"type":"textContent","text":"Sorry,
-                            something went wrong. Try sending your message
-                            again.","format":"plain"}}'
+                          - '{"type":"invokeFailedEvent","reason":"Agent timed out","content":{"type":"textContent","text":"Sorry, something went wrong. Try sending your message again.","format":"plain"}}'
                     required:
                       - event
                       - data
@@ -284,8 +281,7 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/TextBlockDeltaEvent'
                         examples:
-                          - '{"type":"textBlockDeltaEvent","blockId":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","delta":"You
-                            can claim "}'
+                          - '{"type":"textBlockDeltaEvent","blockId":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","delta":"You can claim "}'
                     required:
                       - event
                       - data
@@ -319,10 +315,7 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/TextBlockEvent'
                         examples:
-                          - '{"type":"textBlockEvent","block":{"id":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","type":"textBlock","content":{"type":"textContent","text":"You
-                            can claim **Carer’s Allowance** if you care for
-                            someone at least 35 hours a
-                            week.","format":"markdown"}}}'
+                          - '{"type":"textBlockEvent","block":{"id":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","type":"textBlock","content":{"type":"textContent","text":"You can claim **Carer’s Allowance** if you care for someone at least 35 hours a week.","format":"markdown"}}}'
                     required:
                       - event
                       - data
@@ -373,8 +366,7 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/ComponentBlockEndedEvent'
                         examples:
-                          - '{"type":"componentBlockEndedEvent","blockId":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","block":{"id":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","type":"componentBlock","componentBlockType":"sourcesSummary","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Carer’s
-                            Allowance"}]}}}'
+                          - '{"type":"componentBlockEndedEvent","blockId":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","block":{"id":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","type":"componentBlock","componentBlockType":"sourcesSummary","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Carer’s Allowance"}]}}}'
                     required:
                       - event
                       - data
@@ -391,8 +383,7 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/ComponentBlockEvent'
                         examples:
-                          - '{"type":"componentBlockEvent","block":{"id":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","type":"componentBlock","componentBlockType":"sourcesSummary","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Carer’s
-                            Allowance"}]}}}'
+                          - '{"type":"componentBlockEvent","block":{"id":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","type":"componentBlock","componentBlockType":"sourcesSummary","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Carer’s Allowance"}]}}}'
                     required:
                       - event
                       - data
@@ -673,12 +664,9 @@ components:
             - content
           additionalProperties: true
         fallbackContent:
-          description: >-
-            The component as text, for a client that can't render it. The API
-            also
-
+          description: |-
+            The component as text, for a client that can't render it. The API also
             makes it into a fallback block for a client on an older API version.
-
             Without it, those clients show nothing for the block.
           $ref: '#/components/schemas/TextContent'
       required:
@@ -714,12 +702,9 @@ components:
             - content
           additionalProperties: true
         fallbackContent:
-          description: >-
-            The component as text, for a client that can't render it. The API
-            also
-
+          description: |-
+            The component as text, for a client that can't render it. The API also
             makes it into a fallback block for a client on an older API version.
-
             Without it, those clients show nothing for the block.
           $ref: '#/components/schemas/TextContent'
       required:
@@ -769,12 +754,9 @@ components:
             - sources
           additionalProperties: true
         fallbackContent:
-          description: >-
-            The component as text, for a client that can't render it. The API
-            also
-
+          description: |-
+            The component as text, for a client that can't render it. The API also
             makes it into a fallback block for a client on an older API version.
-
             Without it, those clients show nothing for the block.
           $ref: '#/components/schemas/TextContent'
       required:
@@ -935,19 +917,15 @@ components:
           items:
             $ref: '#/components/schemas/Message'
         earlierMessagesUrl:
-          description: >-
-            The base relative URL to the page before this one, absent at the
-            start
-
+          description: |-
+            The base relative URL to the page before this one, absent at the start
             of the conversation.
           examples:
             - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages?cursor=lSpoiH8efZSbQb3v7NxWhjtI
           $ref: '#/components/schemas/BaseRelativeUrl'
         laterMessagesUrl:
-          description: >-
-            The base relative URL to the page after this one, absent at the
-            latest
-
+          description: |-
+            The base relative URL to the page after this one, absent at the latest
             message.
           examples:
             - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages?cursor=lGwp7nJThnF5oCfYVficZi83
@@ -1042,10 +1020,8 @@ components:
         feedback:
           $ref: '#/components/schemas/Feedback'
         feedbackUrl:
-          description: >-
-            The base relative URL to give feedback on the message, absent once
-            it
-
+          description: |-
+            The base relative URL to give feedback on the message, absent once it
             has feedback.
           examples:
             - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
@@ -1089,10 +1065,8 @@ components:
           $ref: '#/components/schemas/TextContent'
         reason:
           type: string
-          description: >-
-            Why the block was replaced, for debugging rather than for clients to
-            act
-
+          description: |-
+            Why the block was replaced, for debugging rather than for clients to act
             on.
       required:
         - id
@@ -1273,9 +1247,7 @@ components:
             type: textBlock
             content:
               type: textContent
-              text:
-                You can claim **Carer’s Allowance** if you care for someone at least 35
-                hours a week.
+              text: You can claim **Carer’s Allowance** if you care for someone at least 35 hours a week.
               format: markdown
       additionalProperties: true
     ComponentBlockStartedEvent:
