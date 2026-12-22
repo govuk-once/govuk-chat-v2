@@ -226,6 +226,12 @@ class TestComponentBlockEnded:
 
 
 class TestComponentBlocks:
+    @pytest.mark.parametrize("notice", ["guardrail_notice", "out_of_scope_notice"])
+    def test_notices_fall_back_to_their_content(self, new_emitter, notice):
+        block = getattr(new_emitter.component_blocks, notice)("Hi", "plain")
+
+        assert block.fallback_content == block.data.content
+
     def test_sources_summary_makes_a_model_of_each_source(self, new_emitter):
         block = new_emitter.component_blocks.sources_summary(SOURCES)
 

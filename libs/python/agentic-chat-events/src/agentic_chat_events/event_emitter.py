@@ -186,21 +186,21 @@ class ComponentBlocks:
     def guardrail_notice(
         self, content: str, content_format: TextContentFormat = "markdown"
     ) -> v1.GuardrailNoticeComponentBlock:
+        text_content = self._text_content(content, content_format)
         return self.models.GuardrailNoticeComponentBlock(
             id=uuid4(),
-            data=self.models.GuardrailNoticeComponentBlockData(
-                content=self._text_content(content, content_format)
-            ),
+            data=self.models.GuardrailNoticeComponentBlockData(content=text_content),
+            fallback_content=text_content,
         )
 
     def out_of_scope_notice(
         self, content: str, content_format: TextContentFormat = "markdown"
     ) -> v1.OutOfScopeNoticeComponentBlock:
+        text_content = self._text_content(content, content_format)
         return self.models.OutOfScopeNoticeComponentBlock(
             id=uuid4(),
-            data=self.models.OutOfScopeNoticeComponentBlockData(
-                content=self._text_content(content, content_format)
-            ),
+            data=self.models.OutOfScopeNoticeComponentBlockData(content=text_content),
+            fallback_content=text_content,
         )
 
     def sources_summary(
