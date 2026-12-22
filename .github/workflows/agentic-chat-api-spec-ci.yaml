@@ -87,3 +87,39 @@ jobs:
 
       - name: Check the OpenAPI specs are up to date
         run: libs/typescript/agentic-chat-api-spec/scripts/generate-openapi-specs.sh
+
+  build-api-reference:
+    name: Build the API reference
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: $/.github/actions/setup-node-pnpm-env
+
+      - name: Build the API reference
+        run: >-
+          libs/typescript/agentic-chat-api-spec/scripts/build-api-reference.sh
+          "$RUNNER_TEMP/api-reference"
+
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: ${{ runner.temp }}/api-reference
+
+  deploy-api-reference:
+    name: Deploy the API reference
+    if: github.ref == 'refs/heads/main'
+    needs: build-api-reference
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Lets a deployment finish before the next starts, so they can't overlap.
+    concurrency:
+      group: ${{ github.workflow }}-deploy-api-reference
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1
