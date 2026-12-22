@@ -6,6 +6,7 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
+import { STATUS_CODES } from 'node:http';
 import path from 'node:path';
 import { Construct } from 'constructs';
 import { SUPPORTED_API_VERSIONS } from '@govuk-chat-v2/agentic-chat-api-spec';
@@ -47,7 +48,17 @@ const RATE_LIMITS = {
   endUserWindowSeconds: 60,
 };
 
-const TOO_MANY_REQUESTS_BODY = JSON.stringify({ error: 'Too many requests' });
+// The agentic chat API's HttpError body, for errors that API Gateway and WAF
+// answer without calling a lambda. They answer for the whole API, so the
+// chat API's routes get this body too.
+function httpErrorBody(status: number): string {
+  return JSON.stringify({
+    type: 'error',
+    status,
+    errorType: 'general',
+    message: STATUS_CODES[status],
+  });
+}
 
 interface CognitoAuth {
   authorizer: apigateway.CognitoUserPoolsAuthorizer;
@@ -250,7 +261,7 @@ export class ChatApiStack extends cdk.Stack {
     // API Gateway's default 429 body is { "message": ... }
     api.addGatewayResponse('throttled', {
       type: apigateway.ResponseType.THROTTLED,
-      templates: { 'application/json': TOO_MANY_REQUESTS_BODY },
+      templates: { 'application/json': httpErrorBody(429) },
     });
 
     const agentStreamFunction = this.lambdaHandler(
@@ -439,7 +450,7 @@ export class ChatApiStack extends cdk.Stack {
       customResponseBodies: {
         [tooManyRequestsBodyKey]: {
           contentType: 'APPLICATION_JSON',
-          content: TOO_MANY_REQUESTS_BODY,
+          content: httpErrorBody(429),
         },
       },
       rules: [

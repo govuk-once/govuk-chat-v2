@@ -397,7 +397,9 @@ describe('ChatApiStack', () => {
       template.hasResourceProperties('AWS::ApiGateway::GatewayResponse', {
         ResponseType: 'THROTTLED',
         ResponseTemplates: {
-          'application/json': Match.stringLikeRegexp('"error"'),
+          'application/json': Match.serializedJson(
+            Match.objectLike({ type: 'error', status: 429 }),
+          ),
         },
       });
     });
@@ -442,6 +444,13 @@ describe('ChatApiStack', () => {
       };
 
       template.hasResourceProperties('AWS::WAFv2::WebACL', {
+        CustomResponseBodies: {
+          'too-many-requests': Match.objectLike({
+            Content: Match.serializedJson(
+              Match.objectLike({ type: 'error', status: 429 }),
+            ),
+          }),
+        },
         Rules: [
           endUserRateLimit(15, invokeRequest),
           endUserRateLimit(180, { NotStatement: { Statement: invokeRequest } }),
