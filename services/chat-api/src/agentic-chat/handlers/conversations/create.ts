@@ -15,7 +15,7 @@ import {
   type ValidatedEvent,
 } from '../../http/versioned-validator.ts';
 import { createConversation } from '../../persistence/conversations.ts';
-import { conversationResponse } from './conversation-response.ts';
+import { conversationResponse } from '../../http/conversation-response.ts';
 
 type CreateConversationEvent = ValidatedHeadersEvent<ClientInputHeaders> &
   ApiVersionEvent &
