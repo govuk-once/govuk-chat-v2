@@ -45,7 +45,7 @@ Each version of the API is described by an OpenAPI document in
 To browse a version as an API reference, run:
 
 ```
-./scripts/open-api-reference.sh [openapi/<version>.yaml]
+./scripts/open-api-reference.sh [<version>]
 ```
 
 It opens the default version if you don't give one.
