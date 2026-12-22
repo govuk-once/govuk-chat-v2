@@ -10,7 +10,8 @@ vi.mock('../api-versions.ts', () => import('../test-utils/api-versions.ts'));
 
 vi.mock('../schemas/all.ts', () => ({}));
 
-// ChangedEvent changes in the newer version and is reused by the newest.
+// The older version is retired, so isn't exported. ChangedEvent changes in
+// the newer version and is reused by the newest, which adds AddedEvent.
 // SharedEvent and Shared are the same in every version, and Unrelated isn't
 // an event's.
 const Shared = registerSchema('Shared', z.object({ text: z.string() }));
@@ -24,10 +25,19 @@ registerEventSchema(
   { apiVersions: [versions.newer, versions.newest] },
 );
 registerEventSchema('SharedEvent', z.object({ shared: Shared }));
+registerEventSchema('AddedEvent', z.object({ shared: Shared }), {
+  apiVersions: [versions.newest],
+});
 
 describe('buildExportSchema', () => {
   it('defines the schemas its events reach that the version introduced', () => {
-    const jsonSchema = buildExportSchema(versions.older);
+    const jsonSchema = buildExportSchema(versions.newest);
+
+    expect(Object.keys(jsonSchema.$defs ?? {})).toEqual(['AddedEvent']);
+  });
+
+  it("defines those an unsupported version introduced, as it isn't exported", () => {
+    const jsonSchema = buildExportSchema(versions.newer);
 
     expect(jsonSchema.anyOf).toEqual([
       { $ref: '#/$defs/ChangedEvent' },
@@ -40,18 +50,16 @@ describe('buildExportSchema', () => {
   });
 
   it('refers to the version that introduced each of the rest', () => {
-    const newer = buildExportSchema(versions.newer);
-    const newest = buildExportSchema(versions.newest);
+    const jsonSchema = buildExportSchema(versions.newest);
 
-    expect(newer.$defs?.ChangedEvent).toMatchObject({
-      properties: { shared: { $ref: 'v1.json#/$defs/Shared' } },
-    });
-    expect(Object.keys(newer.$defs ?? {})).toEqual(['ChangedEvent']);
-    expect(newest.anyOf).toEqual([
+    expect(jsonSchema.anyOf).toEqual([
       { $ref: 'v2.json#/$defs/ChangedEvent' },
-      { $ref: 'v1.json#/$defs/SharedEvent' },
+      { $ref: 'v2.json#/$defs/SharedEvent' },
+      { $ref: '#/$defs/AddedEvent' },
     ]);
-    expect(newest.$defs).toEqual({});
+    expect(jsonSchema.$defs?.AddedEvent).toMatchObject({
+      properties: { shared: { $ref: 'v2.json#/$defs/Shared' } },
+    });
   });
 
   it('throws for a version with no schemas registered', () => {

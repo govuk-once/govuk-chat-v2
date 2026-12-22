@@ -27,8 +27,8 @@ describe('generate-metadata', () => {
 
     expect(path).toBe('/output/metadata.json');
     expect(JSON.parse(String(contents))).toEqual({
-      default: 1,
-      versions: [1, 2, 3],
+      default: 2,
+      versions: [2, 3],
     });
   });
 

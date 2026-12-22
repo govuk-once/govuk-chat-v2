@@ -10,3 +10,13 @@ export const API_VERSION_STATUSES = {
 } as const;
 
 export type ApiVersionStatus = keyof typeof API_VERSION_STATUSES;
+
+// The statuses of versions clients can use.
+export const SUPPORTED_API_VERSION_STATUSES = [
+  'experimental',
+  'stable',
+  'deprecated',
+] as const satisfies readonly ApiVersionStatus[];
+
+export type SupportedApiVersionStatus =
+  (typeof SUPPORTED_API_VERSION_STATUSES)[number];

@@ -9,7 +9,7 @@ import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
 import { STATUS_CODES } from 'node:http';
 import path from 'node:path';
 import { Construct } from 'constructs';
-import { API_VERSIONS } from '@govuk-chat-v2/agentic-chat-api-spec';
+import { supportedApiVersions } from '@govuk-chat-v2/agentic-chat-api-spec';
 import {
   getResourceNamePrefix,
   isEphemeralEnvironment,
@@ -389,7 +389,7 @@ export class ChatApiStack extends cdk.Stack {
     );
 
     // A route for each supported version, so API Gateway rejects any other.
-    for (const { version } of API_VERSIONS) {
+    for (const version of supportedApiVersions()) {
       const conversations = agenticChat
         .addResource(`v${version}`)
         .addResource('conversations');

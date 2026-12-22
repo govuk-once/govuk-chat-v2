@@ -65,8 +65,8 @@ TypeScript code can use the library to work with a version's schemas. Look
 them up by version, so a request is always checked against the version in use.
 
 Parse the version from a request's path, such as `v1` in
-`/agentic-chat/v1/conversations`. It's `undefined` for a version that isn't
-supported, so the router can respond as it would to any unknown path:
+`/agentic-chat/v1/conversations`. It's `undefined` for a version that
+doesn't exist, so the router can respond as it would to any unknown path:
 
 ```ts
 import { parseApiVersion } from '@govuk-chat-v2/agentic-chat-api-spec';

@@ -2,7 +2,7 @@ import * as cdk from 'aws-cdk-lib';
 import baseContext from '../../cdk.json' with { type: 'json' };
 import { Tags, Template, Match } from 'aws-cdk-lib/assertions';
 import { vi, describe, expect, it, afterEach } from 'vitest';
-import { API_VERSIONS } from '@govuk-chat-v2/agentic-chat-api-spec';
+import { supportedApiVersions } from '@govuk-chat-v2/agentic-chat-api-spec';
 import { ChatApiStack } from './chat-api-stack.ts';
 
 const context = {
@@ -344,7 +344,7 @@ describe('ChatApiStack', () => {
               }),
             }),
           },
-          API_VERSIONS.length,
+          supportedApiVersions().length,
         );
       },
     );

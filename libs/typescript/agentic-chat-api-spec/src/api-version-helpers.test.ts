@@ -5,6 +5,7 @@ import {
   apiVersionRange,
   apiVersionStatus,
   parseApiVersion,
+  supportedApiVersions,
 } from './api-version-helpers.ts';
 import type { ApiVersion } from './api-versions.ts';
 import { versions } from './test-utils/api-versions.ts';
@@ -12,7 +13,7 @@ import { versions } from './test-utils/api-versions.ts';
 vi.mock('./api-versions.ts', () => import('./test-utils/api-versions.ts'));
 
 describe('parseApiVersion', () => {
-  it.each(['2', 'v2'])('returns the supported version for %j', (value) => {
+  it.each(['2', 'v2'])('returns the version for %j', (value) => {
     expect(parseApiVersion(value)).toBe(versions.newer);
   });
 
@@ -22,6 +23,12 @@ describe('parseApiVersion', () => {
       expect(parseApiVersion(value)).toBeUndefined();
     },
   );
+});
+
+describe('supportedApiVersions', () => {
+  it('returns the versions with a supported status, oldest to newest', () => {
+    expect(supportedApiVersions()).toEqual([versions.newer, versions.newest]);
+  });
 });
 
 describe('allApiVersions', () => {

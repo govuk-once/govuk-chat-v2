@@ -1,4 +1,7 @@
-import type { ApiVersionStatus } from './api-version-statuses.ts';
+import type {
+  ApiVersionStatus,
+  SupportedApiVersionStatus,
+} from './api-version-statuses.ts';
 
 interface ApiVersionDefinition {
   version: number;
@@ -15,4 +18,9 @@ export const API_VERSIONS = [
 
 export type ApiVersion = (typeof API_VERSIONS)[number]['version'];
 
-export const DEFAULT_API_VERSION: ApiVersion = V1;
+type SupportedApiVersion = Extract<
+  (typeof API_VERSIONS)[number],
+  { status: SupportedApiVersionStatus }
+>['version'];
+
+export const DEFAULT_API_VERSION: SupportedApiVersion = V1;

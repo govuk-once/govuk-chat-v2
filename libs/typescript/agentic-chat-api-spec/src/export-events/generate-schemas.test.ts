@@ -26,12 +26,12 @@ describe('generate-schemas', () => {
     vi.mocked(writeFileSync).mockClear();
   });
 
-  it("writes each version's schema to its file in a schemas directory", async () => {
+  it("writes each supported version's schema to its file in a schemas directory", async () => {
     await runExport('/output');
     const written = vi.mocked(writeFileSync).mock.calls;
 
-    expect(written).toHaveLength(3);
-    for (const [index, version] of [1, 2, 3].entries()) {
+    expect(written).toHaveLength(2);
+    for (const [index, version] of [2, 3].entries()) {
       const [path, contents] = written[index];
       expect(path).toBe(`/output/schemas/file-${version}.json`);
       expect(JSON.parse(String(contents)).title).toBe(version);
