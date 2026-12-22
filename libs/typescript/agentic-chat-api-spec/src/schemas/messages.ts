@@ -6,7 +6,12 @@ import { DEFAULT_API_VERSION } from '../api-versions.ts';
 import { registerSchema } from '../schema-register.ts';
 import { Block, TextBlock } from './blocks.ts';
 import { Feedback } from './feedback.ts';
-import { exampleConversationId, exampleMessageId } from './examples.ts';
+import {
+  exampleAssistantMessageAddedAt,
+  exampleConversationId,
+  exampleMessageId,
+  exampleUserMessageAddedAt,
+} from './examples.ts';
 import { BaseRelativeUrl } from './urls.ts';
 
 const exampleMessagesUrl = buildUrl('listMessages', {
@@ -23,6 +28,7 @@ export const UserMessage = registerSchema(
       messageType: z.literal('user'),
       addedAt: z.iso.datetime().meta({
         description: 'When the message reached the API.',
+        examples: [exampleUserMessageAddedAt],
       }),
       blocks: z
         .array(
@@ -49,6 +55,7 @@ export const AssistantMessage = registerSchema(
       messageType: z.literal('assistant'),
       addedAt: z.iso.datetime().meta({
         description: 'When the agent started the message.',
+        examples: [exampleAssistantMessageAddedAt],
       }),
       blocks: z.array(Block),
       feedback: Feedback.optional(),

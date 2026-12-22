@@ -4,7 +4,11 @@ import { z } from 'zod';
 import { buildUrl } from '../api-urls.ts';
 import { DEFAULT_API_VERSION } from '../api-versions.ts';
 import { registerSchema } from '../schema-register.ts';
-import { exampleConversationId } from './examples.ts';
+import {
+  exampleAssistantMessageAddedAt,
+  exampleConversationId,
+  exampleUserMessageAddedAt,
+} from './examples.ts';
 import { BaseRelativeUrl } from './urls.ts';
 
 export const CreateConversationRequest = registerSchema(
@@ -26,6 +30,7 @@ export const Conversation = registerSchema(
             The \`addedAt\` of the conversation's first message, absent
             before it has one.
           `,
+          examples: [exampleUserMessageAddedAt],
         }),
       lastMessageAt: z.iso
         .datetime()
@@ -35,6 +40,7 @@ export const Conversation = registerSchema(
             The \`addedAt\` of the conversation's latest message, absent
             before it has one.
           `,
+          examples: [exampleAssistantMessageAddedAt],
         }),
       messagesUrl: BaseRelativeUrl.meta({
         description:

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { registerSchema } from '../schema-register.ts';
+import { exampleFeedbackCreatedAt } from './examples.ts';
 
 export const Reaction = registerSchema(
   'Reaction',
@@ -18,7 +19,9 @@ export const Feedback = registerSchema(
     .object({
       type: z.literal('feedback'),
       reaction: Reaction,
-      createdAt: z.iso.datetime(),
+      createdAt: z.iso
+        .datetime()
+        .meta({ examples: [exampleFeedbackCreatedAt] }),
     })
     .meta({ description: 'Feedback a user applied to an assistant message.' }),
 );

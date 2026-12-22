@@ -12,7 +12,12 @@ import {
   eventType,
 } from './index.ts';
 import { AssistantMessage, UserMessage } from '../messages.ts';
-import { exampleConversationId, exampleMessageId } from '../examples.ts';
+import {
+  exampleAssistantMessageAddedAt,
+  exampleConversationId,
+  exampleMessageId,
+  exampleUserMessageAddedAt,
+} from '../examples.ts';
 import { BaseRelativeUrl } from '../urls.ts';
 
 const UpdateEventBase = z.object({
@@ -42,7 +47,7 @@ export const UserMessageUpdateEvent = registerEventSchema(
         type: 'updateEvent',
         updateType: 'userMessage',
         messageId: exampleMessageId,
-        addedAt: '2026-12-14T10:15:30Z',
+        addedAt: exampleUserMessageAddedAt,
       },
     ],
   }),
@@ -72,7 +77,7 @@ export const AssistantMessageUpdateEvent = registerEventSchema(
         type: 'updateEvent',
         updateType: 'assistantMessage',
         messageId: exampleMessageId,
-        addedAt: '2026-12-14T10:15:32Z',
+        addedAt: exampleAssistantMessageAddedAt,
         feedbackUrl: buildUrl('createFeedback', {
           apiVersion: DEFAULT_API_VERSION,
           conversationId: exampleConversationId,
