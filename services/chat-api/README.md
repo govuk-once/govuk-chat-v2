@@ -138,3 +138,29 @@ The per-end-user limits are WAF rate rules. WAF checks the counts about
 every ten seconds, so a burst can exceed a limit before blocking
 begins, and blocking lasts until the count for the last minute drops
 below the limit again.
+
+## Agentic chat API
+
+> [!WARNING]
+> An experimental replacement for the AG-UI endpoints above, which may
+> change at any time.
+
+The [agentic chat API](../../libs/typescript/agentic-chat-api-spec/README.md)
+is served under `/agentic-chat/v{version}`, such as `/agentic-chat/v1`, from
+the schemas in its spec library, with a route for each supported version.
+Errors have the body that library's `HttpError` and `HttpValidationError`
+schemas describe, except for those API Gateway returns itself: `429` has the
+chat API's body, while `401`, and the `403` for a path with no route, such as
+one with an unsupported version, have API Gateway's default body.
+
+`POST /agentic-chat/v1/conversations`, with a body of `{}`, creates a
+conversation for the end user and returns it with `201`. A conversation
+expires a day after it's created, as it does nothing without messages, and
+there's no endpoint to add them yet.
+
+```
+./scripts/api-curl.sh -X POST "${GATEWAY_URL%/}/agentic-chat/v1/conversations" \
+  -H "Content-Type: application/json" \
+  -H "end-user-id: $(uuidgen)" \
+  -d '{}'
+```
