@@ -30,6 +30,22 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
 
   const apiEvents = apiEventSchemas(apiVersion);
 
+  const eventTitle = (payload: z.ZodObject) =>
+    payload.meta()?.title ?? payload.shape.type.value;
+
+  // Links an event's title to its page in the API reference. Redoc, in
+  // @redocly/cli 2.92.0, routes a schema's page by the
+  // schemaDefinitionsTagName in redocly.yaml and the schema's name, lowercased.
+  const eventLink = (title: string) => {
+    const name = [...apiEvents].find(
+      ([, payload]) => eventTitle(payload) === title,
+    )?.[0];
+    if (!name) {
+      throw new Error(`API version ${apiVersion} has no ${title} event`);
+    }
+    return `[\`${title}\`](#/schemas/${name.toLowerCase()})`;
+  };
+
   // A Server-Sent Event, with its event payload as JSON text in data, as SSE
   // carries only text. The payload is named in components, as only a $ref
   // to it is given here.
@@ -45,7 +61,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             ?.examples?.map((example) => JSON.stringify(example)),
         }),
       })
-      .meta({ title: payload.meta()?.title ?? payload.shape.type.value });
+      .meta({ title: eventTitle(payload) });
 
   return createDocument(
     {
@@ -187,23 +203,51 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
               Adds the user's message to the conversation, invokes the agent
               with it, and streams the assistant message as Server-Sent Events.
 
-              A stream opens with \`invokeStartedEvent\` and ends with exactly
-              one of \`invokeSucceededEvent\` or \`invokeFailedEvent\`. In
-              between come:
+              The HTTP status code is sent before events are streamed so a 200
+              response does not mean the request did not error, it merely means
+              there were no errors before starting the stream.
 
-              - block events, which build the assistant message as blocks, each
-                sent whole or streamed as it's generated. They're the blocks the
-                message is stored with, so a client renders it the same way when
-                it's fetched later as an earlier message.
-              - update events, which share the type \`updateEvent\` and report
-                changes of state while the message is generated, or as a side
-                effect of it. They aren't part of the message. A client can use
-                them to update metadata, such as a message's id, or make other
-                changes to its interface. Each one's \`updateType\` names the
-                kind of state change, so a client knows how to apply its data.
+              To avoid accidentally processing the same message twice, clients
+              provide an \`idempotencyKey\` field, messages in a conversation
+              that have previously been accepted with this key are rejected for
+              24 hours with a 409 response. On a 409, a client should reload the
+              conversation's messages, as the message is probably already in it.
 
-              Events reporting what the agent is doing while it works aren't
-              defined yet.
+              A client is expected to use this stream of events to progressively
+              render an assistant message. The events come in this order:
+
+              1. ${eventLink('invokeStartedEvent')}, once the agent is invoked.
+              2. ${eventLink('updateEvent: userMessage')}, with the user
+                 message's id and when it was added.
+              3. ${eventLink('updateEvent: assistantMessage')}, with the
+                 assistant message's id and when it was added.
+              4. Block events, which build the assistant message. A client
+                 renders its blocks top to bottom in the order they started.
+                 Each block is sent whole, as a ${eventLink('textBlockEvent')} or
+                 ${eventLink('componentBlockEvent')}, or streamed as it's
+                 generated:
+                 - a text block as a ${eventLink('textBlockStartedEvent')},
+                   then one or more ${eventLink('textBlockDeltaEvent')} events to
+                   append to its text, then a ${eventLink('textBlockEndedEvent')}
+                 - a component block as a
+                   ${eventLink('componentBlockStartedEvent')}, then
+                   one or more ${eventLink('componentBlockSnapshotEvent')}
+                   events, each replacing its data so far, then a
+                   ${eventLink('componentBlockEndedEvent')} with the whole block
+
+                 Along the way, a
+                 ${eventLink('updateEvent: guardrailTriggered')} reports that a
+                 guardrail blocked a message, and may ask the client to clear
+                 the assistant message streamed so far.
+              5. ${eventLink('updateEvent: assistantMessage')} again, with the
+                 message's \`feedbackUrl\` once it's stored.
+              6. ${eventLink('invokeSucceededEvent')}.
+
+              If something goes wrong, the stream ends early with
+              ${eventLink('invokeFailedEvent')}, which may contain a message to
+              render to the end user. A client should then invite them to try
+              again, and send the request again with the same
+              \`idempotencyKey\`.
             `,
             requestParams: {
               path: schema('ConversationPathParameters'),
