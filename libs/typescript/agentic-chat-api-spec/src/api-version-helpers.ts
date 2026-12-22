@@ -10,6 +10,21 @@ export function parseApiVersion(value: string): ApiVersion | undefined {
   return allApiVersions().find((version) => String(version) === digits);
 }
 
+// Takes a version clients can use from a path, as parseApiVersion does, and
+// throws for any other.
+export function supportedApiVersion(value: string): ApiVersion {
+  const apiVersion = parseApiVersion(value);
+  if (
+    apiVersion === undefined ||
+    !supportedApiVersions().includes(apiVersion)
+  ) {
+    throw new RangeError(
+      `No supported API version in ${JSON.stringify(value)}`,
+    );
+  }
+  return apiVersion;
+}
+
 export function allApiVersions(): ApiVersion[] {
   return API_VERSIONS.map((definition) => definition.version);
 }

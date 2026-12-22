@@ -5,6 +5,7 @@ import {
   apiVersionRange,
   apiVersionStatus,
   parseApiVersion,
+  supportedApiVersion,
   supportedApiVersions,
 } from './api-version-helpers.ts';
 import type { ApiVersion } from './api-versions.ts';
@@ -23,6 +24,16 @@ describe('parseApiVersion', () => {
       expect(parseApiVersion(value)).toBeUndefined();
     },
   );
+});
+
+describe('supportedApiVersion', () => {
+  it.each(['3', 'v3'])('returns the supported version for %j', (value) => {
+    expect(supportedApiVersion(value)).toBe(versions.newest);
+  });
+
+  it.each(['1', '99', 'version3'])('throws for %j', (value) => {
+    expect(() => supportedApiVersion(value)).toThrow(RangeError);
+  });
 });
 
 describe('supportedApiVersions', () => {

@@ -4,7 +4,7 @@ export {
   API_VERSIONS,
 } from './api-versions.ts';
 export {
-  parseApiVersion,
+  supportedApiVersion,
   supportedApiVersions,
 } from './api-version-helpers.ts';
 export { buildUrl } from './api-urls.ts';
