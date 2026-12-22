@@ -15,7 +15,8 @@ import { AssistantMessage, UserMessage } from '../messages.ts';
 import {
   exampleAssistantMessageAddedAt,
   exampleConversationId,
-  exampleMessageId,
+  exampleAssistantMessageId,
+  exampleUserMessageId,
   exampleUserMessageAddedAt,
 } from '../examples.ts';
 import { BaseRelativeUrl } from '../urls.ts';
@@ -46,7 +47,7 @@ export const UserMessageUpdateEvent = registerEventSchema(
       {
         type: 'updateEvent',
         updateType: 'userMessage',
-        messageId: exampleMessageId,
+        messageId: exampleUserMessageId,
         addedAt: exampleUserMessageAddedAt,
       },
     ],
@@ -76,12 +77,12 @@ export const AssistantMessageUpdateEvent = registerEventSchema(
       {
         type: 'updateEvent',
         updateType: 'assistantMessage',
-        messageId: exampleMessageId,
+        messageId: exampleAssistantMessageId,
         addedAt: exampleAssistantMessageAddedAt,
         feedbackUrl: buildUrl('createFeedback', {
           apiVersion: DEFAULT_API_VERSION,
           conversationId: exampleConversationId,
-          messageId: exampleMessageId,
+          messageId: exampleAssistantMessageId,
         }),
       },
     ],

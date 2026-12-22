@@ -456,7 +456,7 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/UserMessageUpdateEvent'
                         examples:
-                          - '{"type":"updateEvent","updateType":"userMessage","messageId":"9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d","addedAt":"2026-12-14T10:15:30Z"}'
+                          - '{"type":"updateEvent","updateType":"userMessage","messageId":"4c8e2a6f-1d3b-4a5c-9e7f-0b2d4f6a8c1e","addedAt":"2026-12-14T10:15:30Z"}'
                     required:
                       - event
                       - data
@@ -1037,6 +1037,8 @@ components:
           type: string
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          examples:
+            - 4c8e2a6f-1d3b-4a5c-9e7f-0b2d4f6a8c1e
         type:
           type: string
           const: message
@@ -1478,7 +1480,7 @@ components:
       examples:
         - type: updateEvent
           updateType: userMessage
-          messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
+          messageId: 4c8e2a6f-1d3b-4a5c-9e7f-0b2d4f6a8c1e
           addedAt: 2026-12-14T10:15:30Z
       additionalProperties: true
     AssistantMessageUpdateEvent:

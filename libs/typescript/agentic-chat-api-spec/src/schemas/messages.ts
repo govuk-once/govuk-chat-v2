@@ -9,7 +9,8 @@ import { Feedback } from './feedback.ts';
 import {
   exampleAssistantMessageAddedAt,
   exampleConversationId,
-  exampleMessageId,
+  exampleAssistantMessageId,
+  exampleUserMessageId,
   exampleUserMessageAddedAt,
 } from './examples.ts';
 import { BaseRelativeUrl } from './urls.ts';
@@ -23,7 +24,7 @@ export const UserMessage = registerSchema(
   'UserMessage',
   z
     .object({
-      id: z.uuid(),
+      id: z.uuid().meta({ examples: [exampleUserMessageId] }),
       type: z.literal('message'),
       messageType: z.literal('user'),
       addedAt: z.iso.datetime().meta({
@@ -50,7 +51,7 @@ export const AssistantMessage = registerSchema(
   'AssistantMessage',
   z
     .object({
-      id: z.uuid().meta({ examples: [exampleMessageId] }),
+      id: z.uuid().meta({ examples: [exampleAssistantMessageId] }),
       type: z.literal('message'),
       messageType: z.literal('assistant'),
       addedAt: z.iso.datetime().meta({
@@ -68,7 +69,7 @@ export const AssistantMessage = registerSchema(
           buildUrl('createFeedback', {
             apiVersion: DEFAULT_API_VERSION,
             conversationId: exampleConversationId,
-            messageId: exampleMessageId,
+            messageId: exampleAssistantMessageId,
           }),
         ],
       }),
