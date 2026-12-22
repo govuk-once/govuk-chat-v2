@@ -82,6 +82,23 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
         version: String(apiVersion),
         license: { name: 'MIT', identifier: 'MIT' },
       },
+      tags: [
+        {
+          name: 'Conversations',
+          description:
+            'A representation of a conversation between an end user and an assistant.',
+        },
+        {
+          name: 'Messages',
+          description:
+            'The messages in a conversation, told apart by who sent them.',
+        },
+        {
+          name: 'Feedback',
+          description:
+            'An end user providing a reaction to an assistant message.',
+        },
+      ],
       components: {
         schemas: Object.fromEntries(apiEvents),
       },
@@ -89,6 +106,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
         [path('createConversation')]: {
           post: {
             operationId: 'createConversation',
+            tags: ['Conversations'],
             summary: 'Create a conversation',
             requestParams: {
               header: commonHeaderParameters,
@@ -117,6 +135,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
         [path('showConversation')]: {
           get: {
             operationId: 'showConversation',
+            tags: ['Conversations'],
             summary: 'Show a conversation',
             requestParams: {
               path: schema('ConversationPathParameters'),
@@ -140,6 +159,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
         [path('listMessages')]: {
           get: {
             operationId: 'listMessages',
+            tags: ['Messages'],
             summary: "List a conversation's messages",
             requestParams: {
               path: schema('ConversationPathParameters'),
@@ -161,6 +181,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           },
           post: {
             operationId: 'createMessage',
+            tags: ['Messages'],
             summary: 'Add a message and stream the assistant message',
             description: dedent`
               Adds the user's message to the conversation, invokes the agent
@@ -218,6 +239,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
         [path('createFeedback')]: {
           post: {
             operationId: 'createFeedback',
+            tags: ['Feedback'],
             summary: 'Add feedback to a message',
             requestParams: {
               path: z.object({
