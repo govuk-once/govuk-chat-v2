@@ -60,6 +60,20 @@ function httpErrorBody(status: number): string {
   });
 }
 
+// The errors this API's requests can meet in API Gateway before a lambda.
+// Each sets its status code, so the body's status can't disagree with it.
+const GATEWAY_ERROR_STATUSES: [apigateway.ResponseType, number][] = [
+  [apigateway.ResponseType.UNAUTHORIZED, 401],
+  [apigateway.ResponseType.ACCESS_DENIED, 403],
+  // API Gateway's answer to a route or method that doesn't exist
+  [apigateway.ResponseType.MISSING_AUTHENTICATION_TOKEN, 403],
+  [apigateway.ResponseType.REQUEST_TOO_LARGE, 413],
+  [apigateway.ResponseType.THROTTLED, 429],
+  // AWS defaults to 504, but a lambda that fails hasn't timed out
+  [apigateway.ResponseType.INTEGRATION_FAILURE, 502],
+  [apigateway.ResponseType.INTEGRATION_TIMEOUT, 504],
+];
+
 interface CognitoAuth {
   authorizer: apigateway.CognitoUserPoolsAuthorizer;
   scope: string;
@@ -258,11 +272,14 @@ export class ChatApiStack extends cdk.Stack {
       },
     );
 
-    // API Gateway's default 429 body is { "message": ... }
-    api.addGatewayResponse('throttled', {
-      type: apigateway.ResponseType.THROTTLED,
-      templates: { 'application/json': httpErrorBody(429) },
-    });
+    // API Gateway's default error body is { "message": ... }
+    for (const [type, status] of GATEWAY_ERROR_STATUSES) {
+      api.addGatewayResponse(type.responseType.toLowerCase(), {
+        type,
+        statusCode: status.toString(),
+        templates: { 'application/json': httpErrorBody(status) },
+      });
+    }
 
     const agentStreamFunction = this.lambdaHandler(
       'threads/invoke.ts',
