@@ -30,7 +30,8 @@ Key points:
   agent](https://www.langchain.com/blog/what-weve-learned-building-proactive-agents),
   which acts without being asked, would need a different API.
 
-[The design](docs/design.md) TODO explain what it contains
+[API design](docs/api-design.md) sets out the API's scope, principles and
+conventions.
 
 ## Library scope
 
