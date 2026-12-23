@@ -1,7 +1,9 @@
+import { pointerGet, type ReadonlyJson } from '@hyperjump/json-pointer';
 import dedent from 'dedent';
 import { z } from 'zod';
 
 import { registerSchema } from '../schema-register.ts';
+import { JsonPointer } from './json-pointer.ts';
 import { TextContent } from './text.ts';
 
 // Not registered, as it's never used on its own: each block extends it
@@ -55,18 +57,58 @@ const ComponentBlockBase = BlockBase.extend({
   type: z.literal('componentBlock'),
   componentBlockType: z.string(),
   data: z.unknown(),
-  fallbackContent: TextContent.optional().meta({
-    description: dedent`
-      The component as text, for a client that can't render it. The API also
-      makes it into a fallback block for a client on an older API version.
-      Without it, those clients show nothing for the block.
-    `,
-  }),
+  fallbackContent: z
+    .discriminatedUnion('type', [TextContent, JsonPointer])
+    .optional()
+    .meta({
+      description: dedent`
+        The component as text, for a client that can't render it, or a JSON
+        Pointer to text elsewhere in the block, read with the block as the root
+        document.
+        The API also makes it into a fallback block for a client on an older
+        API version. Without it, those clients show nothing for the block.
+      `,
+    }),
+}).check((payload) => {
+  const { fallbackContent } = payload.value;
+
+  if (
+    fallbackContent?.type === 'jsonPointer' &&
+    !pointsToText(payload.value, fallbackContent.pointer)
+  ) {
+    payload.issues.push({
+      code: 'custom',
+      message:
+        'Must resolve to a TextContent object, relative to the object it is defined in',
+      input: fallbackContent.pointer,
+      path: ['fallbackContent', 'pointer'],
+    });
+  }
 });
+
+function pointsToText(block: unknown, pointer: string) {
+  try {
+    // The block is parsed from JSON, so it's JSON.
+    const target = pointerGet(pointer, block as ReadonlyJson);
+    // Only the type is checked: the target is part of the block, so the
+    // block's own schema validates its shape, against the TextContent of the
+    // block's API version.
+    return (
+      typeof target === 'object' &&
+      target !== null &&
+      'type' in target &&
+      target.type === 'textContent'
+    );
+  } catch {
+    // pointerGet throws for a pointer through a value that can't hold others,
+    // such as a string.
+    return false;
+  }
+}
 
 export const GuardrailNoticeComponentBlock = registerSchema(
   'GuardrailNoticeComponentBlock',
-  ComponentBlockBase.extend({
+  ComponentBlockBase.safeExtend({
     componentBlockType: z.literal('guardrailNotice'),
     data: z.object({
       content: TextContent,
@@ -83,7 +125,7 @@ export const GuardrailNoticeComponentBlock = registerSchema(
 
 export const OutOfScopeNoticeComponentBlock = registerSchema(
   'OutOfScopeNoticeComponentBlock',
-  ComponentBlockBase.extend({
+  ComponentBlockBase.safeExtend({
     componentBlockType: z.literal('outOfScopeNotice'),
     data: z.object({
       content: TextContent,
@@ -101,7 +143,7 @@ export const OutOfScopeNoticeComponentBlock = registerSchema(
 
 export const SourcesSummaryComponentBlock = registerSchema(
   'SourcesSummaryComponentBlock',
-  ComponentBlockBase.extend({
+  ComponentBlockBase.safeExtend({
     componentBlockType: z.literal('sourcesSummary'),
     data: z.object({
       sources: z

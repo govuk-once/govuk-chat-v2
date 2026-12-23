@@ -247,6 +247,9 @@ importers:
 
   libs/typescript/agentic-chat-api-spec:
     dependencies:
+      '@hyperjump/json-pointer':
+        specifier: 2.0.2
+        version: 2.0.2
       dedent:
         specifier: 1.7.2
         version: 1.7.2
@@ -1438,6 +1441,9 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@hyperjump/json-pointer@2.0.2':
+    resolution: {integrity: sha512-bf+2PoDyfmD9rqupKe89p+j/jS4m3JwJTA653GhN6gXQMfY+R7l4GuHY4KDTpbey36MjeLYGvSmAxIn9bpa3VQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -7099,6 +7105,8 @@ snapshots:
   '@humanwhocodes/module-importer@1.0.1': {}
 
   '@humanwhocodes/retry@0.4.3': {}
+
+  '@hyperjump/json-pointer@2.0.2': {}
 
   '@img/colour@1.1.0':
     optional: true

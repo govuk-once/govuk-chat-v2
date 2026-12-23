@@ -738,10 +738,20 @@ components:
           additionalProperties: true
         fallbackContent:
           description: |-
-            The component as text, for a client that can't render it. The API also
-            makes it into a fallback block for a client on an older API version.
-            Without it, those clients show nothing for the block.
-          $ref: '#/components/schemas/TextContent'
+            The component as text, for a client that can't render it, or a JSON
+            Pointer to text elsewhere in the block, read with the block as the root
+            document.
+            The API also makes it into a fallback block for a client on an older
+            API version. Without it, those clients show nothing for the block.
+          oneOf:
+            - $ref: '#/components/schemas/TextContent'
+            - $ref: '#/components/schemas/JsonPointer'
+          type: object
+          discriminator:
+            propertyName: type
+            mapping:
+              textContent: '#/components/schemas/TextContent'
+              jsonPointer: '#/components/schemas/JsonPointer'
       required:
         - id
         - type
@@ -752,6 +762,26 @@ components:
 
         A notice that a guardrail blocked the end user's message or the
         assistant's.
+      additionalProperties: true
+    JsonPointer:
+      type: object
+      properties:
+        type:
+          type: string
+          const: jsonPointer
+        pointer:
+          type: string
+          format: json-pointer
+          pattern: ^(\/([^/~]|~[01])*)*$
+          description: |-
+            An [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointer.
+            The field that holds it says which document it's read against.
+          examples:
+            - /content
+      required:
+        - type
+        - pointer
+      description: A reference to a value elsewhere, to save repeating it.
       additionalProperties: true
     OutOfScopeNoticeComponentBlock:
       type: object
@@ -776,10 +806,20 @@ components:
           additionalProperties: true
         fallbackContent:
           description: |-
-            The component as text, for a client that can't render it. The API also
-            makes it into a fallback block for a client on an older API version.
-            Without it, those clients show nothing for the block.
-          $ref: '#/components/schemas/TextContent'
+            The component as text, for a client that can't render it, or a JSON
+            Pointer to text elsewhere in the block, read with the block as the root
+            document.
+            The API also makes it into a fallback block for a client on an older
+            API version. Without it, those clients show nothing for the block.
+          oneOf:
+            - $ref: '#/components/schemas/TextContent'
+            - $ref: '#/components/schemas/JsonPointer'
+          type: object
+          discriminator:
+            propertyName: type
+            mapping:
+              textContent: '#/components/schemas/TextContent'
+              jsonPointer: '#/components/schemas/JsonPointer'
       required:
         - id
         - type
@@ -828,10 +868,20 @@ components:
           additionalProperties: true
         fallbackContent:
           description: |-
-            The component as text, for a client that can't render it. The API also
-            makes it into a fallback block for a client on an older API version.
-            Without it, those clients show nothing for the block.
-          $ref: '#/components/schemas/TextContent'
+            The component as text, for a client that can't render it, or a JSON
+            Pointer to text elsewhere in the block, read with the block as the root
+            document.
+            The API also makes it into a fallback block for a client on an older
+            API version. Without it, those clients show nothing for the block.
+          oneOf:
+            - $ref: '#/components/schemas/TextContent'
+            - $ref: '#/components/schemas/JsonPointer'
+          type: object
+          discriminator:
+            propertyName: type
+            mapping:
+              textContent: '#/components/schemas/TextContent'
+              jsonPointer: '#/components/schemas/JsonPointer'
       required:
         - id
         - type
