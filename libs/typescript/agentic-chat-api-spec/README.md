@@ -82,34 +82,18 @@ import { getSchema } from '@govuk-chat-v2/agentic-chat-api-spec';
 const input = getSchema('CreateMessageRequest', apiVersion).parse(body);
 ```
 
-`getSchema` is typed as the schema registered with that name, and only
-accepts names that are registered. To check an object you build against a
-schema, such as a response body, use `SchemaOf` with Zod's `z.input`:
+`getSchema` is typed as the version's schema with that name, and only
+accepts names the version has.
+
+Parse an event with its version's schema of every event the agent sends,
+from `getAgentEventSchema`, or of every event the API sends a client, from
+`getApiEventSchema`:
 
 ```ts
-import type { SchemaOf } from '@govuk-chat-v2/agentic-chat-api-spec';
-import type { z } from 'zod';
+import { getAgentEventSchema } from '@govuk-chat-v2/agentic-chat-api-spec';
 
-return {
-  id: conversationId,
-  type: 'conversation',
-  messagesUrl: `/agentic-chat/v1/conversations/${conversationId}/messages`,
-} satisfies z.input<SchemaOf<'Conversation'>>;
+const result = getAgentEventSchema(apiVersion).safeParse(data);
 ```
-
-What type you get depends on whether a name has one schema or several:
-
-- **One schema in every version.** You get that schema's exact type, whichever
-  version you give.
-- **Different schemas in different versions.** A version only known at
-  runtime, such as one from `supportedApiVersion`, gives a schema of any of
-  them: `parse` returns a union of their types, and `satisfies` accepts an
-  object that matches any one of them. To check against one version's
-  schema, name it:
-
-  ```ts
-  } satisfies z.input<SchemaOf<'Conversation', typeof V1>>;
-  ```
 
 Build a URL to give a client, such as a conversation's `messagesUrl`, by the
 `operationId` its OpenAPI document gives. Build it in the version the client
@@ -131,6 +115,79 @@ import { resolveFallbackContent } from '@govuk-chat-v2/agentic-chat-api-spec';
 
 const content = resolveFallbackContent(componentBlock, apiVersion);
 ```
+
+### Types
+
+Look up a schema's types by its name:
+
+- `SchemaInfer<Name>`: its type, as Zod's `z.infer` gives it, such as for
+  a response body you build or a block read from storage
+- `SchemaOf<Name>`: the Zod schema itself, as `getSchema` returns it
+
+And an event's by who sends it:
+
+- `AgentEvent`: any event the agent sends, once parsed
+- `ApiEvent`: any event the API sends a client, as it's built
+
+Check an object you build against one, so a misspelt or missing field is a
+type error:
+
+```ts
+import type { SchemaInfer } from '@govuk-chat-v2/agentic-chat-api-spec';
+
+return {
+  id: conversationId,
+  type: 'conversation',
+  messagesUrl: `/agentic-chat/v1/conversations/${conversationId}/messages`,
+} satisfies SchemaInfer<'Conversation'>;
+```
+
+Narrow an event type to one event by its `type`, or an update by its
+`updateType`:
+
+```ts
+import type {
+  AgentEvent,
+  ApiEvent,
+} from '@govuk-chat-v2/agentic-chat-api-spec';
+
+type TextBlockDelta = Extract<AgentEvent, { type: 'textBlockDeltaEvent' }>;
+type UserMessageUpdate = Extract<ApiEvent, { updateType: 'userMessage' }>;
+```
+
+#### In one version
+
+Each type takes a version as its last argument. Use `DefaultApiVersion` for
+the default version, so the code moves on to the next when it becomes the
+default, or a version's number to stay on it:
+
+```ts
+import type {
+  AgentEvent,
+  DefaultApiVersion,
+  SchemaInfer,
+} from '@govuk-chat-v2/agentic-chat-api-spec';
+
+type Block = SchemaInfer<'Block', DefaultApiVersion>;
+type DefaultAgentEvent = AgentEvent<DefaultApiVersion>;
+type V1Block = SchemaInfer<'Block', 1>;
+```
+
+A schema only some versions have, such as one a later version adds, can
+only be looked up in those versions.
+
+#### Across versions
+
+Without a version, each type is across every version. Use it in code that
+handles a version only known at runtime, such as the one a request asks
+for, as it may get any of them. There's only one version for now, so it's
+the same as that version's type.
+
+Once a schema differs between versions, its type across versions is a
+union of each version's: `parse` gives any of them, and an object that
+matches any one of them satisfies `SchemaInfer`. The event types are a
+union of every version's events in the same way. A name must be in every
+version to be looked up across them.
 
 ## Development
 
