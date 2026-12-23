@@ -1,4 +1,4 @@
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
@@ -11,7 +11,9 @@ vi.mock('node:fs', () => ({
 }));
 
 vi.mock('../api-version-helpers.ts', () => ({
-  allApiVersions: () => [1, 2],
+  allApiVersions: () => [1, 2, 3],
+  apiVersionStatus: (apiVersion: number) =>
+    apiVersion === 3 ? 'retired' : 'stable',
 }));
 
 vi.mock('../api-versions.ts', () => ({ DEFAULT_API_VERSION: 1 }));
@@ -33,6 +35,17 @@ async function runGenerate() {
 }
 
 describe('generate', () => {
+  it('clears the openapi directory of earlier documents', async () => {
+    await runGenerate();
+
+    expect(rmSync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pathname: expect.stringMatching(/\/openapi\/$/),
+      }),
+      { recursive: true, force: true },
+    );
+  });
+
   it('creates the openapi directory', async () => {
     await runGenerate();
 
@@ -44,7 +57,7 @@ describe('generate', () => {
     );
   });
 
-  it("writes each version's document to a file named after it", async () => {
+  it("writes each version's document to a file named after it, unless it's retired", async () => {
     const written = await runGenerate();
 
     expect(written).toHaveLength(2);

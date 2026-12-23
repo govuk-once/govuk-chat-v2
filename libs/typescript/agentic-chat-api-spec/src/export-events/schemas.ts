@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { allApiVersions } from '../api-version-helpers.ts';
+import { supportedApiVersions } from '../api-version-helpers.ts';
 import type { ApiVersion } from '../api-versions.ts';
 import { registeredSchemas } from '../schema-register.ts';
 import { agentEventSchemas } from '../schemas/index.ts';
@@ -45,13 +45,14 @@ export function buildExportSchema(apiVersion: ApiVersion): JsonSchema {
 
 // The earliest version from which the same schema has been registered
 // without a break, as a version reuses each schema of the one before unless
-// it registers its own.
+// it registers its own. Only supported versions are exported, so a schema
+// an unsupported version introduced is defined by the first supported one.
 function earliestVersionWithSchema(
   name: string,
   apiVersion: ApiVersion,
 ): ApiVersion {
   const schema = registeredSchemas.get(apiVersion)?.get(name);
-  const versions = allApiVersions();
+  const versions = supportedApiVersions();
   const earlierVersions = versions
     .slice(0, versions.indexOf(apiVersion))
     .toReversed();

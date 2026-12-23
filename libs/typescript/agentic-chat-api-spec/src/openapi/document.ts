@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { createDocument } from 'zod-openapi';
 
 import { pathTemplate, type OperationId } from '../api-urls.ts';
+import { apiVersionStatus, apiVersionSummary } from '../api-version-helpers.ts';
+import { API_VERSION_STATUSES } from '../api-version-statuses.ts';
 import type { ApiVersion } from '../api-versions.ts';
 import {
   apiEventSchemas,
@@ -17,6 +19,8 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
   const path = (operationId: OperationId) =>
     pathTemplate(operationId, apiVersion);
   const errors = errorResponses(apiVersion);
+  const status = apiVersionStatus(apiVersion);
+  const summary = apiVersionSummary(apiVersion);
   const commonErrors = {
     '401': errors.unauthorized,
     '422': errors.unprocessableContent,
@@ -75,6 +79,11 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
 
           ## Versioning
 
+          This is version ${apiVersion}: ${summary}.
+
+          This version's status is **${status}**.
+          ${API_VERSION_STATUSES[status]}
+
           Versions are numbered, such as \`1\`. Request the version your
           client was built for in the path, as in
           \`/agentic-chat/v1/conversations\`.
@@ -90,12 +99,14 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
 
           Your client should ignore response fields it doesn't recognise.
 
-          Any other change comes in a new version, such as removing or renaming
-          a field, changing its type, adding a required field or tightening
-          validation. So do other new kinds of block, component block and
-          stream event, as a client can only show the kinds it knows.
+          Once a version is stable, any other change comes in a new version,
+          such as removing or renaming a field, changing its type, adding a
+          required field or tightening validation. So do other new kinds of
+          block, component block and stream event, as a client can only show
+          the kinds it knows.
         `,
         version: String(apiVersion),
+        'x-status': status,
         license: { name: 'MIT', identifier: 'MIT' },
       },
       tags: [

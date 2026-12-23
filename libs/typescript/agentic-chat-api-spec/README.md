@@ -15,8 +15,8 @@ share them.
 Key points:
 
 - **The API is versioned so it can change safely.** Clients built for an earlier
-  version keep working, and can be given fallback content for anything newer
-  they cannot show.
+  stable version keep working, and can be given fallback content for anything
+  newer they cannot show.
 - **The assistant message is streamed as it is generated.** Text arrives in
   pieces and components as snapshots, so the interface can update straight away.
   Each stream ends by saying whether it succeeded or failed.
@@ -64,14 +64,14 @@ published, run:
 TypeScript code can use the library to work with a version's schemas. Look
 them up by version, so a request is always checked against the version in use.
 
-Parse the version from a request's path, such as `v1` in
-`/agentic-chat/v1/conversations`. It's `undefined` for a version that isn't
-supported, so the router can respond as it would to any unknown path:
+Get the version from a request's path, such as `v1` in
+`/agentic-chat/v1/conversations`. It throws for a version clients can't use,
+as API Gateway only has routes for the supported versions:
 
 ```ts
-import { parseApiVersion } from '@govuk-chat-v2/agentic-chat-api-spec';
+import { supportedApiVersion } from '@govuk-chat-v2/agentic-chat-api-spec';
 
-const apiVersion = parseApiVersion(pathParameters.apiVersion);
+const apiVersion = supportedApiVersion(pathParameters.apiVersion);
 ```
 
 Validate a request body:
@@ -102,7 +102,7 @@ What type you get depends on whether a name has one schema or several:
 - **One schema in every version.** You get that schema's exact type, whichever
   version you give.
 - **Different schemas in different versions.** A version only known at
-  runtime, such as one from `parseApiVersion`, gives a schema of any of
+  runtime, such as one from `supportedApiVersion`, gives a schema of any of
   them: `parse` returns a union of their types, and `satisfies` accepts an
   object that matches any one of them. To check against one version's
   schema, name it:

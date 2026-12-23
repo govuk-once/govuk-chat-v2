@@ -1,7 +1,7 @@
 import type { MiddlewareObj, Request } from '@middy/core';
 import type { APIGatewayProxyEvent } from 'aws-lambda';
 import {
-  parseApiVersion,
+  supportedApiVersion,
   type ApiVersion,
 } from '@govuk-chat-v2/agentic-chat-api-spec';
 
@@ -20,11 +20,9 @@ export function apiVersionResolver(): MiddlewareObj<
   return {
     before: (request: Request<APIGatewayProxyEvent & ApiVersionEvent>) => {
       const { resource } = request.event;
-      const apiVersion = parseApiVersion(resource.split('/', 3)[2] ?? '');
-      if (apiVersion === undefined) {
-        throw new Error(`No supported API version in the route ${resource}`);
-      }
-      request.event.apiVersion = apiVersion;
+      request.event.apiVersion = supportedApiVersion(
+        resource.split('/', 3)[2] ?? '',
+      );
     },
   };
 }

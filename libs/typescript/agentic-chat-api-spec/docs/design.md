@@ -58,7 +58,13 @@ Client apps won't update quickly, and end users won't be forced to, so several
 versions will be in use at once. We aim to support two or three at a time. How
 long a version is supported after a newer one is released isn't decided yet.
 
-A breaking change needs a new version. Following
+Each version has a status, which says what clients can expect of it. A draft
+is still being designed, and isn't deployed, so its spec can be worked on and
+merged before clients can use it. An experimental version may change in
+breaking ways while it settles. Once a version is stable, we keep to the rules
+below. A deprecated version still works until it's retired, when it's removed.
+
+Once a version is stable, a breaking change needs a new version. Following
 [GitHub's API versioning](https://docs.github.com/en/rest/about-the-rest-api/api-versions),
 these are breaking:
 

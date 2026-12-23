@@ -1,16 +1,26 @@
-interface SupportedApiVersion {
+import type {
+  ApiVersionStatus,
+  SupportedApiVersionStatus,
+} from './api-version-statuses.ts';
+
+interface ApiVersionDefinition {
   version: number;
-  status: string;
+  status: ApiVersionStatus;
   summary: string;
 }
 
 export const V1 = 1;
 
 // ordered oldest to newest
-export const SUPPORTED_API_VERSIONS = [
-  { version: V1, status: 'current', summary: 'Initial API spec' },
-] as const satisfies readonly SupportedApiVersion[];
+export const API_VERSIONS = [
+  { version: V1, status: 'experimental', summary: 'Initial API spec' },
+] as const satisfies readonly ApiVersionDefinition[];
 
-export type ApiVersion = (typeof SUPPORTED_API_VERSIONS)[number]['version'];
+export type ApiVersion = (typeof API_VERSIONS)[number]['version'];
 
-export const DEFAULT_API_VERSION: ApiVersion = V1;
+type SupportedApiVersion = Extract<
+  (typeof API_VERSIONS)[number],
+  { status: SupportedApiVersionStatus }
+>['version'];
+
+export const DEFAULT_API_VERSION: SupportedApiVersion = V1;

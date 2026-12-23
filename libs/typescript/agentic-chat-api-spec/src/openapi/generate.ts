@@ -2,11 +2,13 @@ import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { Document } from 'yaml';
 
-import { allApiVersions } from '../api-version-helpers.ts';
+import { allApiVersions, apiVersionStatus } from '../api-version-helpers.ts';
 import { DEFAULT_API_VERSION } from '../api-versions.ts';
 import { buildOpenApiDocument } from './document.ts';
 
 const outputDirectory = new URL('../../openapi/', import.meta.url);
+// Cleared first, so a version's document goes once it's retired.
+rmSync(outputDirectory, { recursive: true, force: true });
 mkdirSync(outputDirectory, { recursive: true });
 
 const header = [
@@ -15,7 +17,11 @@ const header = [
   ' Regenerate it with scripts/generate-openapi-specs.sh',
 ].join('\n');
 
-for (const apiVersion of allApiVersions()) {
+const documentedVersions = allApiVersions().filter(
+  (apiVersion) => apiVersionStatus(apiVersion) !== 'retired',
+);
+
+for (const apiVersion of documentedVersions) {
   const document = new Document(buildOpenApiDocument(apiVersion), {
     aliasDuplicateObjects: false,
   });
@@ -26,6 +32,7 @@ for (const apiVersion of allApiVersions()) {
   );
 }
 
-const defaultDocument = new URL('default.yaml', outputDirectory);
-rmSync(defaultDocument, { force: true });
-symlinkSync(`v${DEFAULT_API_VERSION}.yaml`, defaultDocument);
+symlinkSync(
+  `v${DEFAULT_API_VERSION}.yaml`,
+  new URL('default.yaml', outputDirectory),
+);
