@@ -1598,7 +1598,10 @@ components:
             - assistantMessage
           description: Whose message triggered the guardrail.
         clearAssistantMessage:
-          description: Whether to clear the assistant message streamed so far.
+          description: |-
+            Whether to clear the assistant message streamed so far. Clearing it
+            ends any block still streaming, so any later events for one are
+            ignored.
           type: boolean
       required:
         - type

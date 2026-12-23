@@ -97,9 +97,16 @@ export const GuardrailTriggeredUpdateEvent = registerEventSchema(
     source: z.enum(['userMessage', 'assistantMessage']).meta({
       description: 'Whose message triggered the guardrail.',
     }),
-    clearAssistantMessage: z.boolean().optional().meta({
-      description: 'Whether to clear the assistant message streamed so far.',
-    }),
+    clearAssistantMessage: z
+      .boolean()
+      .optional()
+      .meta({
+        description: dedent`
+          Whether to clear the assistant message streamed so far. Clearing it
+          ends any block still streaming, so any later events for one are
+          ignored.
+        `,
+      }),
   }).meta({
     title: updateEventTitle('guardrailTriggered'),
     description:

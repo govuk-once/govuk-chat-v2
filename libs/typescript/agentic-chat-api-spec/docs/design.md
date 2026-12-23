@@ -133,7 +133,8 @@ When it streams the assistant message, a client is expected to:
   received the message, though it may not have stored it yet
 - show the feedback link once an assistant message update gives `feedbackUrl`
 - on a `guardrailTriggered` update, clear the assistant message streamed so far
-  if `clearAssistantMessage` is true
+  if `clearAssistantMessage` is true. That ends any block still streaming, so
+  ignore any later events for it, as the agent may already have sent them
 
 An error has the HTTP status code as `status`, and an `errorType` that says
 whether it's a validation error with `details`.
