@@ -375,7 +375,7 @@ describe('ChatApiStack', () => {
       template.hasOutput('GatewayUrl', {});
     });
 
-    it('throttles invoke separately from other requests and answers with the API error body', () => {
+    it('throttles invoke separately from other requests', () => {
       const template = stackTemplate();
 
       template.hasResourceProperties('AWS::ApiGateway::Stage', {
@@ -394,13 +394,47 @@ describe('ChatApiStack', () => {
           }),
         ]),
       });
-      template.hasResourceProperties('AWS::ApiGateway::GatewayResponse', {
-        ResponseType: 'THROTTLED',
-        ResponseTemplates: {
-          'application/json': Match.stringLikeRegexp('"error"'),
-        },
-      });
     });
+
+    it.each([
+      { type: 'UNAUTHORIZED', status: 401 },
+      { type: 'ACCESS_DENIED', status: 403 },
+      { type: 'MISSING_AUTHENTICATION_TOKEN', status: 403 },
+      { type: 'REQUEST_TOO_LARGE', status: 413 },
+      { type: 'THROTTLED', status: 429 },
+      { type: 'INTEGRATION_FAILURE', status: 502 },
+      { type: 'INTEGRATION_TIMEOUT', status: 504 },
+    ])(
+      'answers $type with a $status and the API error body',
+      ({ type, status }) => {
+        const template = stackTemplate();
+
+        template.hasResourceProperties('AWS::ApiGateway::GatewayResponse', {
+          ResponseType: type,
+          StatusCode: status.toString(),
+          ResponseTemplates: {
+            'application/json': Match.serializedJson(
+              Match.objectLike({ type: 'error', status }),
+            ),
+          },
+        });
+      },
+    );
+
+    it.each(['DEFAULT_4XX', 'DEFAULT_5XX'])(
+      "answers $0 with AWS's status and an API error body without one",
+      (type) => {
+        const template = stackTemplate();
+
+        template.hasResourceProperties('AWS::ApiGateway::GatewayResponse', {
+          ResponseType: type,
+          StatusCode: Match.absent(),
+          ResponseTemplates: {
+            'application/json': Match.not(Match.stringLikeRegexp('"status"')),
+          },
+        });
+      },
+    );
   });
 
   describe('WAF', () => {
@@ -442,6 +476,13 @@ describe('ChatApiStack', () => {
       };
 
       template.hasResourceProperties('AWS::WAFv2::WebACL', {
+        CustomResponseBodies: {
+          'too-many-requests': Match.objectLike({
+            Content: Match.serializedJson(
+              Match.objectLike({ type: 'error', status: 429 }),
+            ),
+          }),
+        },
         Rules: [
           endUserRateLimit(15, invokeRequest),
           endUserRateLimit(180, { NotStatement: { Statement: invokeRequest } }),

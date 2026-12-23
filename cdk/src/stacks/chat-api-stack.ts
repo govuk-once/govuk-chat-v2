@@ -6,6 +6,7 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
+import { STATUS_CODES } from 'node:http';
 import path from 'node:path';
 import { Construct } from 'constructs';
 import { SUPPORTED_API_VERSIONS } from '@govuk-chat-v2/agentic-chat-api-spec';
@@ -47,7 +48,41 @@ const RATE_LIMITS = {
   endUserWindowSeconds: 60,
 };
 
-const TOO_MANY_REQUESTS_BODY = JSON.stringify({ error: 'Too many requests' });
+// The agentic chat API's HttpError body, for errors that API Gateway and WAF
+// answer without calling a lambda. They answer for the whole API, so the
+// chat API's routes get this body too.
+function httpErrorBody(status: number): string {
+  return JSON.stringify({
+    type: 'error',
+    status,
+    errorType: 'general',
+    message: STATUS_CODES[status],
+  });
+}
+
+// The errors this API's requests can meet in API Gateway before a lambda.
+// Each sets its status code, so the body's status can't disagree with it.
+const GATEWAY_ERROR_STATUSES: [apigateway.ResponseType, number][] = [
+  [apigateway.ResponseType.UNAUTHORIZED, 401],
+  [apigateway.ResponseType.ACCESS_DENIED, 403],
+  // API Gateway's answer to a route or method that doesn't exist
+  [apigateway.ResponseType.MISSING_AUTHENTICATION_TOKEN, 403],
+  [apigateway.ResponseType.REQUEST_TOO_LARGE, 413],
+  [apigateway.ResponseType.THROTTLED, 429],
+  // AWS defaults to 504, but a lambda that fails hasn't timed out
+  [apigateway.ResponseType.INTEGRATION_FAILURE, 502],
+  [apigateway.ResponseType.INTEGRATION_TIMEOUT, 504],
+];
+
+// Any other error, of any of several statuses. No context variable gives the
+// status a gateway response is sent with, so the body leaves it out, and
+// gives AWS's own message, which messageString quotes for JSON.
+const CATCH_ALL_GATEWAY_ERRORS = [
+  apigateway.ResponseType.DEFAULT_4XX,
+  apigateway.ResponseType.DEFAULT_5XX,
+];
+const CATCH_ALL_ERROR_BODY =
+  '{"type":"error","errorType":"general","message":$context.error.messageString}';
 
 interface CognitoAuth {
   authorizer: apigateway.CognitoUserPoolsAuthorizer;
@@ -247,11 +282,20 @@ export class ChatApiStack extends cdk.Stack {
       },
     );
 
-    // API Gateway's default 429 body is { "message": ... }
-    api.addGatewayResponse('throttled', {
-      type: apigateway.ResponseType.THROTTLED,
-      templates: { 'application/json': TOO_MANY_REQUESTS_BODY },
-    });
+    // API Gateway's default error body is { "message": ... }
+    for (const [type, status] of GATEWAY_ERROR_STATUSES) {
+      api.addGatewayResponse(type.responseType.toLowerCase(), {
+        type,
+        statusCode: status.toString(),
+        templates: { 'application/json': httpErrorBody(status) },
+      });
+    }
+    for (const type of CATCH_ALL_GATEWAY_ERRORS) {
+      api.addGatewayResponse(type.responseType.toLowerCase(), {
+        type,
+        templates: { 'application/json': CATCH_ALL_ERROR_BODY },
+      });
+    }
 
     const agentStreamFunction = this.lambdaHandler(
       'threads/invoke.ts',
@@ -439,7 +483,7 @@ export class ChatApiStack extends cdk.Stack {
       customResponseBodies: {
         [tooManyRequestsBodyKey]: {
           contentType: 'APPLICATION_JSON',
-          content: TOO_MANY_REQUESTS_BODY,
+          content: httpErrorBody(429),
         },
       },
       rules: [

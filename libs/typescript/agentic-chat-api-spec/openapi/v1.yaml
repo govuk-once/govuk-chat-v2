@@ -816,10 +816,13 @@ components:
           type: string
           const: error
         status:
+          description: |-
+            The response's HTTP status code. It's absent from some errors sent
+            before a request reaches the API, so a client should rely on the
+            response's status code instead.
           type: integer
           minimum: 400
           maximum: 599
-          description: The response's HTTP status code.
         message:
           type: string
         errorType:
@@ -827,7 +830,6 @@ components:
           const: general
       required:
         - type
-        - status
         - message
         - errorType
       description: The JSON body of an HTTP error response.
@@ -844,10 +846,13 @@ components:
           type: string
           const: error
         status:
+          description: |-
+            The response's HTTP status code. It's absent from some errors sent
+            before a request reaches the API, so a client should rely on the
+            response's status code instead.
           type: integer
           minimum: 400
           maximum: 599
-          description: The response's HTTP status code.
         message:
           type: string
         errorType:
@@ -876,7 +881,6 @@ components:
           additionalProperties: {}
       required:
         - type
-        - status
         - message
         - errorType
         - details
