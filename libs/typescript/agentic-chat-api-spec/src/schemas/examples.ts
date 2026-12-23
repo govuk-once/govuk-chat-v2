@@ -35,6 +35,20 @@ export const exampleMessagesUrl: string = buildUrl('listMessages', {
     conversationId: exampleConversationId,
   },
 });
+export const exampleEarlierMessagesUrl: string = buildUrl('listMessages', {
+  path: {
+    apiVersion: DEFAULT_API_VERSION,
+    conversationId: exampleConversationId,
+  },
+  query: { cursor: exampleEarlierMessagesCursor },
+});
+export const exampleLaterMessagesUrl: string = buildUrl('listMessages', {
+  path: {
+    apiVersion: DEFAULT_API_VERSION,
+    conversationId: exampleConversationId,
+  },
+  query: { cursor: exampleLaterMessagesCursor },
+});
 export const exampleFeedbackUrl: string = buildUrl('createFeedback', {
   path: {
     apiVersion: DEFAULT_API_VERSION,

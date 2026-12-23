@@ -8,9 +8,8 @@ import {
   exampleAssistantMessageId,
   exampleUserMessageId,
   exampleUserMessageAddedAt,
-  exampleEarlierMessagesCursor,
-  exampleLaterMessagesCursor,
-  exampleMessagesUrl,
+  exampleEarlierMessagesUrl,
+  exampleLaterMessagesUrl,
   exampleFeedbackUrl,
 } from './examples.ts';
 import { BaseRelativeUrl } from './urls.ts';
@@ -84,16 +83,14 @@ export const MessagesPage = z
         The base relative URL to the page before this one, absent at the start
         of the conversation.
       `,
-      examples: [
-        `${exampleMessagesUrl}?cursor=${exampleEarlierMessagesCursor}`,
-      ],
+      examples: [exampleEarlierMessagesUrl],
     }),
     laterMessagesUrl: BaseRelativeUrl.optional().meta({
       description: dedent`
         The base relative URL to the page after this one, absent at the latest
         message.
       `,
-      examples: [`${exampleMessagesUrl}?cursor=${exampleLaterMessagesCursor}`],
+      examples: [exampleLaterMessagesUrl],
     }),
   })
   .meta({
