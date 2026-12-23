@@ -59,7 +59,7 @@ info:
     This is version 1: Initial API spec.
 
     This version's status is **experimental**.
-    It may change in breaking ways, or be removed, without notice.
+    It may change in breaking ways without notice.
 
     Versions are numbered, such as `1`. Request the version your
     client was built for in the path, as in
