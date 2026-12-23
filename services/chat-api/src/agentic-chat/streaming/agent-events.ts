@@ -1,5 +1,5 @@
 import {
-  agentEventSchemas,
+  agentEventsById,
   type ApiVersion,
   type SchemaOf,
 } from '@govuk-chat-v2/agentic-chat-api-spec';
@@ -45,7 +45,7 @@ function schemasByKey(apiVersion: ApiVersion): Map<string, z.ZodObject> {
   let schemas = schemasByVersion.get(apiVersion);
   if (!schemas) {
     schemas = new Map(
-      agentEventSchemas(apiVersion)
+      agentEventsById(apiVersion)
         .values()
         .map((schema) => [
           eventKey(

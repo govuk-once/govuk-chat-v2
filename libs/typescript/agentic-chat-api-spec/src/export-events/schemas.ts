@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { supportedApiVersions } from '../api-version-helpers.ts';
 import type { ApiVersion } from '../api-versions.ts';
 import { registeredSchemas } from '../schema-register.ts';
-import { agentEventSchemas } from '../schemas/index.ts';
+import { agentEventsById } from '../schemas/index.ts';
 
 type JsonSchema = z.core.JSONSchema.BaseSchema;
 
@@ -29,7 +29,7 @@ export function buildExportSchema(apiVersion: ApiVersion): JsonSchema {
     registry.add(schema, { id: name });
   }
   const { schemas } = z.toJSONSchema(registry, { uri: schemaReference });
-  const eventNames = agentEventSchemas(apiVersion).keys().toArray();
+  const eventNames = agentEventsById(apiVersion).keys().toArray();
 
   return {
     // Each schema Zod converts says which draft it follows, the same for all.

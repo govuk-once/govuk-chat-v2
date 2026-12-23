@@ -11,8 +11,8 @@ export { buildUrl } from './api-urls.ts';
 export { resolveFallbackContent } from './fallback-content.ts';
 export type { BlockBase } from './schemas/blocks.ts';
 export {
-  agentEventSchemas,
-  apiEventSchemas,
+  agentEventsById,
+  apiEventsById,
   getSchema,
   type SchemaName,
   type SchemaOf,

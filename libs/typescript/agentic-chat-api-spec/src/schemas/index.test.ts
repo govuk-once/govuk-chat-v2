@@ -2,8 +2,8 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import {
-  agentEventSchemas,
-  apiEventSchemas,
+  agentEventsById,
+  apiEventsById,
   getSchema,
   type SchemaName,
   type SchemaOf,
@@ -70,9 +70,9 @@ const apiEvent = registerEventSchema('ApiEvent', z.object({}), {
   emittedBy: ['api'],
 });
 
-describe('agentEventSchemas', () => {
+describe('agentEventsById', () => {
   it('lists the events the agent emits', () => {
-    expect(agentEventSchemas(versions.older)).toEqual(
+    expect(agentEventsById(versions.older)).toEqual(
       new Map<string, z.ZodObject>([
         ['SharedEvent', sharedEvent],
         ['AgentEvent', agentEvent],
@@ -86,7 +86,7 @@ describe('agentEventSchemas', () => {
     registerEventSchema('SecondEvent', z.object({}), { apiVersions });
     registerEventSchema('FirstEvent', z.object({}), { apiVersions });
 
-    expect(agentEventSchemas(versions.newer).keys().toArray()).toEqual([
+    expect(agentEventsById(versions.newer).keys().toArray()).toEqual([
       'FirstEvent',
       'SecondEvent',
       'SharedEvent',
@@ -96,9 +96,9 @@ describe('agentEventSchemas', () => {
   });
 });
 
-describe('apiEventSchemas', () => {
+describe('apiEventsById', () => {
   it('lists the events the API emits', () => {
-    expect(apiEventSchemas(versions.older)).toEqual(
+    expect(apiEventsById(versions.older)).toEqual(
       new Map<string, z.ZodObject>([
         ['SharedEvent', sharedEvent],
         ['ApiEvent', apiEvent],

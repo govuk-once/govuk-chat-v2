@@ -6,11 +6,7 @@ import { pathTemplate, type OperationId } from '../api-urls.ts';
 import { apiVersionStatus, apiVersionSummary } from '../api-version-helpers.ts';
 import { API_VERSION_STATUSES } from '../api-version-statuses.ts';
 import type { ApiVersion } from '../api-versions.ts';
-import {
-  apiEventSchemas,
-  getSchema,
-  type SchemaName,
-} from '../schemas/index.ts';
+import { apiEventsById, getSchema, type SchemaName } from '../schemas/index.ts';
 import { errorResponses } from './errors.ts';
 
 export function buildOpenApiDocument(apiVersion: ApiVersion) {
@@ -32,7 +28,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
     'end-user-id': schema('EndUserIdHeader'),
   });
 
-  const apiEvents = apiEventSchemas(apiVersion);
+  const apiEvents = apiEventsById(apiVersion);
 
   const eventTitle = (payload: z.ZodObject) =>
     payload.meta()?.title ?? payload.shape.type.value;

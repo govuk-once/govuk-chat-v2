@@ -93,13 +93,13 @@ export function getSchema<
   return schema as SchemaOf<Name, Version>;
 }
 
-export function agentEventSchemas(
+export function agentEventsById(
   apiVersion: ApiVersion,
 ): Map<string, z.ZodObject> {
   return eventSchemas(apiVersion, { emittedBy: 'agent' });
 }
 
-export function apiEventSchemas(
+export function apiEventsById(
   apiVersion: ApiVersion,
 ): Map<string, z.ZodObject> {
   return eventSchemas(apiVersion, { emittedBy: 'api' });

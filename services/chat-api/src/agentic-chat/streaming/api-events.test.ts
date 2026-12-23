@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  apiEventSchemas,
+  apiEventsById,
   DEFAULT_API_VERSION,
 } from '@govuk-chat-v2/agentic-chat-api-spec';
 import {
@@ -33,7 +33,7 @@ describe("the API's own events", () => {
     ['invokeStartedEvent', invokeStartedEvent()],
     ['invokeFailedEvent', invokeFailedEvent()],
   ])('builds %s as an event the API emits', (_case, event) => {
-    const schemas = apiEventSchemas(DEFAULT_API_VERSION).values().toArray();
+    const schemas = apiEventsById(DEFAULT_API_VERSION).values().toArray();
 
     expect(schemas.some((schema) => schema.safeParse(event).success)).toBe(
       true,
