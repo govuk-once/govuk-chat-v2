@@ -10,9 +10,8 @@ import {
   eventType,
 } from './index.ts';
 import { TextBlock } from '../blocks.ts';
+import { exampleTextBlockId } from '../examples.ts';
 import { TextContent } from '../text.ts';
-
-const exampleBlockId = '6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e';
 
 export const TextBlockStartedEvent = registerEventSchema(
   TEXT_BLOCK_STARTED_EVENT,
@@ -30,7 +29,7 @@ export const TextBlockStartedEvent = registerEventSchema(
       examples: [
         {
           type: 'textBlockStartedEvent',
-          blockId: exampleBlockId,
+          blockId: exampleTextBlockId,
           format: 'markdown',
         },
       ],
@@ -54,7 +53,7 @@ export const TextBlockDeltaEvent = registerEventSchema(
       examples: [
         {
           type: 'textBlockDeltaEvent',
-          blockId: exampleBlockId,
+          blockId: exampleTextBlockId,
           delta: 'You can claim ',
         },
       ],
@@ -73,7 +72,7 @@ export const TextBlockEndedEvent = registerEventSchema(
         A streamed text block is complete. A client can use it to finish
         rendering the block, such as to announce it to screen readers.
       `,
-      examples: [{ type: 'textBlockEndedEvent', blockId: exampleBlockId }],
+      examples: [{ type: 'textBlockEndedEvent', blockId: exampleTextBlockId }],
     }),
 );
 
@@ -90,7 +89,7 @@ export const TextBlockEvent = registerEventSchema(
         {
           type: 'textBlockEvent',
           block: {
-            id: exampleBlockId,
+            id: exampleTextBlockId,
             type: 'textBlock',
             content: {
               type: 'textContent',

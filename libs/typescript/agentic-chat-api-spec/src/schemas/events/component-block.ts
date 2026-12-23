@@ -10,11 +10,10 @@ import {
   eventType,
 } from './index.ts';
 import { ComponentBlock } from '../blocks.ts';
-
-const exampleBlockId = '2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f';
+import { exampleComponentBlockId } from '../examples.ts';
 
 const exampleBlock = {
-  id: exampleBlockId,
+  id: exampleComponentBlockId,
   type: 'componentBlock',
   componentBlockType: 'sourcesSummary',
   data: {
@@ -49,7 +48,7 @@ export const ComponentBlockStartedEvent = registerEventSchema(
       examples: [
         {
           type: 'componentBlockStartedEvent',
-          blockId: exampleBlockId,
+          blockId: exampleComponentBlockId,
           componentBlockType: 'sourcesSummary',
         },
       ],
@@ -74,7 +73,7 @@ export const ComponentBlockSnapshotEvent = registerEventSchema(
       examples: [
         {
           type: 'componentBlockSnapshotEvent',
-          blockId: exampleBlockId,
+          blockId: exampleComponentBlockId,
           data: {
             sources: [
               { url: 'https://www.gov.uk/carers-allowance', title: 'Car' },
@@ -101,7 +100,7 @@ export const ComponentBlockEndedEvent = registerEventSchema(
       examples: [
         {
           type: 'componentBlockEndedEvent',
-          blockId: exampleBlockId,
+          blockId: exampleComponentBlockId,
           block: exampleBlock,
         },
       ],

@@ -3,12 +3,15 @@
 // from the schemas, examples included, and CI fails if regenerating them changes
 // anything.
 
-// Values that tie the examples of different schemas together, so that, for
-// example, a URL names the same conversation as the example it appears in, and
+// Values for the examples, kept here so they stay fixed and agree with each
+// other: a URL names the same conversation as the example it appears in, and
 // the dates follow one exchange in order.
 export const exampleConversationId = '5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b';
 export const exampleUserMessageId = '4c8e2a6f-1d3b-4a5c-9e7f-0b2d4f6a8c1e';
 export const exampleAssistantMessageId = '9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d';
+export const exampleInvokeId = '3f0c8a52-6d1e-4b7a-9c2f-8e5d1a7b4c90';
+export const exampleTextBlockId = '6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e';
+export const exampleComponentBlockId = '2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f';
 
 export const exampleUserMessageAddedAt = '2026-12-14T10:15:30Z';
 export const exampleAssistantMessageAddedAt = '2026-12-14T10:15:32Z';
