@@ -141,6 +141,10 @@ class GuardrailTriggeredUpdateEvent(AgentEventModel):
 
 
 class TextContent(AgentEventModel):
+    """
+    Text to render, in the format given.
+    """
+
     model_config = ConfigDict(
         extra="forbid",
     )

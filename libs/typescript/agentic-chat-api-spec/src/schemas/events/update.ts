@@ -1,6 +1,8 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
+import { buildUrl } from '../../api-urls.ts';
+import { DEFAULT_API_VERSION } from '../../api-versions.ts';
 import { registerEventSchema } from '../../schema-register.ts';
 import {
   ASSISTANT_MESSAGE_UPDATE_EVENT,
@@ -10,6 +12,13 @@ import {
   eventType,
 } from './index.ts';
 import { AssistantMessage, UserMessage } from '../messages.ts';
+import {
+  exampleAssistantMessageAddedAt,
+  exampleConversationId,
+  exampleAssistantMessageId,
+  exampleUserMessageId,
+  exampleUserMessageAddedAt,
+} from '../examples.ts';
 import { BaseRelativeUrl } from '../urls.ts';
 
 const UpdateEventBase = z.object({
@@ -21,8 +30,6 @@ const UpdateEventBase = z.object({
 // updateType too.
 const updateEventTitle = (updateType: string) =>
   `${eventType(UPDATE_EVENT)}: ${updateType}`;
-
-const exampleMessageId = '9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d';
 
 export const UserMessageUpdateEvent = registerEventSchema(
   USER_MESSAGE_UPDATE_EVENT,
@@ -40,8 +47,8 @@ export const UserMessageUpdateEvent = registerEventSchema(
       {
         type: 'updateEvent',
         updateType: 'userMessage',
-        messageId: exampleMessageId,
-        addedAt: '2026-12-14T10:15:30Z',
+        messageId: exampleUserMessageId,
+        addedAt: exampleUserMessageAddedAt,
       },
     ],
   }),
@@ -70,9 +77,13 @@ export const AssistantMessageUpdateEvent = registerEventSchema(
       {
         type: 'updateEvent',
         updateType: 'assistantMessage',
-        messageId: exampleMessageId,
-        addedAt: '2026-12-14T10:15:32Z',
-        feedbackUrl: `/agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/${exampleMessageId}/feedback`,
+        messageId: exampleAssistantMessageId,
+        addedAt: exampleAssistantMessageAddedAt,
+        feedbackUrl: buildUrl('createFeedback', {
+          apiVersion: DEFAULT_API_VERSION,
+          conversationId: exampleConversationId,
+          messageId: exampleAssistantMessageId,
+        }),
       },
     ],
   }),

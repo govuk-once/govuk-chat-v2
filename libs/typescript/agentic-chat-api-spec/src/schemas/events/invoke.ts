@@ -8,6 +8,7 @@ import {
   INVOKE_FAILED_EVENT,
   eventType,
 } from './index.ts';
+import { exampleInvokeId } from '../examples.ts';
 import { TextContent } from '../text.ts';
 
 export const InvokeStartedEvent = registerEventSchema(
@@ -30,7 +31,7 @@ export const InvokeStartedEvent = registerEventSchema(
       examples: [
         {
           type: 'invokeStartedEvent',
-          invokeId: '3f0c8a52-6d1e-4b7a-9c2f-8e5d1a7b4c90',
+          invokeId: exampleInvokeId,
         },
       ],
     }),

@@ -35,18 +35,33 @@ info:
   license:
     name: MIT
     identifier: MIT
+tags:
+  - name: Conversations
+    description: A representation of a conversation between an end user and an assistant.
+  - name: Messages
+    description: The messages in a conversation, told apart by who sent them.
+  - name: Feedback
+    description: An end user providing a reaction to an assistant message.
 paths:
   /agentic-chat/v1/conversations:
     post:
       operationId: createConversation
+      tags:
+        - Conversations
       summary: Create a conversation
+      description: |-
+        Starts a new, empty conversation for the end user. The request
+        body is an empty JSON object.
       parameters:
         - in: header
           name: end-user-id
           schema:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
-          description: A UUID to represent an end user of the client application.
+          description: |-
+            The person using a client, identified by an `end-user-id` that the
+            client sends with every request. The API trusts the client to say who
+            the end user is.
       requestBody:
         content:
           application/json:
@@ -72,7 +87,10 @@ paths:
   /agentic-chat/v1/conversations/{conversationId}:
     get:
       operationId: showConversation
+      tags:
+        - Conversations
       summary: Show a conversation
+      description: Returns a conversation, with the URL of its messages.
       parameters:
         - in: path
           name: conversationId
@@ -84,7 +102,10 @@ paths:
           schema:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
-          description: A UUID to represent an end user of the client application.
+          description: |-
+            The person using a client, identified by an `end-user-id` that the
+            client sends with every request. The API trusts the client to say who
+            the end user is.
       responses:
         '200':
           description: The conversation.
@@ -105,7 +126,17 @@ paths:
   /agentic-chat/v1/conversations/{conversationId}/messages:
     get:
       operationId: listMessages
+      tags:
+        - Messages
       summary: List a conversation's messages
+      description: |-
+        Returns a page of a conversation's messages, oldest first. Without
+        a cursor, it's the page of latest messages.
+
+        To page back through the conversation, follow the page's
+        `earlierMessagesUrl`, and to page forward again, its
+        `laterMessagesUrl`. A client should follow these URLs as they
+        are, rather than build its own, as their cursors are opaque.
       parameters:
         - in: path
           name: conversationId
@@ -121,7 +152,10 @@ paths:
           schema:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
-          description: A UUID to represent an end user of the client application.
+          description: |-
+            The person using a client, identified by an `end-user-id` that the
+            client sends with every request. The API trusts the client to say who
+            the end user is.
       responses:
         '200':
           description: A page of messages.
@@ -141,28 +175,62 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     post:
       operationId: createMessage
+      tags:
+        - Messages
       summary: Add a message and stream the assistant message
       description: |-
         Adds the user's message to the conversation, invokes the agent
         with it, and streams the assistant message as Server-Sent Events.
 
-        A stream opens with `invokeStartedEvent` and ends with exactly
-        one of `invokeSucceededEvent` or `invokeFailedEvent`. In
-        between come:
+        The HTTP status code is sent before events are streamed so a 200
+        response does not mean the request did not error, it merely means
+        there were no errors before starting the stream.
 
-        - block events, which build the assistant message as blocks, each
-          sent whole or streamed as it's generated. They're the blocks the
-          message is stored with, so a client renders it the same way when
-          it's fetched later as an earlier message.
-        - update events, which share the type `updateEvent` and report
-          changes of state while the message is generated, or as a side
-          effect of it. They aren't part of the message. A client can use
-          them to update metadata, such as a message's id, or make other
-          changes to its interface. Each one's `updateType` names the
-          kind of state change, so a client knows how to apply its data.
+        To avoid accidentally processing the same message twice, clients
+        provide an `idempotencyKey` field, messages in a conversation
+        that have previously been accepted with this key are rejected for
+        24 hours with a 409 response. On a 409, a client should reload the
+        conversation's messages, as the message is probably already in it.
 
-        Events reporting what the agent is doing while it works aren't
-        defined yet.
+        A 423 response means the conversation is already processing a
+        message. A client should retry the request with exponential
+        backoff.
+
+        A client is expected to use this stream of events to progressively
+        render an assistant message. The events come in this order:
+
+        1. [`invokeStartedEvent`](#/schemas/invokestartedevent), once the agent is invoked.
+        2. [`updateEvent: userMessage`](#/schemas/usermessageupdateevent), with the user
+           message's id and when it was added.
+        3. [`updateEvent: assistantMessage`](#/schemas/assistantmessageupdateevent), with the
+           assistant message's id and when it was added.
+        4. Block events, which build the assistant message. A client
+           renders its blocks top to bottom in the order they started.
+           Each block is sent whole, as a [`textBlockEvent`](#/schemas/textblockevent) or
+           [`componentBlockEvent`](#/schemas/componentblockevent), or streamed as it's
+           generated:
+           - a text block as a [`textBlockStartedEvent`](#/schemas/textblockstartedevent),
+             then one or more [`textBlockDeltaEvent`](#/schemas/textblockdeltaevent) events to
+             append to its text, then a [`textBlockEndedEvent`](#/schemas/textblockendedevent)
+           - a component block as a
+             [`componentBlockStartedEvent`](#/schemas/componentblockstartedevent), then
+             one or more [`componentBlockSnapshotEvent`](#/schemas/componentblocksnapshotevent)
+             events, each replacing its data so far, then a
+             [`componentBlockEndedEvent`](#/schemas/componentblockendedevent) with the whole block
+
+           Along the way, a
+           [`updateEvent: guardrailTriggered`](#/schemas/guardrailtriggeredupdateevent) reports that a
+           guardrail blocked a message, and may ask the client to clear
+           the assistant message streamed so far.
+        5. [`updateEvent: assistantMessage`](#/schemas/assistantmessageupdateevent) again, with the
+           message's `feedbackUrl` once it's stored.
+        6. [`invokeSucceededEvent`](#/schemas/invokesucceededevent).
+
+        If something goes wrong, the stream ends early with
+        [`invokeFailedEvent`](#/schemas/invokefailedevent), which may contain a message to
+        render to the end user. A client should then invite them to try
+        again, and send the request again with the same
+        `idempotencyKey`.
       parameters:
         - in: path
           name: conversationId
@@ -174,7 +242,10 @@ paths:
           schema:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
-          description: A UUID to represent an end user of the client application.
+          description: |-
+            The person using a client, identified by an `end-user-id` that the
+            client sends with every request. The API trusts the client to say who
+            the end user is.
       requestBody:
         content:
           application/json:
@@ -203,7 +274,7 @@ paths:
                       - event
                       - data
                     title: invokeStartedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -220,7 +291,7 @@ paths:
                       - event
                       - data
                     title: invokeSucceededEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -232,15 +303,12 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/InvokeFailedEvent'
                         examples:
-                          - '{"type":"invokeFailedEvent","reason":"Agent timed
-                            out","content":{"type":"textContent","text":"Sorry,
-                            something went wrong. Try sending your message
-                            again.","format":"plain"}}'
+                          - '{"type":"invokeFailedEvent","reason":"Agent timed out","content":{"type":"textContent","text":"Sorry, something went wrong. Try sending your message again.","format":"plain"}}'
                     required:
                       - event
                       - data
                     title: invokeFailedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -257,7 +325,7 @@ paths:
                       - event
                       - data
                     title: textBlockStartedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -269,13 +337,12 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/TextBlockDeltaEvent'
                         examples:
-                          - '{"type":"textBlockDeltaEvent","blockId":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","delta":"You
-                            can claim "}'
+                          - '{"type":"textBlockDeltaEvent","blockId":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","delta":"You can claim "}'
                     required:
                       - event
                       - data
                     title: textBlockDeltaEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -292,7 +359,7 @@ paths:
                       - event
                       - data
                     title: textBlockEndedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -304,15 +371,12 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/TextBlockEvent'
                         examples:
-                          - '{"type":"textBlockEvent","block":{"id":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","type":"textBlock","content":{"type":"textContent","text":"You
-                            can claim **Carer’s Allowance** if you care for
-                            someone at least 35 hours a
-                            week.","format":"markdown"}}}'
+                          - '{"type":"textBlockEvent","block":{"id":"6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e","type":"textBlock","content":{"type":"textContent","text":"You can claim **Carer’s Allowance** if you care for someone at least 35 hours a week.","format":"markdown"}}}'
                     required:
                       - event
                       - data
                     title: textBlockEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -329,7 +393,7 @@ paths:
                       - event
                       - data
                     title: componentBlockStartedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -346,7 +410,7 @@ paths:
                       - event
                       - data
                     title: componentBlockSnapshotEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -358,13 +422,12 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/ComponentBlockEndedEvent'
                         examples:
-                          - '{"type":"componentBlockEndedEvent","blockId":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","block":{"id":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","type":"componentBlock","componentBlockType":"sourcesSummary","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Carer’s
-                            Allowance"}]}}}'
+                          - '{"type":"componentBlockEndedEvent","blockId":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","block":{"id":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","type":"componentBlock","componentBlockType":"sourcesSummary","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Carer’s Allowance"}]}}}'
                     required:
                       - event
                       - data
                     title: componentBlockEndedEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -376,13 +439,12 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/ComponentBlockEvent'
                         examples:
-                          - '{"type":"componentBlockEvent","block":{"id":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","type":"componentBlock","componentBlockType":"sourcesSummary","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Carer’s
-                            Allowance"}]}}}'
+                          - '{"type":"componentBlockEvent","block":{"id":"2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f","type":"componentBlock","componentBlockType":"sourcesSummary","data":{"sources":[{"url":"https://www.gov.uk/carers-allowance","title":"Carer’s Allowance"}]}}}'
                     required:
                       - event
                       - data
                     title: componentBlockEvent
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -394,12 +456,12 @@ paths:
                         contentSchema:
                           $ref: '#/components/schemas/UserMessageUpdateEvent'
                         examples:
-                          - '{"type":"updateEvent","updateType":"userMessage","messageId":"9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d","addedAt":"2026-12-14T10:15:30Z"}'
+                          - '{"type":"updateEvent","updateType":"userMessage","messageId":"4c8e2a6f-1d3b-4a5c-9e7f-0b2d4f6a8c1e","addedAt":"2026-12-14T10:15:30Z"}'
                     required:
                       - event
                       - data
                     title: 'updateEvent: userMessage'
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -416,7 +478,7 @@ paths:
                       - event
                       - data
                     title: 'updateEvent: assistantMessage'
-                    additionalProperties: {}
+                    additionalProperties: true
                   - type: object
                     properties:
                       event:
@@ -433,7 +495,7 @@ paths:
                       - event
                       - data
                     title: 'updateEvent: guardrailTriggered'
-                    additionalProperties: {}
+                    additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -444,6 +506,8 @@ paths:
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '423':
+          $ref: '#/components/responses/Locked'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -451,7 +515,14 @@ paths:
   /agentic-chat/v1/conversations/{conversationId}/messages/{messageId}/feedback:
     post:
       operationId: createFeedback
+      tags:
+        - Feedback
       summary: Add feedback to a message
+      description: |-
+        Records the end user's reaction to an assistant message. A message
+        takes one reaction, which can't be changed, so a second request
+        gets a 409 response. An assistant message has a `feedbackUrl`
+        until it has feedback.
       parameters:
         - in: path
           name: messageId
@@ -468,7 +539,10 @@ paths:
           schema:
             $ref: '#/components/schemas/EndUserIdHeader'
           required: true
-          description: A UUID to represent an end user of the client application.
+          description: |-
+            The person using a client, identified by an `end-user-id` that the
+            client sends with every request. The API trusts the client to say who
+            the end user is.
       requestBody:
         content:
           application/json:
@@ -501,7 +575,10 @@ components:
       type: string
       format: uuid
       pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
-      description: A UUID to represent an end user of the client application.
+      description: |-
+        The person using a client, identified by an `end-user-id` that the
+        client sends with every request. The API trusts the client to say who
+        the end user is.
     CreateConversationRequest:
       type: object
       properties: {}
@@ -548,8 +625,10 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
+          description: What the end user typed.
         format:
           default: plain
+          description: How the content is formatted. Only plain text for now.
           type: string
           const: plain
       required:
@@ -574,6 +653,7 @@ components:
       enum:
         - positive
         - negative
+      description: How the end user rated the assistant message.
     TextContent:
       type: object
       properties:
@@ -592,7 +672,8 @@ components:
         - type
         - text
         - format
-      additionalProperties: {}
+      description: Text to render, in the format given.
+      additionalProperties: true
     TextBlock:
       type: object
       properties:
@@ -612,7 +693,7 @@ components:
       description: |-
         Text to render in the format its content gives, such as Markdown. It
         holds what the end user types and what the assistant writes.
-      additionalProperties: {}
+      additionalProperties: true
     ComponentBlock:
       oneOf:
         - $ref: '#/components/schemas/GuardrailNoticeComponentBlock'
@@ -654,14 +735,11 @@ components:
               $ref: '#/components/schemas/TextContent'
           required:
             - content
-          additionalProperties: {}
+          additionalProperties: true
         fallbackContent:
-          description: >-
-            The component as text, for a client that can't render it. The API
-            also
-
+          description: |-
+            The component as text, for a client that can't render it. The API also
             makes it into a fallback block for a client on an older API version.
-
             Without it, those clients show nothing for the block.
           $ref: '#/components/schemas/TextContent'
       required:
@@ -674,7 +752,7 @@ components:
 
         A notice that a guardrail blocked the end user's message or the
         assistant's.
-      additionalProperties: {}
+      additionalProperties: true
     OutOfScopeNoticeComponentBlock:
       type: object
       properties:
@@ -695,14 +773,11 @@ components:
               $ref: '#/components/schemas/TextContent'
           required:
             - content
-          additionalProperties: {}
+          additionalProperties: true
         fallbackContent:
-          description: >-
-            The component as text, for a client that can't render it. The API
-            also
-
+          description: |-
+            The component as text, for a client that can't render it. The API also
             makes it into a fallback block for a client on an older API version.
-
             Without it, those clients show nothing for the block.
           $ref: '#/components/schemas/TextContent'
       required:
@@ -716,7 +791,7 @@ components:
         A notice that the end user's message is outside what GOV.UK Chat can
         help with. It's only worth a component if it's shown differently to
         text; otherwise a text block would do.
-      additionalProperties: {}
+      additionalProperties: true
     SourcesSummaryComponentBlock:
       type: object
       properties:
@@ -747,17 +822,14 @@ components:
                 required:
                   - url
                   - title
-                additionalProperties: {}
+                additionalProperties: true
           required:
             - sources
-          additionalProperties: {}
+          additionalProperties: true
         fallbackContent:
-          description: >-
-            The component as text, for a client that can't render it. The API
-            also
-
+          description: |-
+            The component as text, for a client that can't render it. The API also
             makes it into a fallback block for a client on an older API version.
-
             Without it, those clients show nothing for the block.
           $ref: '#/components/schemas/TextContent'
       required:
@@ -769,7 +841,7 @@ components:
         **Example only:** this component and its data need review before use.
 
         The web pages used to produce the assistant message.
-      additionalProperties: {}
+      additionalProperties: true
     BaseRelativeUrl:
       type: string
       pattern: ^\/(?![/\\])\S*$
@@ -783,6 +855,8 @@ components:
           type: string
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          examples:
+            - 5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b
         type:
           type: string
           const: conversation
@@ -790,6 +864,8 @@ components:
           description: |-
             The `addedAt` of the conversation's first message, absent
             before it has one.
+          examples:
+            - 2026-12-14T10:15:30Z
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
@@ -797,18 +873,22 @@ components:
           description: |-
             The `addedAt` of the conversation's latest message, absent
             before it has one.
+          examples:
+            - 2026-12-14T10:15:32Z
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
         messagesUrl:
           description: The base relative URL to the conversation's latest messages.
+          examples:
+            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages
           $ref: '#/components/schemas/BaseRelativeUrl'
       required:
         - id
         - type
         - messagesUrl
       description: An end user's conversation with the chat agent.
-      additionalProperties: {}
+      additionalProperties: true
     HttpError:
       type: object
       properties:
@@ -825,9 +905,13 @@ components:
           maximum: 599
         message:
           type: string
+          description: |-
+            What went wrong, for developers. A client shouldn't show it to end users
+            or parse it, and should act on the response's status code instead.
         errorType:
           type: string
           const: general
+          description: An error with nothing more to it than its message.
       required:
         - type
         - message
@@ -838,7 +922,7 @@ components:
           status: 404
           errorType: general
           message: Conversation not found
-      additionalProperties: {}
+      additionalProperties: true
     HttpValidationError:
       type: object
       properties:
@@ -855,9 +939,13 @@ components:
           maximum: 599
         message:
           type: string
+          description: |-
+            What went wrong, for developers. A client shouldn't show it to end users
+            or parse it, and should act on the response's status code instead.
         errorType:
           type: string
           const: validation
+          description: Invalid input, with the problems set out in `details`.
         details:
           type: object
           properties:
@@ -878,7 +966,7 @@ components:
           required:
             - formErrors
             - fieldErrors
-          additionalProperties: {}
+          additionalProperties: true
       required:
         - type
         - message
@@ -897,7 +985,7 @@ components:
             fieldErrors:
               content:
                 - 'Too big: expected string to have <=2000 characters'
-      additionalProperties: {}
+      additionalProperties: true
     MessagesPage:
       type: object
       properties:
@@ -910,24 +998,24 @@ components:
           items:
             $ref: '#/components/schemas/Message'
         earlierMessagesUrl:
-          description: >-
-            The base relative URL to the page before this one, absent at the
-            start
-
+          description: |-
+            The base relative URL to the page before this one, absent at the start
             of the conversation.
+          examples:
+            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages?cursor=eyJkaXJlY3Rpb24iOiJiZWZvcmUiLCJjcmVhdGVkQXQiOiIyMDI2LTEyLTE0VDEwOjE1OjMwWiIsInR1cm5JZCI6IjRjOGUyYTZmLTFkM2ItNGE1Yy05ZTdmLTBiMmQ0ZjZhOGMxZSJ9
           $ref: '#/components/schemas/BaseRelativeUrl'
         laterMessagesUrl:
-          description: >-
-            The base relative URL to the page after this one, absent at the
-            latest
-
+          description: |-
+            The base relative URL to the page after this one, absent at the latest
             message.
+          examples:
+            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages?cursor=eyJkaXJlY3Rpb24iOiJhZnRlciIsImNyZWF0ZWRBdCI6IjIwMjYtMTItMTRUMTA6MTU6MzJaIiwidHVybklkIjoiOWE3YzNlMjEtNWI0ZC00ZjZhLThjMWUtMmQzZjRhNWI2YzdkIn0
           $ref: '#/components/schemas/BaseRelativeUrl'
       required:
         - type
         - messages
       description: Up to 100 of a conversation's messages, oldest first.
-      additionalProperties: {}
+      additionalProperties: true
     Message:
       oneOf:
         - $ref: '#/components/schemas/UserMessage'
@@ -949,6 +1037,8 @@ components:
           type: string
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          examples:
+            - 4c8e2a6f-1d3b-4a5c-9e7f-0b2d4f6a8c1e
         type:
           type: string
           const: message
@@ -960,6 +1050,8 @@ components:
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
           description: When the message reached the API.
+          examples:
+            - 2026-12-14T10:15:30Z
         blocks:
           minItems: 1
           type: array
@@ -981,7 +1073,7 @@ components:
         - addedAt
         - blocks
       description: A message the end user sent.
-      additionalProperties: {}
+      additionalProperties: true
     AssistantMessage:
       type: object
       properties:
@@ -989,6 +1081,8 @@ components:
           type: string
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          examples:
+            - 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
         type:
           type: string
           const: message
@@ -1000,6 +1094,8 @@ components:
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
           description: When the agent started the message.
+          examples:
+            - 2026-12-14T10:15:32Z
         blocks:
           type: array
           items:
@@ -1007,11 +1103,11 @@ components:
         feedback:
           $ref: '#/components/schemas/Feedback'
         feedbackUrl:
-          description: >-
-            The base relative URL to give feedback on the message, absent once
-            it
-
+          description: |-
+            The base relative URL to give feedback on the message, absent once it
             has feedback.
+          examples:
+            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
           $ref: '#/components/schemas/BaseRelativeUrl'
       required:
         - id
@@ -1020,7 +1116,7 @@ components:
         - addedAt
         - blocks
       description: A message from the assistant, GOV.UK Chat's AI agent.
-      additionalProperties: {}
+      additionalProperties: true
     Block:
       oneOf:
         - $ref: '#/components/schemas/TextBlock'
@@ -1052,10 +1148,8 @@ components:
           $ref: '#/components/schemas/TextContent'
         reason:
           type: string
-          description: >-
-            Why the block was replaced, for debugging rather than for clients to
-            act
-
+          description: |-
+            Why the block was replaced, for debugging rather than for clients to act
             on.
       required:
         - id
@@ -1067,7 +1161,7 @@ components:
         made from its `fallbackContent`. This happens when a conversation is
         read on an older client than it was written on, such as after switching
         device. A block without `fallbackContent` is left out instead.
-      additionalProperties: {}
+      additionalProperties: true
     Feedback:
       type: object
       properties:
@@ -1080,12 +1174,15 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: When the API received the feedback.
+          examples:
+            - 2026-12-14T10:16:05Z
       required:
         - type
         - reaction
         - createdAt
-      description: Feedback a user applied to an assistant message.
-      additionalProperties: {}
+      description: The end user's reaction to an assistant message.
+      additionalProperties: true
     InvokeStartedEvent:
       type: object
       properties:
@@ -1105,7 +1202,7 @@ components:
       examples:
         - type: invokeStartedEvent
           invokeId: 3f0c8a52-6d1e-4b7a-9c2f-8e5d1a7b4c90
-      additionalProperties: {}
+      additionalProperties: true
     InvokeSucceededEvent:
       type: object
       properties:
@@ -1117,7 +1214,7 @@ components:
       description: The agent's invocation succeeded.
       examples:
         - type: invokeSucceededEvent
-      additionalProperties: {}
+      additionalProperties: true
     InvokeFailedEvent:
       type: object
       properties:
@@ -1142,7 +1239,7 @@ components:
             type: textContent
             text: Sorry, something went wrong. Try sending your message again.
             format: plain
-      additionalProperties: {}
+      additionalProperties: true
     TextBlockStartedEvent:
       type: object
       properties:
@@ -1170,7 +1267,7 @@ components:
         - type: textBlockStartedEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
           format: markdown
-      additionalProperties: {}
+      additionalProperties: true
     TextBlockDeltaEvent:
       type: object
       properties:
@@ -1194,7 +1291,7 @@ components:
         - type: textBlockDeltaEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
           delta: 'You can claim '
-      additionalProperties: {}
+      additionalProperties: true
     TextBlockEndedEvent:
       type: object
       properties:
@@ -1214,7 +1311,7 @@ components:
       examples:
         - type: textBlockEndedEvent
           blockId: 6b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e
-      additionalProperties: {}
+      additionalProperties: true
     TextBlockEvent:
       type: object
       properties:
@@ -1234,11 +1331,9 @@ components:
             type: textBlock
             content:
               type: textContent
-              text:
-                You can claim **Carer’s Allowance** if you care for someone at least 35
-                hours a week.
+              text: You can claim **Carer’s Allowance** if you care for someone at least 35 hours a week.
               format: markdown
-      additionalProperties: {}
+      additionalProperties: true
     ComponentBlockStartedEvent:
       type: object
       properties:
@@ -1268,7 +1363,7 @@ components:
         - type: componentBlockStartedEvent
           blockId: 2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f
           componentBlockType: sourcesSummary
-      additionalProperties: {}
+      additionalProperties: true
     ComponentBlockSnapshotEvent:
       type: object
       properties:
@@ -1299,7 +1394,7 @@ components:
             sources:
               - url: https://www.gov.uk/carers-allowance
                 title: Car
-      additionalProperties: {}
+      additionalProperties: true
     ComponentBlockEndedEvent:
       type: object
       properties:
@@ -1330,7 +1425,7 @@ components:
               sources:
                 - url: https://www.gov.uk/carers-allowance
                   title: Carer’s Allowance
-      additionalProperties: {}
+      additionalProperties: true
     ComponentBlockEvent:
       type: object
       properties:
@@ -1353,7 +1448,7 @@ components:
               sources:
                 - url: https://www.gov.uk/carers-allowance
                   title: Carer’s Allowance
-      additionalProperties: {}
+      additionalProperties: true
     UserMessageUpdateEvent:
       type: object
       properties:
@@ -1372,6 +1467,8 @@ components:
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
           description: When the message reached the API.
+          examples:
+            - 2026-12-14T10:15:30Z
       required:
         - type
         - updateType
@@ -1383,9 +1480,9 @@ components:
       examples:
         - type: updateEvent
           updateType: userMessage
-          messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
+          messageId: 4c8e2a6f-1d3b-4a5c-9e7f-0b2d4f6a8c1e
           addedAt: 2026-12-14T10:15:30Z
-      additionalProperties: {}
+      additionalProperties: true
     AssistantMessageUpdateEvent:
       type: object
       properties:
@@ -1404,6 +1501,8 @@ components:
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
           description: When the agent started the message.
+          examples:
+            - 2026-12-14T10:15:32Z
         feedbackUrl:
           description: |-
             The base relative URL to give feedback on the message, sent once the
@@ -1423,7 +1522,7 @@ components:
           messageId: 9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d
           addedAt: 2026-12-14T10:15:32Z
           feedbackUrl: /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages/9a7c3e21-5b4d-4f6a-8c1e-2d3f4a5b6c7d/feedback
-      additionalProperties: {}
+      additionalProperties: true
     GuardrailTriggeredUpdateEvent:
       type: object
       properties:
@@ -1453,22 +1552,34 @@ components:
           updateType: guardrailTriggered
           source: assistantMessage
           clearAssistantMessage: true
-      additionalProperties: {}
+      additionalProperties: true
   responses:
     Unauthorized:
-      description: Unauthorized
+      description: The request has no valid access token, such as when it has expired.
       content:
         application/json:
+          example:
+            type: error
+            status: 401
+            errorType: general
+            message: Unauthorized
           schema:
             $ref: '#/components/schemas/HttpError'
     UnsupportedMediaType:
-      description: Unsupported Media Type
+      description: The request body isn't JSON, as its Content-Type header doesn't say so.
       content:
         application/json:
+          example:
+            type: error
+            status: 415
+            errorType: general
+            message: Unsupported Media Type
           schema:
             $ref: '#/components/schemas/HttpError'
     UnprocessableContent:
-      description: Unprocessable Content
+      description: |-
+        The request's parameters, headers or body are invalid. A validation
+        error sets out the problems in `details`.
       content:
         application/json:
           schema:
@@ -1476,26 +1587,62 @@ components:
               - $ref: '#/components/schemas/HttpValidationError'
               - $ref: '#/components/schemas/HttpError'
     TooManyRequests:
-      description: Too Many Requests
+      description: |-
+        The end user, or every client together, has sent too many requests. A
+        client should retry the request with exponential backoff.
       content:
         application/json:
+          example:
+            type: error
+            status: 429
+            errorType: general
+            message: Too Many Requests
           schema:
             $ref: '#/components/schemas/HttpError'
     InternalServerError:
-      description: Internal Server Error
+      description: Something went wrong in the API.
       content:
         application/json:
+          example:
+            type: error
+            status: 500
+            errorType: general
+            message: Internal Server Error
           schema:
             $ref: '#/components/schemas/HttpError'
     NotFound:
-      description: Not Found
+      description: |-
+        The conversation or message doesn't exist, or belongs to another end
+        user. The response is the same either way, so a client can't tell
+        whether another end user's conversation exists.
       content:
         application/json:
+          example:
+            type: error
+            status: 404
+            errorType: general
+            message: Conversation not found
           schema:
             $ref: '#/components/schemas/HttpError'
     Conflict:
-      description: Conflict
+      description: The request repeats one the API has already acted on.
       content:
         application/json:
+          example:
+            type: error
+            status: 409
+            errorType: general
+            message: Conflict
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Locked:
+      description: The conversation is already processing a message.
+      content:
+        application/json:
+          example:
+            type: error
+            status: 423
+            errorType: general
+            message: Locked
           schema:
             $ref: '#/components/schemas/HttpError'

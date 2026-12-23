@@ -8,3 +8,6 @@ rules:
   security-defined: off
 
 telemetry: off
+
+openapi:
+  schemaDefinitionsTagName: Schemas

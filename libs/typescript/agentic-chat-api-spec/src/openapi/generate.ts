@@ -22,7 +22,7 @@ for (const apiVersion of allApiVersions()) {
   document.commentBefore = header;
   writeFileSync(
     new URL(`v${apiVersion}.yaml`, outputDirectory),
-    document.toString(),
+    document.toString({ lineWidth: 0 }),
   );
 }
 

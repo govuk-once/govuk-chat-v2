@@ -6,7 +6,11 @@ import { registerSchema } from '../schema-register.ts';
 export const EndUserIdHeader = registerSchema(
   'EndUserIdHeader',
   z.uuid().meta({
-    description: 'A UUID to represent an end user of the client application.',
+    description: dedent`
+      The person using a client, identified by an \`end-user-id\` that the
+      client sends with every request. The API trusts the client to say who
+      the end user is.
+    `,
   }),
 );
 

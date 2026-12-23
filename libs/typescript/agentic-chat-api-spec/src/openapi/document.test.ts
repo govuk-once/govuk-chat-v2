@@ -105,7 +105,7 @@ describe('buildOpenApiDocument', () => {
 
     expect(schemas?.ExampledTestEvent).toHaveProperty(
       'additionalProperties',
-      {},
+      true,
     );
   });
 
