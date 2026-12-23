@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "The events agents send in the agentic chat API"
 readme = "README.md"
 dependencies = [
+    "jsonpointer>=3.12",
     "pydantic>=2.14",
 ]
 

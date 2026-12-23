@@ -65,11 +65,19 @@ from agentic_chat_events import models_for
 
 models = models_for(api_version)
 
-notice = emitter.component_blocks.guardrail_notice("I can't help with that")
-notice.fallback_content = models.TextContent(
-    text="I can't help with that", format="plain"
+sources = emitter.component_blocks.sources_summary(
+    [
+        {
+            "url": "https://www.gov.uk/statutory-sick-pay",
+            "title": "Statutory Sick Pay",
+        }
+    ]
 )
-yield emitter.component_block(notice).model_dump_json()
+sources.fallback_content = models.TextContent(
+    text="Source: [Statutory Sick Pay](https://www.gov.uk/statutory-sick-pay)",
+    format="markdown",
+)
+yield emitter.component_block(sources).model_dump_json()
 ```
 
 ## Development

@@ -8,6 +8,7 @@ export {
   supportedApiVersions,
 } from './api-version-helpers.ts';
 export { buildUrl } from './api-urls.ts';
+export { resolveFallbackContent } from './fallback-content.ts';
 export type { BlockBase } from './schemas/blocks.ts';
 export {
   agentEventSchemas,

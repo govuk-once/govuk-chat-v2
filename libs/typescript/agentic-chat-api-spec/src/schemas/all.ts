@@ -9,6 +9,7 @@ export * from './events/invoke.ts';
 export * from './events/text-block.ts';
 export * from './events/update.ts';
 export * from './feedback.ts';
+export * from './json-pointer.ts';
 export * from './message-inputs.ts';
 export * from './messages.ts';
 export * from './parameters.ts';

@@ -177,6 +177,19 @@ class GuardrailNoticeComponentBlockData(AgentEventModel):
     content: TextContent
 
 
+class GuardrailNoticeComponentBlockFallbackContent(AgentEventModel):
+    """
+    A fixed JSON Pointer to content already in the component's data, so it
+    isn't repeated. A client resolves it against the block.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    type: Literal["jsonPointer"] = "jsonPointer"
+    pointer: Literal["/data/content"] = "/data/content"
+
+
 class GuardrailNoticeComponentBlock(AgentEventModel):
     """
     **Example only:** this component and its data need review before use.
@@ -192,11 +205,10 @@ class GuardrailNoticeComponentBlock(AgentEventModel):
     type: Literal["componentBlock"] = "componentBlock"
     component_block_type: Literal["guardrailNotice"] = "guardrailNotice"
     data: GuardrailNoticeComponentBlockData
-    fallback_content: TextContent | MISSING = MISSING
+    fallback_content: GuardrailNoticeComponentBlockFallbackContent
     """
-    The component as text, for a client that can't render it. The API also
-    makes it into a fallback block for a client on an older API version.
-    Without it, those clients show nothing for the block.
+    A fixed JSON Pointer to content already in the component's data, so it
+    isn't repeated. A client resolves it against the block.
     """
 
 
@@ -205,6 +217,19 @@ class OutOfScopeNoticeComponentBlockData(AgentEventModel):
         extra="forbid",
     )
     content: TextContent
+
+
+class OutOfScopeNoticeComponentBlockFallbackContent(AgentEventModel):
+    """
+    A fixed JSON Pointer to content already in the component's data, so it
+    isn't repeated. A client resolves it against the block.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    type: Literal["jsonPointer"] = "jsonPointer"
+    pointer: Literal["/data/content"] = "/data/content"
 
 
 class OutOfScopeNoticeComponentBlock(AgentEventModel):
@@ -223,11 +248,10 @@ class OutOfScopeNoticeComponentBlock(AgentEventModel):
     type: Literal["componentBlock"] = "componentBlock"
     component_block_type: Literal["outOfScopeNotice"] = "outOfScopeNotice"
     data: OutOfScopeNoticeComponentBlockData
-    fallback_content: TextContent | MISSING = MISSING
+    fallback_content: OutOfScopeNoticeComponentBlockFallbackContent
     """
-    The component as text, for a client that can't render it. The API also
-    makes it into a fallback block for a client on an older API version.
-    Without it, those clients show nothing for the block.
+    A fixed JSON Pointer to content already in the component's data, so it
+    isn't repeated. A client resolves it against the block.
     """
 
 
@@ -248,25 +272,21 @@ class SourcesSummaryComponentBlockData(AgentEventModel):
     ]
 
 
-class SourcesSummaryComponentBlock(AgentEventModel):
+class JsonPointer(AgentEventModel):
     """
-    **Example only:** this component and its data need review before use.
-
-    The web pages used to produce the assistant message.
+    A reference to a value elsewhere, to save repeating it.
     """
 
     model_config = ConfigDict(
         extra="forbid",
     )
-    id: UUID
-    type: Literal["componentBlock"] = "componentBlock"
-    component_block_type: Literal["sourcesSummary"] = "sourcesSummary"
-    data: SourcesSummaryComponentBlockData
-    fallback_content: TextContent | MISSING = MISSING
+    type: Literal["jsonPointer"] = "jsonPointer"
+    pointer: Annotated[
+        str, Field(examples=["/content"], pattern="^(\\/([^/~]|~[01])*)*$")
+    ]
     """
-    The component as text, for a client that can't render it. The API also
-    makes it into a fallback block for a client on an older API version.
-    Without it, those clients show nothing for the block.
+    An [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointer.
+    The field that holds it says which document it's read against.
     """
 
 
@@ -300,6 +320,32 @@ class TextBlockEvent(AgentEventModel):
     )
     type: Literal["textBlockEvent"] = "textBlockEvent"
     block: TextBlock
+
+
+class SourcesSummaryComponentBlock(AgentEventModel):
+    """
+    **Example only:** this component and its data need review before use.
+
+    The web pages used to produce the assistant message.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    id: UUID
+    type: Literal["componentBlock"] = "componentBlock"
+    component_block_type: Literal["sourcesSummary"] = "sourcesSummary"
+    data: SourcesSummaryComponentBlockData
+    fallback_content: (
+        Annotated[TextContent | JsonPointer, Field(discriminator="type")] | MISSING
+    ) = MISSING
+    """
+    The component as text, for a client that can't render it, or a JSON
+    Pointer to text elsewhere in the block, read with the block as the root
+    document.
+    The API also makes it into a fallback block for a client on an older
+    API version. Without it, those clients show nothing for the block.
+    """
 
 
 class ComponentBlockEndedEvent(AgentEventModel):

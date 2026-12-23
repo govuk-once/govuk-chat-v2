@@ -121,6 +121,17 @@ import { buildUrl } from '@govuk-chat-v2/agentic-chat-api-spec';
 const messagesUrl = buildUrl('listMessages', { apiVersion, conversationId });
 ```
 
+Get the text to show in place of a component block, such as to make a fallback
+block, from its `fallbackContent`. If `fallbackContent` is a JSON Pointer, it
+resolves it against the block, as the version's `TextContent`. It's `undefined`
+if the block has none:
+
+```ts
+import { resolveFallbackContent } from '@govuk-chat-v2/agentic-chat-api-spec';
+
+const content = resolveFallbackContent(componentBlock, apiVersion);
+```
+
 ## Development
 
 Check code is suitable for committing with:

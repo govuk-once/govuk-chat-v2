@@ -12,12 +12,15 @@ from agentic_chat_events.events._datamodel.v1 import (
     ComponentBlockStartedEvent,
     GuardrailNoticeComponentBlock,
     GuardrailNoticeComponentBlockData,
+    GuardrailNoticeComponentBlockFallbackContent,
     GuardrailTriggeredUpdateEvent,
     InvokeFailedEvent,
     InvokeStartedEvent,
     InvokeSucceededEvent,
+    JsonPointer,
     OutOfScopeNoticeComponentBlock,
     OutOfScopeNoticeComponentBlockData,
+    OutOfScopeNoticeComponentBlockFallbackContent,
     SourcesSummaryComponentBlock,
     SourcesSummaryComponentBlockData,
     SourcesSummaryComponentBlockDataSource,
@@ -37,13 +40,16 @@ __all__ = [
     "ComponentBlockStartedEvent",
     "GuardrailNoticeComponentBlock",
     "GuardrailNoticeComponentBlockData",
+    "GuardrailNoticeComponentBlockFallbackContent",
     "GuardrailTriggeredUpdateEvent",
     "InvokeFailedEvent",
     "InvokeStartedEvent",
     "InvokeSucceededEvent",
+    "JsonPointer",
     "Models",
     "OutOfScopeNoticeComponentBlock",
     "OutOfScopeNoticeComponentBlockData",
+    "OutOfScopeNoticeComponentBlockFallbackContent",
     "SourcesSummaryComponentBlock",
     "SourcesSummaryComponentBlockData",
     "SourcesSummaryComponentBlockDataSource",
@@ -84,12 +90,19 @@ class Models:
     ComponentBlockStartedEvent = ComponentBlockStartedEvent
     GuardrailNoticeComponentBlock = GuardrailNoticeComponentBlock
     GuardrailNoticeComponentBlockData = GuardrailNoticeComponentBlockData
+    GuardrailNoticeComponentBlockFallbackContent = (
+        GuardrailNoticeComponentBlockFallbackContent
+    )
     GuardrailTriggeredUpdateEvent = GuardrailTriggeredUpdateEvent
     InvokeFailedEvent = InvokeFailedEvent
     InvokeStartedEvent = InvokeStartedEvent
     InvokeSucceededEvent = InvokeSucceededEvent
+    JsonPointer = JsonPointer
     OutOfScopeNoticeComponentBlock = OutOfScopeNoticeComponentBlock
     OutOfScopeNoticeComponentBlockData = OutOfScopeNoticeComponentBlockData
+    OutOfScopeNoticeComponentBlockFallbackContent = (
+        OutOfScopeNoticeComponentBlockFallbackContent
+    )
     SourcesSummaryComponentBlock = SourcesSummaryComponentBlock
     SourcesSummaryComponentBlockData = SourcesSummaryComponentBlockData
     SourcesSummaryComponentBlockDataSource = SourcesSummaryComponentBlockDataSource
