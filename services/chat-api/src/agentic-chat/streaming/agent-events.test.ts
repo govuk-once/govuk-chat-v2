@@ -64,6 +64,20 @@ describe('readAgentEvents', () => {
     );
   });
 
+  it('throws for a known event with an unknown kind of block', async () => {
+    await expect(
+      readEvents({
+        type: 'componentBlockEvent',
+        block: {
+          id: BLOCK_ID,
+          type: 'componentBlock',
+          componentBlockType: 'unknownComponent',
+          data: {},
+        },
+      }),
+    ).rejects.toThrow('invalid componentBlockEvent');
+  });
+
   it.each([
     ['is not JSON', 'private words'],
     ['is not an object', '"private words"'],

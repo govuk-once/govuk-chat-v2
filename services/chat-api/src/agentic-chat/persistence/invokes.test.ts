@@ -6,6 +6,7 @@ import type {
   MessageExchange,
   releaseInvoke,
 } from './invokes.ts';
+import type { MessageBlock } from './agentic-chat-store.ts';
 
 const NOW = new Date('2026-12-18T12:00:00.000Z');
 const NOW_SECONDS = Math.floor(NOW.getTime() / 1000);
@@ -19,16 +20,24 @@ const KEY = {
 };
 const CONVERSATION_PK = `$agentic-chat#conversationid_${KEY.conversationId}`;
 
+function textBlock(): MessageBlock {
+  return {
+    id: crypto.randomUUID(),
+    type: 'textBlock',
+    content: { type: 'textContent', text: 'Hello', format: 'plain' },
+  };
+}
+
 const EXCHANGE: MessageExchange = {
   userMessage: {
     messageId: KEY.userMessageId,
     addedAt: '2026-12-18T11:59:58.000Z',
-    blocks: [{ id: crypto.randomUUID(), type: 'textBlock' }],
+    blocks: [textBlock()],
   },
   assistantMessage: {
     messageId: crypto.randomUUID(),
     addedAt: '2026-12-18T11:59:59.000Z',
-    blocks: [{ id: crypto.randomUUID(), type: 'textBlock' }],
+    blocks: [textBlock()],
   },
 };
 

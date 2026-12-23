@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  apiEventsById,
   DEFAULT_API_VERSION,
+  getApiEventSchema,
+  type ApiEvent,
 } from '@govuk-chat-v2/agentic-chat-api-spec';
 import {
   assistantMessageAdded,
@@ -10,7 +11,6 @@ import {
   invokeStartedEvent,
   serverSentEvent,
   userMessageAdded,
-  type ApiEvent,
 } from './api-events.ts';
 
 const MESSAGE = {
@@ -33,11 +33,9 @@ describe("the API's own events", () => {
     ['invokeStartedEvent', invokeStartedEvent()],
     ['invokeFailedEvent', invokeFailedEvent()],
   ])('builds %s as an event the API emits', (_case, event) => {
-    const schemas = apiEventsById(DEFAULT_API_VERSION).values().toArray();
+    const result = getApiEventSchema(DEFAULT_API_VERSION).safeParse(event);
 
-    expect(schemas.some((schema) => schema.safeParse(event).success)).toBe(
-      true,
-    );
+    expect(result.error).toBeUndefined();
   });
 });
 
