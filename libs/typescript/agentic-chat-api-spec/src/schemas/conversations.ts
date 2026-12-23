@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 import { buildUrl } from '../api-urls.ts';
 import { DEFAULT_API_VERSION } from '../api-versions.ts';
-import { registerSchema } from '../schema-register.ts';
 import {
   exampleAssistantMessageAddedAt,
   exampleConversationId,
@@ -11,14 +10,11 @@ import {
 } from './examples.ts';
 import { BaseRelativeUrl } from './urls.ts';
 
-export const CreateConversationRequest = registerSchema(
-  'CreateConversationRequest',
-  z.strictObject({}),
-);
+export const CreateConversationRequest = z
+  .strictObject({})
+  .meta({ id: 'CreateConversationRequest' });
 
-export const Conversation = registerSchema(
-  'Conversation',
-  z
+export const Conversation = z
     .object({
       id: z.uuid().meta({ examples: [exampleConversationId] }),
       type: z.literal('conversation'),
@@ -53,5 +49,7 @@ export const Conversation = registerSchema(
         ],
       }),
     })
-    .meta({ description: "An end user's conversation with the chat agent." }),
-);
+    .meta({
+      id: 'Conversation',
+      description: "An end user's conversation with the chat agent.",
+    });

@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 import { buildUrl } from '../../api-urls.ts';
 import { DEFAULT_API_VERSION } from '../../api-versions.ts';
-import { registerEventSchema } from '../../schema-register.ts';
 import {
   ASSISTANT_MESSAGE_UPDATE_EVENT,
   GUARDRAIL_TRIGGERED_UPDATE_EVENT,
@@ -31,13 +30,12 @@ const UpdateEventBase = z.object({
 const updateEventTitle = (updateType: string) =>
   `${eventType(UPDATE_EVENT)}: ${updateType}`;
 
-export const UserMessageUpdateEvent = registerEventSchema(
-  USER_MESSAGE_UPDATE_EVENT,
-  UpdateEventBase.extend({
+export const UserMessageUpdateEvent = UpdateEventBase.extend({
     updateType: z.literal('userMessage'),
     messageId: z.uuid(),
     addedAt: UserMessage.shape.addedAt.optional(),
   }).meta({
+    id: USER_MESSAGE_UPDATE_EVENT,
     title: updateEventTitle('userMessage'),
     description: dedent`
       What the server knows about the user message, such as its id, so the
@@ -51,13 +49,9 @@ export const UserMessageUpdateEvent = registerEventSchema(
         addedAt: exampleUserMessageAddedAt,
       },
     ],
-  }),
-  { emittedBy: ['api'] },
-);
+  });
 
-export const AssistantMessageUpdateEvent = registerEventSchema(
-  ASSISTANT_MESSAGE_UPDATE_EVENT,
-  UpdateEventBase.extend({
+export const AssistantMessageUpdateEvent = UpdateEventBase.extend({
     updateType: z.literal('assistantMessage'),
     messageId: z.uuid(),
     addedAt: AssistantMessage.shape.addedAt.optional(),
@@ -68,6 +62,7 @@ export const AssistantMessageUpdateEvent = registerEventSchema(
       `,
     }),
   }).meta({
+    id: ASSISTANT_MESSAGE_UPDATE_EVENT,
     title: updateEventTitle('assistantMessage'),
     description: dedent`
       What the server knows about the assistant message, such as its id, so
@@ -86,13 +81,9 @@ export const AssistantMessageUpdateEvent = registerEventSchema(
         }),
       },
     ],
-  }),
-  { emittedBy: ['api'] },
-);
+  });
 
-export const GuardrailTriggeredUpdateEvent = registerEventSchema(
-  GUARDRAIL_TRIGGERED_UPDATE_EVENT,
-  UpdateEventBase.extend({
+export const GuardrailTriggeredUpdateEvent = UpdateEventBase.extend({
     updateType: z.literal('guardrailTriggered'),
     source: z.enum(['userMessage', 'assistantMessage']).meta({
       description: 'Whose message triggered the guardrail.',
@@ -108,6 +99,7 @@ export const GuardrailTriggeredUpdateEvent = registerEventSchema(
         `,
       }),
   }).meta({
+    id: GUARDRAIL_TRIGGERED_UPDATE_EVENT,
     title: updateEventTitle('guardrailTriggered'),
     description:
       "A guardrail was triggered by the end user's or the assistant's message.",
@@ -119,5 +111,4 @@ export const GuardrailTriggeredUpdateEvent = registerEventSchema(
         clearAssistantMessage: true,
       },
     ],
-  }),
-);
+  });

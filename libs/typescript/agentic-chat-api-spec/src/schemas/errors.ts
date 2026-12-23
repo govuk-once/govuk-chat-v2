@@ -1,9 +1,7 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
-import { registerSchema } from '../schema-register.ts';
-
-// Not registered: each kind of error extends it with its own errorType.
+// Has no id: each kind of error extends it with its own errorType.
 const HttpErrorBase = z.object({
   type: z.literal('error'),
   status: z
@@ -26,13 +24,12 @@ const HttpErrorBase = z.object({
   }),
 });
 
-export const HttpError = registerSchema(
-  'HttpError',
-  HttpErrorBase.extend({
+export const HttpError = HttpErrorBase.extend({
     errorType: z.literal('general').meta({
       description: 'An error with nothing more to it than its message.',
     }),
   }).meta({
+    id: 'HttpError',
     description: 'The JSON body of an HTTP error response.',
     examples: [
       {
@@ -42,15 +39,12 @@ export const HttpError = registerSchema(
         message: 'Conversation not found',
       },
     ],
-  }),
-);
+  });
 
 // TODO: at point of implementing this schema, consider decoupling error from
 // Zod structure. Its errors are only keyed by top-level field, so an error in
 // a nested field or array item loses the path that says where it is.
-export const HttpValidationError = registerSchema(
-  'HttpValidationError',
-  HttpErrorBase.extend({
+export const HttpValidationError = HttpErrorBase.extend({
     errorType: z.literal('validation').meta({
       description: 'Invalid input, with the problems set out in `details`.',
     }),
@@ -64,6 +58,7 @@ export const HttpValidationError = registerSchema(
       }),
     }),
   }).meta({
+    id: 'HttpValidationError',
     description: dedent`
       The JSON body of an HTTP error response for invalid input, with the
       problems set out in \`details\`.
@@ -82,5 +77,4 @@ export const HttpValidationError = registerSchema(
         },
       },
     ],
-  }),
-);
+  });

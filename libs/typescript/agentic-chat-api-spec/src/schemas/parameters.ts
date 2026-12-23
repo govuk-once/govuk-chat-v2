@@ -1,38 +1,28 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
-import { registerSchema } from '../schema-register.ts';
-
-export const EndUserIdHeader = registerSchema(
-  'EndUserIdHeader',
-  z.uuid().meta({
+export const EndUserIdHeader = z.uuid().meta({
+    id: 'EndUserIdHeader',
     description: dedent`
       The person using a client, identified by an \`end-user-id\` that the
       client sends with every request. The API trusts the client to say who
       the end user is.
     `,
-  }),
-);
+  });
 
-export const ConversationIdPath = registerSchema(
-  'ConversationIdPath',
-  z.uuid(),
-);
+export const ConversationIdPath = z.uuid().meta({ id: 'ConversationIdPath' });
 
-export const MessageIdPath = registerSchema('MessageIdPath', z.uuid());
+export const MessageIdPath = z.uuid().meta({ id: 'MessageIdPath' });
 
-export const CursorQuery = registerSchema(
-  'CursorQuery',
-  z.base64url().meta({
+export const CursorQuery = z.base64url().meta({
+    id: 'CursorQuery',
     description: dedent`
       A server side generated pagination key, from \`earlierMessagesUrl\` or
       \`laterMessagesUrl\`. Without one, the page returns just the latest
       messages.
     `,
-  }),
-);
+  });
 
-export const ConversationPathParameters = registerSchema(
-  'ConversationPathParameters',
-  z.object({ conversationId: ConversationIdPath }),
-);
+export const ConversationPathParameters = z
+  .object({ conversationId: ConversationIdPath })
+  .meta({ id: 'ConversationPathParameters' });

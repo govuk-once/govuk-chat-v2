@@ -1,7 +1,6 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
-import { registerEventSchema } from '../../schema-register.ts';
 import {
   COMPONENT_BLOCK_STARTED_EVENT,
   COMPONENT_BLOCK_SNAPSHOT_EVENT,
@@ -26,9 +25,7 @@ const exampleBlock = {
   },
 };
 
-export const ComponentBlockStartedEvent = registerEventSchema(
-  COMPONENT_BLOCK_STARTED_EVENT,
-  z
+export const ComponentBlockStartedEvent = z
     .object({
       type: z.literal(eventType(COMPONENT_BLOCK_STARTED_EVENT)),
       blockId: z.uuid(),
@@ -39,6 +36,7 @@ export const ComponentBlockStartedEvent = registerEventSchema(
       ),
     })
     .meta({
+      id: COMPONENT_BLOCK_STARTED_EVENT,
       description: dedent`
         A component block has started streaming. Its \`componentBlockType\`
         says which component it is, before the data arrives as snapshots. A
@@ -52,12 +50,9 @@ export const ComponentBlockStartedEvent = registerEventSchema(
           componentBlockType: 'sourcesSummary',
         },
       ],
-    }),
-);
+    });
 
-export const ComponentBlockSnapshotEvent = registerEventSchema(
-  COMPONENT_BLOCK_SNAPSHOT_EVENT,
-  z
+export const ComponentBlockSnapshotEvent = z
     .object({
       type: z.literal(eventType(COMPONENT_BLOCK_SNAPSHOT_EVENT)),
       blockId: z.uuid(),
@@ -69,6 +64,7 @@ export const ComponentBlockSnapshotEvent = registerEventSchema(
       }),
     })
     .meta({
+      id: COMPONENT_BLOCK_SNAPSHOT_EVENT,
       description: "A streamed component block's data so far.",
       examples: [
         {
@@ -81,18 +77,16 @@ export const ComponentBlockSnapshotEvent = registerEventSchema(
           },
         },
       ],
-    }),
-);
+    });
 
-export const ComponentBlockEndedEvent = registerEventSchema(
-  COMPONENT_BLOCK_ENDED_EVENT,
-  z
+export const ComponentBlockEndedEvent = z
     .object({
       type: z.literal(eventType(COMPONENT_BLOCK_ENDED_EVENT)),
       blockId: z.uuid(),
       block: ComponentBlock,
     })
     .meta({
+      id: COMPONENT_BLOCK_ENDED_EVENT,
       description: dedent`
         A streamed component block is complete, carrying the whole, valid
         block. A client can use it to end any loading state.
@@ -104,19 +98,15 @@ export const ComponentBlockEndedEvent = registerEventSchema(
           block: exampleBlock,
         },
       ],
-    }),
-);
+    });
 
-export const ComponentBlockEvent = registerEventSchema(
-  COMPONENT_BLOCK_EVENT,
-  z
+export const ComponentBlockEvent = z
     .object({
       type: z.literal(eventType(COMPONENT_BLOCK_EVENT)),
       block: ComponentBlock,
     })
     .meta({
-      description:
-        'A whole component block, sent at once rather than streamed.',
+      id: COMPONENT_BLOCK_EVENT,
+      description: 'A whole component block, sent at once rather than streamed.',
       examples: [{ type: 'componentBlockEvent', block: exampleBlock }],
-    }),
-);
+    });

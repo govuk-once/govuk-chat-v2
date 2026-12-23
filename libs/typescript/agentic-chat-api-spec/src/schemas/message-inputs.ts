@@ -1,9 +1,7 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
-import { registerSchema } from '../schema-register.ts';
-
-// Not registered: each input extends it with its own type.
+// Has no id: each input extends it with its own type.
 const MessageInputBase = z.strictObject({
   idempotencyKey: z
     .uuid()
@@ -16,9 +14,7 @@ const MessageInputBase = z.strictObject({
     }),
 });
 
-export const TextInput = registerSchema(
-  'TextInput',
-  MessageInputBase.extend({
+export const TextInput = MessageInputBase.extend({
     type: z.literal('textInput'),
     // An arbitrary limit, to stop infinitely large messages.
     content: z
@@ -29,16 +25,15 @@ export const TextInput = registerSchema(
     format: z.literal('plain').default('plain').meta({
       description: 'How the content is formatted. Only plain text for now.',
     }),
-  }).meta({ description: 'Free text the end user typed.' }),
-);
+  }).meta({ id: 'TextInput', description: 'Free text the end user typed.' });
 
-export const CreateMessageRequest = registerSchema(
-  'CreateMessageRequest',
-  z.discriminatedUnion('type', [TextInput]).meta({
+export const CreateMessageRequest = z
+  .discriminatedUnion('type', [TextInput])
+  .meta({
+    id: 'CreateMessageRequest',
     description: dedent`
       What the end user sends as a message. Only text for now. Later versions
       may add other kinds of input, such as answers to a component, uploads,
       or a combination.
     `,
-  }),
-);
+  });

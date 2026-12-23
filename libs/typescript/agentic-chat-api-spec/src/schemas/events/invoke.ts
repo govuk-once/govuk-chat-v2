@@ -1,7 +1,6 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
-import { registerEventSchema } from '../../schema-register.ts';
 import {
   INVOKE_STARTED_EVENT,
   INVOKE_SUCCEEDED_EVENT,
@@ -11,9 +10,7 @@ import {
 import { exampleInvokeId } from '../examples.ts';
 import { TextContent } from '../text.ts';
 
-export const InvokeStartedEvent = registerEventSchema(
-  INVOKE_STARTED_EVENT,
-  z
+export const InvokeStartedEvent = z
     .object({
       type: z.literal(eventType(INVOKE_STARTED_EVENT)),
       invokeId: z
@@ -27,6 +24,7 @@ export const InvokeStartedEvent = registerEventSchema(
         }),
     })
     .meta({
+      id: INVOKE_STARTED_EVENT,
       description: "The agent has been invoked with the user's message.",
       examples: [
         {
@@ -34,20 +32,17 @@ export const InvokeStartedEvent = registerEventSchema(
           invokeId: exampleInvokeId,
         },
       ],
-    }),
-);
+    });
 
-export const InvokeSucceededEvent = registerEventSchema(
-  INVOKE_SUCCEEDED_EVENT,
-  z.object({ type: z.literal(eventType(INVOKE_SUCCEEDED_EVENT)) }).meta({
+export const InvokeSucceededEvent = z
+  .object({ type: z.literal(eventType(INVOKE_SUCCEEDED_EVENT)) })
+  .meta({
+    id: INVOKE_SUCCEEDED_EVENT,
     description: "The agent's invocation succeeded.",
     examples: [{ type: 'invokeSucceededEvent' }],
-  }),
-);
+  });
 
-export const InvokeFailedEvent = registerEventSchema(
-  INVOKE_FAILED_EVENT,
-  z
+export const InvokeFailedEvent = z
     .object({
       type: z.literal(eventType(INVOKE_FAILED_EVENT)),
       reason: z
@@ -64,6 +59,7 @@ export const InvokeFailedEvent = registerEventSchema(
       }),
     })
     .meta({
+      id: INVOKE_FAILED_EVENT,
       description: 'The agent invocation failed and user needs informing.',
       examples: [
         {
@@ -76,5 +72,4 @@ export const InvokeFailedEvent = registerEventSchema(
           },
         },
       ],
-    }),
-);
+    });

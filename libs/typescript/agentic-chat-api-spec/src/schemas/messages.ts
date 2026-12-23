@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 import { buildUrl } from '../api-urls.ts';
 import { DEFAULT_API_VERSION } from '../api-versions.ts';
-import { registerSchema } from '../schema-register.ts';
 import { Block, TextBlock } from './blocks.ts';
 import { Feedback } from './feedback.ts';
 import {
@@ -22,9 +21,7 @@ const exampleMessagesUrl = buildUrl('listMessages', {
   conversationId: exampleConversationId,
 });
 
-export const UserMessage = registerSchema(
-  'UserMessage',
-  z
+export const UserMessage = z
     .object({
       id: z.uuid().meta({ examples: [exampleUserMessageId] }),
       type: z.literal('message'),
@@ -45,13 +42,11 @@ export const UserMessage = registerSchema(
         .min(1),
     })
     .meta({
+      id: 'UserMessage',
       description: 'A message the end user sent.',
-    }),
-);
+    });
 
-export const AssistantMessage = registerSchema(
-  'AssistantMessage',
-  z
+export const AssistantMessage = z
     .object({
       id: z.uuid().meta({ examples: [exampleAssistantMessageId] }),
       type: z.literal('message'),
@@ -77,24 +72,22 @@ export const AssistantMessage = registerSchema(
       }),
     })
     .meta({
+      id: 'AssistantMessage',
       description: "A message from the assistant, GOV.UK Chat's AI agent.",
-    }),
-);
+    });
 
-export const Message = registerSchema(
-  'Message',
-  z.discriminatedUnion('messageType', [UserMessage, AssistantMessage]).meta({
+export const Message = z
+  .discriminatedUnion('messageType', [UserMessage, AssistantMessage])
+  .meta({
+    id: 'Message',
     description: dedent`
       A message in a conversation, told apart by who sent it in
       \`messageType\`. Later versions may add other senders, such as system
       messages or human assistants.
     `,
-  }),
-);
+  });
 
-export const MessagesPage = registerSchema(
-  'MessagesPage',
-  z
+export const MessagesPage = z
     .object({
       type: z.literal('messagesPage'),
       messages: z.array(Message).max(100),
@@ -112,12 +105,10 @@ export const MessagesPage = registerSchema(
           The base relative URL to the page after this one, absent at the latest
           message.
         `,
-        examples: [
-          `${exampleMessagesUrl}?cursor=${exampleLaterMessagesCursor}`,
-        ],
+        examples: [`${exampleMessagesUrl}?cursor=${exampleLaterMessagesCursor}`],
       }),
     })
     .meta({
+      id: 'MessagesPage',
       description: "Up to 100 of a conversation's messages, oldest first.",
-    }),
-);
+    });

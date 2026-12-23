@@ -1,23 +1,17 @@
 import { z } from 'zod';
 
-import { registerSchema } from '../schema-register.ts';
 import { exampleFeedbackCreatedAt } from './examples.ts';
 
-export const Reaction = registerSchema(
-  'Reaction',
-  z.enum(['positive', 'negative']).meta({
+export const Reaction = z.enum(['positive', 'negative']).meta({
+    id: 'Reaction',
     description: 'How the end user rated the assistant message.',
-  }),
-);
+  });
 
-export const CreateFeedbackRequest = registerSchema(
-  'CreateFeedbackRequest',
-  z.strictObject({ reaction: Reaction }),
-);
+export const CreateFeedbackRequest = z
+  .strictObject({ reaction: Reaction })
+  .meta({ id: 'CreateFeedbackRequest' });
 
-export const Feedback = registerSchema(
-  'Feedback',
-  z
+export const Feedback = z
     .object({
       type: z.literal('feedback'),
       reaction: Reaction,
@@ -27,6 +21,6 @@ export const Feedback = registerSchema(
       }),
     })
     .meta({
+      id: 'Feedback',
       description: "The end user's reaction to an assistant message.",
-    }),
-);
+    });
