@@ -177,58 +177,11 @@ class GuardrailNoticeComponentBlockData(AgentEventModel):
     content: TextContent
 
 
-class GuardrailNoticeComponentBlock(AgentEventModel):
-    """
-    **Example only:** this component and its data need review before use.
-
-    A notice that a guardrail blocked the end user's message or the
-    assistant's.
-    """
-
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    id: UUID
-    type: Literal["componentBlock"] = "componentBlock"
-    component_block_type: Literal["guardrailNotice"] = "guardrailNotice"
-    data: GuardrailNoticeComponentBlockData
-    fallback_content: TextContent | MISSING = MISSING
-    """
-    The component as text, for a client that can't render it. The API also
-    makes it into a fallback block for a client on an older API version.
-    Without it, those clients show nothing for the block.
-    """
-
-
 class OutOfScopeNoticeComponentBlockData(AgentEventModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     content: TextContent
-
-
-class OutOfScopeNoticeComponentBlock(AgentEventModel):
-    """
-    **Example only:** this component and its data need review before use.
-
-    A notice that the end user's message is outside what GOV.UK Chat can
-    help with. It's only worth a component if it's shown differently to
-    text; otherwise a text block would do.
-    """
-
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    id: UUID
-    type: Literal["componentBlock"] = "componentBlock"
-    component_block_type: Literal["outOfScopeNotice"] = "outOfScopeNotice"
-    data: OutOfScopeNoticeComponentBlockData
-    fallback_content: TextContent | MISSING = MISSING
-    """
-    The component as text, for a client that can't render it. The API also
-    makes it into a fallback block for a client on an older API version.
-    Without it, those clients show nothing for the block.
-    """
 
 
 class SourcesSummaryComponentBlockDataSource(AgentEventModel):
@@ -248,25 +201,21 @@ class SourcesSummaryComponentBlockData(AgentEventModel):
     ]
 
 
-class SourcesSummaryComponentBlock(AgentEventModel):
+class JsonPointer(AgentEventModel):
     """
-    **Example only:** this component and its data need review before use.
-
-    The web pages used to produce the assistant message.
+    A reference to a value elsewhere, to save repeating it.
     """
 
     model_config = ConfigDict(
         extra="forbid",
     )
-    id: UUID
-    type: Literal["componentBlock"] = "componentBlock"
-    component_block_type: Literal["sourcesSummary"] = "sourcesSummary"
-    data: SourcesSummaryComponentBlockData
-    fallback_content: TextContent | MISSING = MISSING
+    type: Literal["jsonPointer"] = "jsonPointer"
+    pointer: Annotated[
+        str, Field(examples=["/content"], pattern="^(\\/([^/~]|~[01])*)*$")
+    ]
     """
-    The component as text, for a client that can't render it. The API also
-    makes it into a fallback block for a client on an older API version.
-    Without it, those clients show nothing for the block.
+    An [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointer.
+    The field that holds it says which document it's read against.
     """
 
 
@@ -300,6 +249,87 @@ class TextBlockEvent(AgentEventModel):
     )
     type: Literal["textBlockEvent"] = "textBlockEvent"
     block: TextBlock
+
+
+class GuardrailNoticeComponentBlock(AgentEventModel):
+    """
+    **Example only:** this component and its data need review before use.
+
+    A notice that a guardrail blocked the end user's message or the
+    assistant's.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    id: UUID
+    type: Literal["componentBlock"] = "componentBlock"
+    component_block_type: Literal["guardrailNotice"] = "guardrailNotice"
+    data: GuardrailNoticeComponentBlockData
+    fallback_content: (
+        Annotated[TextContent | JsonPointer, Field(discriminator="type")] | MISSING
+    ) = MISSING
+    """
+    The component as text, for a client that can't render it, or a JSON
+    Pointer to text elsewhere in the block, read with the block as the root
+    document.
+    The API also makes it into a fallback block for a client on an older
+    API version. Without it, those clients show nothing for the block.
+    """
+
+
+class OutOfScopeNoticeComponentBlock(AgentEventModel):
+    """
+    **Example only:** this component and its data need review before use.
+
+    A notice that the end user's message is outside what GOV.UK Chat can
+    help with. It's only worth a component if it's shown differently to
+    text; otherwise a text block would do.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    id: UUID
+    type: Literal["componentBlock"] = "componentBlock"
+    component_block_type: Literal["outOfScopeNotice"] = "outOfScopeNotice"
+    data: OutOfScopeNoticeComponentBlockData
+    fallback_content: (
+        Annotated[TextContent | JsonPointer, Field(discriminator="type")] | MISSING
+    ) = MISSING
+    """
+    The component as text, for a client that can't render it, or a JSON
+    Pointer to text elsewhere in the block, read with the block as the root
+    document.
+    The API also makes it into a fallback block for a client on an older
+    API version. Without it, those clients show nothing for the block.
+    """
+
+
+class SourcesSummaryComponentBlock(AgentEventModel):
+    """
+    **Example only:** this component and its data need review before use.
+
+    The web pages used to produce the assistant message.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    id: UUID
+    type: Literal["componentBlock"] = "componentBlock"
+    component_block_type: Literal["sourcesSummary"] = "sourcesSummary"
+    data: SourcesSummaryComponentBlockData
+    fallback_content: (
+        Annotated[TextContent | JsonPointer, Field(discriminator="type")] | MISSING
+    ) = MISSING
+    """
+    The component as text, for a client that can't render it, or a JSON
+    Pointer to text elsewhere in the block, read with the block as the root
+    document.
+    The API also makes it into a fallback block for a client on an older
+    API version. Without it, those clients show nothing for the block.
+    """
 
 
 class ComponentBlockEndedEvent(AgentEventModel):

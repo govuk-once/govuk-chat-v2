@@ -16,6 +16,7 @@ from agentic_chat_events.events._datamodel.v1 import (
     InvokeFailedEvent,
     InvokeStartedEvent,
     InvokeSucceededEvent,
+    JsonPointer,
     OutOfScopeNoticeComponentBlock,
     OutOfScopeNoticeComponentBlockData,
     SourcesSummaryComponentBlock,
@@ -41,6 +42,7 @@ __all__ = [
     "InvokeFailedEvent",
     "InvokeStartedEvent",
     "InvokeSucceededEvent",
+    "JsonPointer",
     "Models",
     "OutOfScopeNoticeComponentBlock",
     "OutOfScopeNoticeComponentBlockData",
@@ -88,6 +90,7 @@ class Models:
     InvokeFailedEvent = InvokeFailedEvent
     InvokeStartedEvent = InvokeStartedEvent
     InvokeSucceededEvent = InvokeSucceededEvent
+    JsonPointer = JsonPointer
     OutOfScopeNoticeComponentBlock = OutOfScopeNoticeComponentBlock
     OutOfScopeNoticeComponentBlockData = OutOfScopeNoticeComponentBlockData
     SourcesSummaryComponentBlock = SourcesSummaryComponentBlock
