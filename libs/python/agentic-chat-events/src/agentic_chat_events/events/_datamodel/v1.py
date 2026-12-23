@@ -136,7 +136,9 @@ class GuardrailTriggeredUpdateEvent(AgentEventModel):
     """
     clear_assistant_message: bool | MISSING = MISSING
     """
-    Whether to clear the assistant message streamed so far.
+    Whether to clear the assistant message streamed so far. Clearing it
+    ends any block still streaming, so any later events for one are
+    ignored.
     """
 
 
