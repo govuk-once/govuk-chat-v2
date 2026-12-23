@@ -204,3 +204,7 @@ or endpoint, and commit the result:
 ```
 ./scripts/generate-openapi-specs.sh
 ```
+
+## Further docs
+
+- [Creating a new API version](docs/creating-a-new-api-version.md)
