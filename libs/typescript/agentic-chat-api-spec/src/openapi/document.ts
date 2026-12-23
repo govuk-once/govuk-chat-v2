@@ -200,7 +200,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             `,
             requestParams: {
               path: schema('ConversationPathParameters'),
-              query: z.object({ cursor: schema('CursorQuery').optional() }),
+              query: schema('ListMessagesQueryParameters'),
               header: commonHeaderParameters,
             },
             responses: {
@@ -318,10 +318,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
               until it has feedback.
             `,
             requestParams: {
-              path: z.object({
-                messageId: schema('MessageIdPath'),
-                conversationId: schema('ConversationIdPath'),
-              }),
+              path: schema('MessagePathParameters'),
               header: commonHeaderParameters,
             },
             requestBody: {
