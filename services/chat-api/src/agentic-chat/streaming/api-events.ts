@@ -46,9 +46,7 @@ export function feedbackUrlAdded(
     updateType: 'assistantMessage',
     messageId,
     feedbackUrl: buildUrl('createFeedback', {
-      apiVersion,
-      conversationId,
-      messageId,
+      path: { apiVersion, conversationId, messageId },
     }),
   };
 }

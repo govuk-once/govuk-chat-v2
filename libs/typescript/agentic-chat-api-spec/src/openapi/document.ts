@@ -2,7 +2,7 @@ import dedent from 'dedent';
 import { z } from 'zod';
 import { createDocument } from 'zod-openapi';
 
-import { pathTemplate, type RouteKey } from '../api-urls.ts';
+import { ROUTES, pathTemplate, type RouteKey } from '../api-urls.ts';
 import { apiVersionStatus, apiVersionSummary } from '../api-version-helpers.ts';
 import { API_VERSION_STATUSES } from '../api-version-statuses.ts';
 import type { ApiVersion } from '../api-versions.ts';
@@ -166,7 +166,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
             description:
               'Returns a conversation, with the URL of its messages.',
             requestParams: {
-              path: schema('ConversationPathParameters'),
+              path: schema(ROUTES.showConversation.pathParameters),
               header: commonHeaderParameters,
             },
             responses: {
@@ -199,8 +199,8 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
               are, rather than build its own, as their cursors are opaque.
             `,
             requestParams: {
-              path: schema('ConversationPathParameters'),
-              query: schema('ListMessagesQueryParameters'),
+              path: schema(ROUTES.listMessages.pathParameters),
+              query: schema(ROUTES.listMessages.queryParameters),
               header: commonHeaderParameters,
             },
             responses: {
@@ -275,7 +275,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
               \`idempotencyKey\`.
             `,
             requestParams: {
-              path: schema('ConversationPathParameters'),
+              path: schema(ROUTES.createMessage.pathParameters),
               header: commonHeaderParameters,
             },
             requestBody: {
@@ -318,7 +318,7 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
               until it has feedback.
             `,
             requestParams: {
-              path: schema('MessagePathParameters'),
+              path: schema(ROUTES.createFeedback.pathParameters),
               header: commonHeaderParameters,
             },
             requestBody: {

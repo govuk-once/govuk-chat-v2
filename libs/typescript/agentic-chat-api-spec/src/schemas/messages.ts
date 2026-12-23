@@ -1,25 +1,19 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
-import { buildUrl } from '../api-urls.ts';
-import { DEFAULT_API_VERSION } from '../api-versions.ts';
 import { Block, TextBlock } from './blocks.ts';
 import { Feedback } from './feedback.ts';
 import {
   exampleAssistantMessageAddedAt,
-  exampleConversationId,
   exampleAssistantMessageId,
   exampleUserMessageId,
   exampleUserMessageAddedAt,
   exampleEarlierMessagesCursor,
   exampleLaterMessagesCursor,
+  exampleMessagesUrl,
+  exampleFeedbackUrl,
 } from './examples.ts';
 import { BaseRelativeUrl } from './urls.ts';
-
-const exampleMessagesUrl = buildUrl('listMessages', {
-  apiVersion: DEFAULT_API_VERSION,
-  conversationId: exampleConversationId,
-});
 
 export const UserMessage = z
   .object({
@@ -62,13 +56,7 @@ export const AssistantMessage = z
         The base relative URL to give feedback on the message, absent once it
         has feedback.
       `,
-      examples: [
-        buildUrl('createFeedback', {
-          apiVersion: DEFAULT_API_VERSION,
-          conversationId: exampleConversationId,
-          messageId: exampleAssistantMessageId,
-        }),
-      ],
+      examples: [exampleFeedbackUrl],
     }),
   })
   .meta({

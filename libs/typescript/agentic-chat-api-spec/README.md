@@ -97,12 +97,16 @@ const result = getAgentEventSchema(apiVersion).safeParse(data);
 
 Build a URL to give a client, such as a conversation's `messagesUrl`, by its
 route key, the `operationId` its OpenAPI document gives. Build it in the
-version the client asked for:
+version the client asked for. Its `path` and `query` are typed by the route's
+parameters:
 
 ```ts
 import { buildUrl } from '@govuk-chat-v2/agentic-chat-api-spec';
 
-const messagesUrl = buildUrl('listMessages', { apiVersion, conversationId });
+const earlierMessagesUrl = buildUrl('listMessages', {
+  path: { apiVersion, conversationId },
+  query: { cursor },
+});
 ```
 
 Get the text to show in place of a component block, such as to make a fallback
