@@ -55,31 +55,3 @@ function definitionOf(apiVersion: ApiVersion) {
   }
   return definition;
 }
-
-// TODO: narrow the return type to the versions in the range once there's a
-// second version. As ApiVersion[], a schema registered with it is typed as
-// being in every version, so getSchema's types allow other versions' schemas.
-export function apiVersionRange({
-  first,
-  last,
-}: {
-  first?: ApiVersion;
-  last?: ApiVersion;
-}): ApiVersion[] {
-  const versions = allApiVersions();
-  const start = first === undefined ? 0 : positionOf(versions, first);
-  const end =
-    last === undefined ? versions.length - 1 : positionOf(versions, last);
-  if (start > end) {
-    throw new RangeError(`API version ${first} is later than ${last}`);
-  }
-  return versions.slice(start, end + 1);
-}
-
-function positionOf(versions: ApiVersion[], version: ApiVersion): number {
-  const position = versions.indexOf(version);
-  if (position === -1) {
-    throw new RangeError(`Unsupported API version: ${version}`);
-  }
-  return position;
-}
