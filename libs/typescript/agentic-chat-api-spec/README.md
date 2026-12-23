@@ -1,9 +1,5 @@
 # Agentic Chat API Spec
 
-> [!WARNING]
-> This is an experimental idea. The API may change at any time, and may never
-> be used.
-
 The Agentic Chat API is how a client, such as the GOV.UK app, talks to
 GOV.UK Chat on behalf of its end users: starting conversations, sending
 messages and receiving the assistant's replies as a stream.

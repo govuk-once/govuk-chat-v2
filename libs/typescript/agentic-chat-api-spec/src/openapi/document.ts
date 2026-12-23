@@ -73,9 +73,9 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
       info: {
         title: 'GOV.UK Chat - Agentic Chat API',
         description: dedent`
-          An experimental API for GOV.UK Chat v2, exploring an alternative to
-          AG-UI. It takes inspiration from AG-UI, but is stateful, and gives
-          clients a tight contract tailored to GOV.UK Chat.
+          An API for GOV.UK Chat v2. It takes inspiration from AG-UI, but is
+          stateful, and gives clients a tight contract tailored to GOV.UK
+          Chat.
 
           ## Versioning
 

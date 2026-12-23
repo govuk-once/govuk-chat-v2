@@ -141,13 +141,10 @@ below the limit again.
 
 ## Agentic chat API
 
-> [!WARNING]
-> An experimental replacement for the AG-UI endpoints above, which may
-> change at any time.
-
-The [agentic chat API](../../libs/typescript/agentic-chat-api-spec/README.md)
-is served under `/agentic-chat/v{version}`, such as `/agentic-chat/v1`, from
-the schemas in its spec library, with a route for each supported version.
+The [agentic chat API](../../libs/typescript/agentic-chat-api-spec/README.md),
+a replacement for the AG-UI endpoints above, is served under
+`/agentic-chat/v{version}`, such as `/agentic-chat/v1`, from the schemas in
+its spec library, with a route for each supported version.
 Errors have the body that library's `HttpError` and `HttpValidationError`
 schemas describe, except for those API Gateway returns itself: `429` has the
 chat API's body, while `401`, and the `403` for a path with no route, such as
