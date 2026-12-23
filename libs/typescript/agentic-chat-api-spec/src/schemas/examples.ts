@@ -16,3 +16,10 @@ export const exampleComponentBlockId = '2d4e6f80-1a2b-4c3d-9e4f-5a6b7c8d9e0f';
 export const exampleUserMessageAddedAt = '2026-12-14T10:15:30Z';
 export const exampleAssistantMessageAddedAt = '2026-12-14T10:15:32Z';
 export const exampleFeedbackCreatedAt = '2026-12-14T10:16:05Z';
+
+// Encoded like the Chat API's TurnCursor: base64url JSON of a direction and
+// the createdAt and id of the message at the edge of the page.
+export const exampleEarlierMessagesCursor =
+  'eyJkaXJlY3Rpb24iOiJiZWZvcmUiLCJjcmVhdGVkQXQiOiIyMDI2LTEyLTE0VDEwOjE1OjMwWiIsInR1cm5JZCI6IjRjOGUyYTZmLTFkM2ItNGE1Yy05ZTdmLTBiMmQ0ZjZhOGMxZSJ9';
+export const exampleLaterMessagesCursor =
+  'eyJkaXJlY3Rpb24iOiJhZnRlciIsImNyZWF0ZWRBdCI6IjIwMjYtMTItMTRUMTA6MTU6MzJaIiwidHVybklkIjoiOWE3YzNlMjEtNWI0ZC00ZjZhLThjMWUtMmQzZjRhNWI2YzdkIn0';

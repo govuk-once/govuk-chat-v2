@@ -1002,14 +1002,14 @@ components:
             The base relative URL to the page before this one, absent at the start
             of the conversation.
           examples:
-            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages?cursor=lSpoiH8efZSbQb3v7NxWhjtI
+            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages?cursor=eyJkaXJlY3Rpb24iOiJiZWZvcmUiLCJjcmVhdGVkQXQiOiIyMDI2LTEyLTE0VDEwOjE1OjMwWiIsInR1cm5JZCI6IjRjOGUyYTZmLTFkM2ItNGE1Yy05ZTdmLTBiMmQ0ZjZhOGMxZSJ9
           $ref: '#/components/schemas/BaseRelativeUrl'
         laterMessagesUrl:
           description: |-
             The base relative URL to the page after this one, absent at the latest
             message.
           examples:
-            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages?cursor=lGwp7nJThnF5oCfYVficZi83
+            - /agentic-chat/v1/conversations/5e2d1c0b-3a4f-4e6d-9b8c-7a6f5e4d3c2b/messages?cursor=eyJkaXJlY3Rpb24iOiJhZnRlciIsImNyZWF0ZWRBdCI6IjIwMjYtMTItMTRUMTA6MTU6MzJaIiwidHVybklkIjoiOWE3YzNlMjEtNWI0ZC00ZjZhLThjMWUtMmQzZjRhNWI2YzdkIn0
           $ref: '#/components/schemas/BaseRelativeUrl'
       required:
         - type
