@@ -1,5 +1,5 @@
 import type { MiddlewareObj, Request } from '@middy/core';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { logger } from '../logging/logger.ts';
 
 // What z.flattenError gives, with messages as strings. ReturnType would take
@@ -34,18 +34,25 @@ export function buildJsonErrorResponse(
   };
 }
 
+// The part of a request that's validated, by OpenAPI's names for where a
+// parameter is.
+export type RequestPart = 'path' | 'query' | 'header' | 'body';
+
 // How an API shapes its error bodies, so the chat API and the agentic chat
 // API, whose bodies differ, can share the middleware that rejects requests.
 export interface ErrorResponses {
   general: (statusCode: number, message: string) => JsonErrorResponse;
-  validation: (details: FlattenedError) => JsonErrorResponse;
+  validation: (error: z.ZodError, part: RequestPart) => JsonErrorResponse;
 }
 
 export const chatApiErrorResponses: ErrorResponses = {
   general: (statusCode, message) =>
     buildJsonErrorResponse(statusCode, { error: message }),
-  validation: (details) =>
-    buildJsonErrorResponse(422, { error: 'Unprocessable Content', details }),
+  validation: (error) =>
+    buildJsonErrorResponse(422, {
+      error: 'Unprocessable Content',
+      details: z.flattenError(error),
+    }),
 };
 
 interface HttpErrorLike {

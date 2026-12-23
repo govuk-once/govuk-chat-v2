@@ -83,10 +83,7 @@ describe('zodBodyValidator', () => {
       {} as Context,
     );
 
-    expect(validation).toHaveBeenCalledWith({
-      formErrors: [],
-      fieldErrors: { name: ['name must not be empty'] },
-    });
+    expect(validation).toHaveBeenCalledWith(expect.any(z.ZodError), 'body');
     expect(JSON.parse(response.body)).toEqual({ error: 'shaped' });
   });
 
@@ -159,7 +156,7 @@ describe('zodHeadersValidator', () => {
     expect(parsed).not.toHaveProperty('received');
   });
 
-  it('warns with a headers target when the headers are invalid', async () => {
+  it('warns with a header target when the headers are invalid', async () => {
     const logWarn = vi.spyOn(logger, 'warn');
     const handler = buildHeadersHandler();
 
@@ -167,7 +164,7 @@ describe('zodHeadersValidator', () => {
 
     expect(logWarn).toHaveBeenCalledWith('Request failed schema validation', {
       error: expect.any(z.ZodError),
-      target: 'headers',
+      target: 'header',
     });
   });
 

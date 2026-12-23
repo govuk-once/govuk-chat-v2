@@ -1,4 +1,5 @@
 import type { SchemaInfer } from '@govuk-chat-v2/agentic-chat-api-spec';
+import { z } from 'zod';
 import type { ErrorResponses, JsonErrorResponse } from '../../http/errors.ts';
 
 // The API always gives an error its status, though the spec allows an error
@@ -20,12 +21,12 @@ function jsonErrorResponse(body: ErrorBody): JsonErrorResponse {
 export const errorResponses: ErrorResponses = {
   general: (status, message) =>
     jsonErrorResponse({ type: 'error', status, errorType: 'general', message }),
-  validation: (details) =>
+  validation: (error) =>
     jsonErrorResponse({
       type: 'error',
       status: 422,
       errorType: 'validation',
       message: 'Unprocessable Content',
-      details,
+      details: z.flattenError(error),
     }),
 };

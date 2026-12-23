@@ -5,6 +5,7 @@ import {
   chatApiErrorResponses,
   type ErrorResponses,
   type JsonErrorResponse,
+  type RequestPart,
 } from './errors.ts';
 import { logger } from '../logging/logger.ts';
 
@@ -19,16 +20,16 @@ export type ValidatedHeadersEvent<T> = Omit<APIGatewayProxyEvent, 'headers'> & {
 export function validateAgainstSchema<S extends z.ZodType>(
   value: unknown,
   schema: S,
-  target: string,
+  part: RequestPart,
   errors: ErrorResponses,
 ): { data: z.infer<S> } | { response: JsonErrorResponse } {
   const result = schema.safeParse(value);
   if (!result.success) {
     logger.warn('Request failed schema validation', {
       error: result.error,
-      target,
+      target: part,
     });
-    return { response: errors.validation(z.flattenError(result.error)) };
+    return { response: errors.validation(result.error, part) };
   }
 
   return { data: result.data };
@@ -64,7 +65,7 @@ export function zodHeadersValidator<
       const result = validateAgainstSchema(
         request.event.headers ?? {},
         schema,
-        'headers',
+        'header',
         errors,
       );
       if ('response' in result) return result.response;
@@ -90,7 +91,7 @@ export function zodPathParametersValidator<T extends z.ZodType>(
       const result = validateAgainstSchema(
         request.event.pathParameters ?? {},
         schema,
-        'pathParameters',
+        'path',
         errors,
       );
       if ('response' in result) return result.response;
@@ -116,7 +117,7 @@ export function zodQueryValidator<T extends z.ZodType>(
       const result = validateAgainstSchema(
         request.event.queryStringParameters ?? {},
         schema,
-        'queryStringParameters',
+        'query',
         errors,
       );
       if ('response' in result) return result.response;
