@@ -30,7 +30,7 @@ describe('errorResponses', () => {
       schema.safeParse({
         ...error,
         errorType: 'validation',
-        details: { formErrors: [], fieldErrors: {} },
+        details: [{ in: 'body', pointer: '', message: 'Invalid input' }],
       }).success,
     ).toBe(true);
     expect(schema.safeParse({ ...error, errorType: 'general' }).success).toBe(

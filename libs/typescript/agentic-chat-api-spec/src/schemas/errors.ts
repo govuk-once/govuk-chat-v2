@@ -1,6 +1,8 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
+import { JsonPointer } from './json-pointer.ts';
+
 // Has no id: each kind of error extends it with its own errorType.
 const HttpErrorBase = z.object({
   type: z.literal('error'),
@@ -41,21 +43,35 @@ export const HttpError = HttpErrorBase.extend({
   ],
 });
 
-// TODO: at point of implementing this schema, consider decoupling error from
-// Zod structure. Its errors are only keyed by top-level field, so an error in
-// a nested field or array item loses the path that says where it is.
+export const ValidationProblem = z
+  .object({
+    in: z.enum(['path', 'query', 'header', 'body']).meta({
+      description: 'The part of the request the problem is in.',
+    }),
+    name: z.string().optional().meta({
+      description: 'The parameter or header the problem is in, if it is one.',
+    }),
+    pointer: JsonPointer.shape.pointer.optional().meta({
+      description: dedent`
+        Where in the body the problem is, as an
+        [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointer.
+      `,
+    }),
+    message: z.string().meta({
+      description: 'What the problem is, for developers.',
+    }),
+  })
+  .meta({
+    id: 'ValidationProblem',
+    description: 'A problem with the input, and where it is.',
+  });
+
 export const HttpValidationError = HttpErrorBase.extend({
   errorType: z.literal('validation').meta({
     description: 'Invalid input, with the problems set out in `details`.',
   }),
-  // Zod's flattened error shape, as z.flattenError gives it.
-  details: z.object({
-    formErrors: z.array(z.string()).meta({
-      description: 'Problems with the input as a whole.',
-    }),
-    fieldErrors: z.record(z.string(), z.array(z.string())).meta({
-      description: 'Problems with each field, by its name.',
-    }),
+  details: z.array(ValidationProblem).min(1).meta({
+    description: 'Each problem with the input.',
   }),
 }).meta({
   id: 'HttpValidationError',
@@ -69,12 +85,13 @@ export const HttpValidationError = HttpErrorBase.extend({
       status: 422,
       errorType: 'validation',
       message: 'Unprocessable Content',
-      details: {
-        formErrors: [],
-        fieldErrors: {
-          content: ['Too big: expected string to have <=2000 characters'],
+      details: [
+        {
+          in: 'body',
+          pointer: '/content',
+          message: 'Too big: expected string to have <=2000 characters',
         },
-      },
+      ],
     },
   ],
 });
