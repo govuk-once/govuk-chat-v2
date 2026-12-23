@@ -1,76 +1,67 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 
 import type { ApiVersion } from '../api-versions.ts';
-// Loads every schema module, so that anything using these lookups finds
-// every schema registered.
-import './all.ts';
-import type * as schemaModules from './all.ts';
-import { ORDERED_EVENTS } from './events/index.ts';
 import {
-  type EventEmitter,
-  type Registration,
-  registeredEvents,
-  registeredSchemas,
-} from '../schema-register.ts';
+  agentEventByVersion,
+  apiEventByVersion,
+  schemasByVersion,
+} from '../versions/all.ts';
 
-type Exported = (typeof schemaModules)[keyof typeof schemaModules];
+type SchemasIn<Version extends ApiVersion> = (typeof schemasByVersion)[Version];
 
-type AnyRegisteredSchema = Extract<Exported, Registration>;
+type AgentEventSchema<Version extends ApiVersion> =
+  (typeof agentEventByVersion)[Version];
 
-// Keeps each schema registered for any of the versions.
-type RegisteredFor<Version extends ApiVersion, S = AnyRegisteredSchema> =
-  S extends Registration<string, infer RegisteredVersion>
-    ? [Version & RegisteredVersion] extends [never]
-      ? never
-      : S
-    : never;
+type ApiEventSchema<Version extends ApiVersion> =
+  (typeof apiEventByVersion)[Version];
 
 /**
-The name of a schema registered for a version, or for any version if none is
-given.
+The name of a schema in a version, or in every version if none is given.
 
 @example
 ```ts
-// Only accepts the names of registered schemas.
+// Only accepts the names of schemas.
 function documentedSchema(name: SchemaName) {
   return getSchema(name, apiVersion);
 }
 ```
 */
 export type SchemaName<Version extends ApiVersion = ApiVersion> =
-  RegisteredFor<Version> extends Registration<infer Name> ? Name : never;
+  keyof SchemasIn<Version> & string;
 
 /**
-The Zod schema registered with a name for a version, as getSchema returns it.
+The Zod schema with a name in a version, as getSchema returns it.
 Given several versions with different schemas, it's a schema of any of them.
 
 @example
 ```ts
-// A response body, checked against what the schema accepts, so a misspelt or
-// missing field is a type error.
-return {
-  id: conversationId,
-  type: 'conversation',
-  messagesUrl: messagesUrl(conversationId),
-} satisfies z.input<SchemaOf<'Conversation'>>;
-
-// A request body after parsing, with any defaults filled in.
-function addFeedback(feedback: z.infer<SchemaOf<'CreateFeedbackRequest'>>) {
+// A function that takes the schema.
+function documentSchema(schema: SchemaOf<'Conversation'>) {
   // …
 }
 
 // For one version, rather than any.
-type ConversationSchema = SchemaOf<'Conversation', typeof V1>;
+type ConversationSchema = SchemaOf<'Conversation', DefaultApiVersion>;
 ```
 */
 export type SchemaOf<
-  Name extends SchemaName,
+  Name extends SchemaName<Version>,
   Version extends ApiVersion = ApiVersion,
-> = OneSchema<Extract<RegisteredFor<Version>, Registration<Name>>>;
+> = OneSchema<SchemasIn<Version>[Name]>;
+
+// An event the agent sends, once parsed.
+export type AgentEvent<Version extends ApiVersion = ApiVersion> = z.output<
+  AgentEventSchema<Version>
+>;
+
+// An event the API sends a client, as it's built.
+export type ApiEvent<Version extends ApiVersion = ApiVersion> = z.input<
+  ApiEventSchema<Version>
+>;
 
 // Calling parse on a union of schema types types the result from only the
 // first, so several are combined into one.
-type OneSchema<S extends z.ZodType> =
+type OneSchema<S> =
   IsUnion<S> extends true ? z.ZodType<z.output<S>, z.input<S>> : S;
 
 type IsUnion<T, All = T> = T extends unknown
@@ -80,45 +71,68 @@ type IsUnion<T, All = T> = T extends unknown
   : never;
 
 export function getSchema<
-  const Name extends SchemaName,
+  const Name extends SchemaName<Version>,
   Version extends ApiVersion,
->(
-  name: Name & SchemaName<Version>,
-  apiVersion: Version,
-): SchemaOf<Name, Version> {
-  const schema = registeredSchemas.get(apiVersion)?.get(name);
+>(name: Name, apiVersion: Version): SchemaOf<Name, Version> {
+  const schemas: Record<string, z.ZodType> | undefined =
+    schemasByVersion[apiVersion];
+  const schema = schemas?.[name];
   if (!schema) {
-    throw new Error(`No schema registered: ${name} for ${apiVersion}`);
+    throw new Error(`No schema: ${name} for ${apiVersion}`);
   }
   return schema as SchemaOf<Name, Version>;
+}
+
+// The schema of every event the agent sends in a version, to parse one with.
+export function getAgentEventSchema<Version extends ApiVersion>(
+  apiVersion: Version,
+): AgentEventSchema<Version> {
+  return agentEventByVersion[apiVersion];
+}
+
+// The schema of every event the API sends a client in a version.
+export function getApiEventSchema<Version extends ApiVersion>(
+  apiVersion: Version,
+): ApiEventSchema<Version> {
+  return apiEventByVersion[apiVersion];
 }
 
 export function agentEventsById(
   apiVersion: ApiVersion,
 ): Map<string, z.ZodObject> {
-  return eventSchemas(apiVersion, { emittedBy: 'agent' });
+  return eventSchemasById(agentEventByVersion[apiVersion]);
 }
 
 export function apiEventsById(
   apiVersion: ApiVersion,
 ): Map<string, z.ZodObject> {
-  return eventSchemas(apiVersion, { emittedBy: 'api' });
+  return eventSchemasById(apiEventByVersion[apiVersion]);
 }
 
-function eventSchemas(
-  apiVersion: ApiVersion,
-  { emittedBy }: { emittedBy: EventEmitter },
+function eventSchemasById(
+  events: z.ZodDiscriminatedUnion,
 ): Map<string, z.ZodObject> {
-  const events = registeredEvents.get(apiVersion) ?? new Map();
-  return new Map(
-    [...events]
-      .filter(([, event]) => event.emittedBy.includes(emittedBy))
-      .toSorted(([a], [b]) => eventPosition(a) - eventPosition(b))
-      .map(([name, { schema }]) => [name, schema]),
-  );
+  return new Map(eventSchemas(events).map((event) => [schemaId(event), event]));
 }
 
-function eventPosition(name: string): number {
-  const position = ORDERED_EVENTS.indexOf(name);
-  return position === -1 ? ORDERED_EVENTS.length : position;
+// The events a union accepts, with any union nested in it, such as of
+// updates, flattened.
+function eventSchemas(events: z.ZodDiscriminatedUnion): z.ZodObject[] {
+  return events.options.flatMap((option) => {
+    if (option instanceof z.ZodDiscriminatedUnion) {
+      return eventSchemas(option);
+    }
+    if (option instanceof z.ZodObject) {
+      return [option];
+    }
+    throw new TypeError('An event must be an object or a union of them');
+  });
+}
+
+function schemaId(schema: z.ZodType): string {
+  const id = schema.meta()?.id;
+  if (id === undefined) {
+    throw new Error('An event has no id');
+  }
+  return id;
 }

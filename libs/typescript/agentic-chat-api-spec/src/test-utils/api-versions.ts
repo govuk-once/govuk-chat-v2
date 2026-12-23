@@ -19,3 +19,7 @@ export const API_VERSIONS = [
 ];
 
 export const DEFAULT_API_VERSION = versions.newer;
+
+// The real versions' specs are keyed by their version, so they're still
+// loaded with these mocked.
+export const V1 = versions.older;

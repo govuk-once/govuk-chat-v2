@@ -14,7 +14,11 @@ export type { BlockBase } from './schemas/blocks.ts';
 export {
   agentEventsById,
   apiEventsById,
+  getAgentEventSchema,
+  getApiEventSchema,
   getSchema,
+  type AgentEvent,
+  type ApiEvent,
   type SchemaName,
   type SchemaOf,
 } from './schemas/index.ts';

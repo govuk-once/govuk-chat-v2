@@ -1,32 +1,60 @@
 import { describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
 
-import { registerEventSchema, registerSchema } from '../schema-register.ts';
 import type { ApiVersion } from '../api-versions.ts';
 import { versions } from '../test-utils/api-versions.ts';
 import { buildExportSchema } from './schemas.ts';
 
 vi.mock('../api-versions.ts', () => import('../test-utils/api-versions.ts'));
 
-vi.mock('../schemas/all.ts', () => ({}));
-
 // The older version is retired, so isn't exported. ChangedEvent changes in
 // the newer version and is reused by the newest, which adds AddedEvent.
 // SharedEvent and Shared are the same in every version, and Unrelated isn't
 // an event's.
-const Shared = registerSchema('Shared', z.object({ text: z.string() }));
-registerSchema('Unrelated', z.object({ other: z.string() }));
-registerEventSchema('ChangedEvent', z.object({ shared: Shared }), {
-  apiVersions: [versions.older],
-});
-registerEventSchema(
-  'ChangedEvent',
-  z.object({ shared: Shared, extra: z.string() }),
-  { apiVersions: [versions.newer, versions.newest] },
-);
-registerEventSchema('SharedEvent', z.object({ shared: Shared }));
-registerEventSchema('AddedEvent', z.object({ shared: Shared }), {
-  apiVersions: [versions.newest],
+vi.mock('../versions/all.ts', async () => {
+  const { z } = await import('zod');
+  const { versions } = await import('../test-utils/api-versions.ts');
+
+  const Shared = z.object({ text: z.string() }).meta({ id: 'Shared' });
+  const Unrelated = z.object({ other: z.string() }).meta({ id: 'Unrelated' });
+  const SharedEvent = z
+    .object({ type: z.literal('sharedEvent'), shared: Shared })
+    .meta({ id: 'SharedEvent' });
+  const AddedEvent = z
+    .object({ type: z.literal('addedEvent'), shared: Shared })
+    .meta({ id: 'AddedEvent' });
+  const changedEvent = { type: z.literal('changedEvent'), shared: Shared };
+  const OlderChangedEvent = z.object(changedEvent).meta({ id: 'ChangedEvent' });
+  const NewerChangedEvent = z
+    .object({ ...changedEvent, extra: z.string() })
+    .meta({ id: 'ChangedEvent' });
+
+  const version = (
+    ChangedEvent: typeof OlderChangedEvent,
+    added: Record<string, typeof AddedEvent> = {},
+  ) => ({
+    schemas: { Shared, Unrelated, SharedEvent, ChangedEvent, ...added },
+    events: z.discriminatedUnion('type', [
+      ChangedEvent,
+      SharedEvent,
+      ...Object.values(added),
+    ]),
+  });
+  const versionParts = [
+    [versions.older, version(OlderChangedEvent)],
+    [versions.newer, version(NewerChangedEvent)],
+    [versions.newest, version(NewerChangedEvent, { AddedEvent })],
+  ] as const;
+  const events = Object.fromEntries(
+    versionParts.map(([apiVersion, { events }]) => [apiVersion, events]),
+  );
+
+  return {
+    schemasByVersion: Object.fromEntries(
+      versionParts.map(([apiVersion, { schemas }]) => [apiVersion, schemas]),
+    ),
+    agentEventByVersion: events,
+    apiEventByVersion: events,
+  };
 });
 
 describe('buildExportSchema', () => {
@@ -62,9 +90,9 @@ describe('buildExportSchema', () => {
     });
   });
 
-  it('throws for a version with no schemas registered', () => {
+  it('throws for a version with no schemas', () => {
     expect(() => buildExportSchema(4 as ApiVersion)).toThrow(
-      'No schemas registered for 4',
+      'No schemas for 4',
     );
   });
 });

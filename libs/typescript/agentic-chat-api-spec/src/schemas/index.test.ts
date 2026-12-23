@@ -5,104 +5,113 @@ import {
   agentEventsById,
   apiEventsById,
   getSchema,
+  type AgentEvent,
+  type ApiEvent,
   type SchemaName,
   type SchemaOf,
 } from './index.ts';
 import type { Conversation } from './conversations.ts';
 import type { ApiVersion } from '../api-versions.ts';
-import { registerEventSchema, registerSchema } from '../schema-register.ts';
 import { versions } from '../test-utils/api-versions.ts';
+import { schemasByVersion } from '../versions/all.ts';
 
 vi.mock('../api-versions.ts', () => import('../test-utils/api-versions.ts'));
 
-vi.mock('./events/index.ts', () => ({
-  ORDERED_EVENTS: ['FirstEvent', 'SecondEvent'],
-}));
+vi.mock('../versions/all.ts', async () => {
+  const { versions } = await import('../test-utils/api-versions.ts');
 
-// Stops the real schema modules registering, so these tests only see
-// their own schemas.
-vi.mock('./all.ts', () => ({}));
+  const event = (id: string, type: string, extra = {}) =>
+    z.object({ type: z.literal(type), ...extra }).meta({ id });
+  const update = (id: string, updateType: string) =>
+    event(id, 'updateEvent', { updateType: z.literal(updateType) });
+
+  return {
+    schemasByVersion: Object.fromEntries([
+      [versions.older, { Requested: z.string() }],
+      [versions.newer, { Requested: z.number(), NotInOlder: z.string() }],
+    ]),
+    agentEventByVersion: {
+      [versions.older]: z.discriminatedUnion('type', [
+        event('AgentEvent', 'agentEvent'),
+        z.discriminatedUnion('updateType', [
+          update('FirstUpdateEvent', 'first'),
+          update('SecondUpdateEvent', 'second'),
+        ]),
+      ]),
+    },
+    apiEventByVersion: {
+      [versions.older]: z.discriminatedUnion('type', [
+        event('ApiEvent', 'apiEvent'),
+      ]),
+    },
+  };
+});
 
 describe('getSchema', () => {
   it('returns the schema of a name for a version', () => {
-    const newer = registerSchema('Requested', z.number(), {
-      apiVersions: [versions.newer],
-    });
-    registerSchema('Requested', z.string(), { apiVersions: [versions.older] });
+    const newer: Record<string, z.ZodType> = schemasByVersion[versions.newer];
 
-    expect(getSchema('Requested' as SchemaName, versions.newer)).toBe(newer);
+    expect(getSchema('Requested' as SchemaName, versions.newer)).toBe(
+      newer.Requested,
+    );
   });
 
-  it('throws for a name not registered for the version', () => {
-    registerSchema('NotInOlder', z.string(), { apiVersions: [versions.newer] });
-
+  it('throws for a name not in the version', () => {
     expect(() => getSchema('NotInOlder' as SchemaName, versions.older)).toThrow(
-      'No schema registered',
+      'No schema',
     );
   });
 });
 
 // Checked by the type checker. They use the real schemas, as the types only
-// know the schemas all.ts exports, so schemas registered in a test can't be
-// looked up by type.
+// know the real versions, which a test can't stand in for.
 describe('getSchema types', () => {
-  it('types the schema registered with a name', () => {
+  it('types the schema with a name', () => {
     expectTypeOf(getSchema<'Conversation', ApiVersion>).returns.toEqualTypeOf<
       typeof Conversation
     >();
   });
 
-  it('only accepts the name of a registered schema', () => {
-    // @ts-expect-error a name that isn't registered
+  it('only accepts the name of a schema', () => {
+    // @ts-expect-error a name that isn't a schema's
     expectTypeOf<SchemaOf<'Conversaton'>>();
   });
 
   // TODO: test that several schemas of a name are combined into one, once a
-  // schema differs between versions. The types only see the real schemas, so
-  // a test can't register its own.
+  // schema differs between versions. The types only see the real versions,
+  // so a test can't give its own.
 });
 
-const sharedEvent = registerEventSchema('SharedEvent', z.object({}));
-const agentEvent = registerEventSchema('AgentEvent', z.object({}), {
-  emittedBy: ['agent'],
-});
-const apiEvent = registerEventSchema('ApiEvent', z.object({}), {
-  emittedBy: ['api'],
+// Checked by the type checker, with the real schemas, as for getSchema.
+describe('event types', () => {
+  type UserMessageUpdate = { updateType: 'userMessage' };
+
+  it('types the events the agent sends', () => {
+    expectTypeOf<
+      Extract<AgentEvent, { type: 'invokeStartedEvent' }>
+    >().not.toBeNever();
+    expectTypeOf<Extract<AgentEvent, UserMessageUpdate>>().toBeNever();
+  });
+
+  it('types the events the API sends', () => {
+    expectTypeOf<Extract<ApiEvent, UserMessageUpdate>>().not.toBeNever();
+  });
 });
 
 describe('agentEventsById', () => {
-  it('lists the events the agent emits', () => {
-    expect(agentEventsById(versions.older)).toEqual(
-      new Map<string, z.ZodObject>([
-        ['SharedEvent', sharedEvent],
-        ['AgentEvent', agentEvent],
-      ]),
-    );
-  });
-
-  it('lists events in the order given, with any not listed after', () => {
-    const apiVersions = [versions.newer];
-    registerEventSchema('UnlistedEvent', z.object({}), { apiVersions });
-    registerEventSchema('SecondEvent', z.object({}), { apiVersions });
-    registerEventSchema('FirstEvent', z.object({}), { apiVersions });
-
-    expect(agentEventsById(versions.newer).keys().toArray()).toEqual([
-      'FirstEvent',
-      'SecondEvent',
-      'SharedEvent',
+  it("lists the agent's events in order, by id, with nested unions flattened", () => {
+    expect(agentEventsById(versions.older).keys().toArray()).toEqual([
       'AgentEvent',
-      'UnlistedEvent',
+      'FirstUpdateEvent',
+      'SecondUpdateEvent',
     ]);
   });
 });
 
 describe('apiEventsById', () => {
-  it('lists the events the API emits', () => {
-    expect(apiEventsById(versions.older)).toEqual(
-      new Map<string, z.ZodObject>([
-        ['SharedEvent', sharedEvent],
-        ['ApiEvent', apiEvent],
-      ]),
-    );
+  it("lists the API's events", () => {
+    expect(apiEventsById(versions.older).keys().toArray()).toEqual([
+      'ApiEvent',
+    ]);
   });
 });
