@@ -32,6 +32,16 @@ Key points:
 
 [The design](docs/design.md) TODO explain what it contains
 
+## Library scope
+
+This library contains the API specification, schemas to validate what goes
+into and comes out of the API, and helper functions for working with the
+specification. It's there to make it easy for everything involved in the API,
+both the API itself and its clients, to follow the specification.
+
+It isn't the API, or a client of it. Code that does the work, such as handling
+requests, storing conversations or showing messages, belongs elsewhere.
+
 ## API specification
 
 Each version of the API is described by an OpenAPI document in
