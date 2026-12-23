@@ -72,10 +72,54 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
       openapi: '3.2.0',
       info: {
         title: 'GOV.UK Chat - Agentic Chat API',
+        summary: 'Client API for interacting with GOV.UK Chat V2',
         description: dedent`
-          An API for GOV.UK Chat v2. It takes inspiration from AG-UI, but is
+          The API for clients, such as the GOV.UK app, to interact with
+          [GOV.UK Chat v2](https://github.com/govuk-once/govuk-chat-v2) on
+          behalf of their end users. It takes inspiration from AG-UI, but is
           stateful, and gives clients a tight contract tailored to GOV.UK
           Chat.
+
+          ## Getting started
+
+          A typical conversation goes:
+
+          1. Create a conversation with
+             \`POST /agentic-chat/v${apiVersion}/conversations\`.
+          2. Add the end user's message with
+             \`POST /agentic-chat/v${apiVersion}/conversations/{conversationId}/messages\`.
+             The response streams the assistant message back as it's
+             generated.
+          3. Let the end user give feedback on an assistant message with
+             \`POST /agentic-chat/v${apiVersion}/conversations/{conversationId}/messages/{messageId}/feedback\`.
+
+          When the end user comes back to a conversation, list its messages
+          with
+          \`GET /agentic-chat/v${apiVersion}/conversations/{conversationId}/messages\`.
+
+          ## Streaming
+
+          Adding a message responds with Server-Sent Events. The status code
+          is sent before the stream starts, so a \`200\` only means nothing
+          went wrong before then: a later error arrives as an event.
+
+          Each message carries an \`idempotencyKey\`, so that a retried
+          request isn't processed twice.
+
+          ## Errors
+
+          An error response has a JSON body with \`type: "error"\` and an
+          \`errorType\`: \`general\`, or \`validation\` with the problems in
+          \`details\`. Act on the response's status code, and don't show or
+          parse its \`message\`, which is for developers.
+
+          Some errors, such as \`401\`, come from in front of the API and have
+          a different body.
+
+          ## Rate limits
+
+          Requests over a rate limit receive \`429\`. Retry them with
+          exponential backoff.
 
           ## Versioning
 
@@ -105,6 +149,10 @@ export function buildOpenApiDocument(apiVersion: ApiVersion) {
           block, component block and stream event, as a client can only show
           the kinds it knows.
         `,
+        contact: {
+          name: 'Government Digital Service',
+          url: 'https://github.com/govuk-once/govuk-chat-v2',
+        },
         version: String(apiVersion),
         'x-status': status,
         license: { name: 'MIT', identifier: 'MIT' },
