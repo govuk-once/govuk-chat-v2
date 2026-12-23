@@ -49,6 +49,12 @@ export type SchemaOf<
   Version extends ApiVersion = ApiVersion,
 > = OneSchema<SchemasIn<Version>[Name]>;
 
+// The type of the schema with a name, as Zod's z.infer gives it.
+export type SchemaInfer<
+  Name extends SchemaName<Version>,
+  Version extends ApiVersion = ApiVersion,
+> = z.infer<SchemaOf<Name, Version>>;
+
 // An event the agent sends, once parsed.
 export type AgentEvent<Version extends ApiVersion = ApiVersion> = z.output<
   AgentEventSchema<Version>

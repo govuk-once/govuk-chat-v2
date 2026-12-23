@@ -1,12 +1,10 @@
 import { pointerGet, type ReadonlyJson } from '@hyperjump/json-pointer';
-import type { z } from 'zod';
 
 import { type ApiVersion, DEFAULT_API_VERSION } from './api-versions.ts';
-import { getSchema, type SchemaOf } from './schemas/index.ts';
+import { getSchema, type SchemaInfer } from './schemas/index.ts';
 
 interface ComponentBlockWithFallback {
-  fallbackContent?:
-    z.infer<SchemaOf<'TextContent'>> | z.infer<SchemaOf<'JsonPointer'>>;
+  fallbackContent?: SchemaInfer<'TextContent'> | SchemaInfer<'JsonPointer'>;
 }
 
 /**
@@ -18,7 +16,7 @@ to text.
 export function resolveFallbackContent(
   block: ComponentBlockWithFallback,
   apiVersion: ApiVersion = DEFAULT_API_VERSION,
-): z.infer<SchemaOf<'TextContent'>> | undefined {
+): SchemaInfer<'TextContent'> | undefined {
   const { fallbackContent } = block;
   if (fallbackContent?.type !== 'jsonPointer') {
     return fallbackContent;
