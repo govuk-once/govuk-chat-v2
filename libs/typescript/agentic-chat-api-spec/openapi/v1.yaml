@@ -1006,26 +1006,11 @@ components:
           const: validation
           description: Invalid input, with the problems set out in `details`.
         details:
-          type: object
-          properties:
-            formErrors:
-              type: array
-              items:
-                type: string
-              description: Problems with the input as a whole.
-            fieldErrors:
-              type: object
-              propertyNames:
-                type: string
-              additionalProperties:
-                type: array
-                items:
-                  type: string
-              description: Problems with each field, by its name.
-          required:
-            - formErrors
-            - fieldErrors
-          additionalProperties: true
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationProblem'
+          description: Each problem with the input.
       required:
         - type
         - message
@@ -1040,10 +1025,40 @@ components:
           errorType: validation
           message: Unprocessable Content
           details:
-            formErrors: []
-            fieldErrors:
-              content:
-                - 'Too big: expected string to have <=2000 characters'
+            - in: body
+              pointer: /content
+              message: 'Too big: expected string to have <=2000 characters'
+      additionalProperties: true
+    ValidationProblem:
+      type: object
+      properties:
+        in:
+          type: string
+          enum:
+            - path
+            - query
+            - header
+            - body
+          description: The part of the request the problem is in.
+        name:
+          description: The parameter or header the problem is in, if it is one.
+          type: string
+        pointer:
+          description: |-
+            Where in the body the problem is, as an
+            [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointer.
+          type: string
+          format: json-pointer
+          pattern: ^(\/([^/~]|~[01])*)*$
+          examples:
+            - /content
+        message:
+          type: string
+          description: What the problem is, for developers.
+      required:
+        - in
+        - message
+      description: A problem with the input, and where it is.
       additionalProperties: true
     MessagesPage:
       type: object
