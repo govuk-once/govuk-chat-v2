@@ -2,10 +2,9 @@
 // document tells them.
 export const API_VERSION_STATUSES = {
   draft: "It's still being designed, and isn't available to clients yet.",
-  experimental:
-    'It may change in breaking ways, or be removed, without notice.',
+  experimental: 'It may change in breaking ways without notice.',
   stable: "It won't change in breaking ways.",
-  deprecated: 'It still works, but will be removed. Move to a newer version.',
+  deprecated: "It still works, but it's planned to be removed.",
   retired: "It's been removed, and no longer works.",
 } as const;
 

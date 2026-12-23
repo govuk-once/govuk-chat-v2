@@ -1,9 +1,5 @@
 # Agentic Chat API Spec
 
-> [!WARNING]
-> This is an experimental idea. The API may change at any time, and may never
-> be used.
-
 The Agentic Chat API is how a client, such as the GOV.UK app, talks to
 GOV.UK Chat on behalf of its end users: starting conversations, sending
 messages and receiving the assistant's replies as a stream.
@@ -34,7 +30,18 @@ Key points:
   agent](https://www.langchain.com/blog/what-weve-learned-building-proactive-agents),
   which acts without being asked, would need a different API.
 
-[The design](docs/design.md) TODO explain what it contains
+[API design](docs/api-design.md) sets out the API's scope, principles and
+conventions.
+
+## Library scope
+
+This library contains the API specification, schemas to validate what goes
+into and comes out of the API, and helper functions for working with the
+specification. It's there to make it easy for everything involved in the API,
+both the API itself and its clients, to follow the specification.
+
+It isn't the API, or a client of it. Code that does the work, such as handling
+requests, storing conversations or showing messages, belongs elsewhere.
 
 ## API specification
 

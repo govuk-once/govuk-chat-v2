@@ -5,17 +5,61 @@
 openapi: 3.2.0
 info:
   title: GOV.UK Chat - Agentic Chat API
+  summary: Client API for interacting with GOV.UK Chat V2
   description: |-
-    An experimental API for GOV.UK Chat v2, exploring an alternative to
-    AG-UI. It takes inspiration from AG-UI, but is stateful, and gives
-    clients a tight contract tailored to GOV.UK Chat.
+    The API for clients, such as the GOV.UK app, to interact with
+    [GOV.UK Chat v2](https://github.com/govuk-once/govuk-chat-v2) on
+    behalf of their end users. It takes inspiration from AG-UI, but is
+    stateful, and gives clients a tight contract tailored to GOV.UK
+    Chat.
+
+    ## Getting started
+
+    A typical conversation goes:
+
+    1. Create a conversation with
+       `POST /agentic-chat/v1/conversations`.
+    2. Add the end user's message with
+       `POST /agentic-chat/v1/conversations/{conversationId}/messages`.
+       The response streams the assistant message back as it's
+       generated.
+    3. Let the end user give feedback on an assistant message with
+       `POST /agentic-chat/v1/conversations/{conversationId}/messages/{messageId}/feedback`.
+
+    When the end user comes back to a conversation, list its messages
+    with
+    `GET /agentic-chat/v1/conversations/{conversationId}/messages`.
+
+    ## Streaming
+
+    Adding a message responds with Server-Sent Events. The status code
+    is sent before the stream starts, so a `200` only means nothing
+    went wrong before then: a later error arrives as an event.
+
+    Each message carries an `idempotencyKey`, so that a retried
+    request isn't processed twice.
+
+    ## Errors
+
+    An error response has a JSON body with `type: "error"` and an
+    `errorType`: `general`, or `validation` with the problems in
+    `details`. Act on the response's status code, and don't show or
+    parse its `message`, which is for developers.
+
+    Some errors, such as `401`, come from in front of the API and have
+    a different body.
+
+    ## Rate limits
+
+    Requests over a rate limit receive `429`. Retry them with
+    exponential backoff.
 
     ## Versioning
 
     This is version 1: Initial API spec.
 
     This version's status is **experimental**.
-    It may change in breaking ways, or be removed, without notice.
+    It may change in breaking ways without notice.
 
     Versions are numbered, such as `1`. Request the version your
     client was built for in the path, as in
@@ -37,6 +81,9 @@ info:
     required field or tightening validation. So do other new kinds of
     block, component block and stream event, as a client can only show
     the kinds it knows.
+  contact:
+    name: Government Digital Service
+    url: https://github.com/govuk-once/govuk-chat-v2
   version: '1'
   x-status: experimental
   license:
