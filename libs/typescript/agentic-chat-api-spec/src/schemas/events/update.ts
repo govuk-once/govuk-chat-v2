@@ -1,8 +1,6 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
-import { buildUrl } from '../../api-urls.ts';
-import { DEFAULT_API_VERSION } from '../../api-versions.ts';
 import {
   ASSISTANT_MESSAGE_UPDATE_EVENT,
   GUARDRAIL_TRIGGERED_UPDATE_EVENT,
@@ -13,10 +11,10 @@ import {
 import { AssistantMessage, UserMessage } from '../messages.ts';
 import {
   exampleAssistantMessageAddedAt,
-  exampleConversationId,
   exampleAssistantMessageId,
   exampleUserMessageId,
   exampleUserMessageAddedAt,
+  exampleFeedbackUrl,
 } from '../examples.ts';
 import { BaseRelativeUrl } from '../urls.ts';
 
@@ -74,11 +72,7 @@ export const AssistantMessageUpdateEvent = UpdateEventBase.extend({
       updateType: 'assistantMessage',
       messageId: exampleAssistantMessageId,
       addedAt: exampleAssistantMessageAddedAt,
-      feedbackUrl: buildUrl('createFeedback', {
-        apiVersion: DEFAULT_API_VERSION,
-        conversationId: exampleConversationId,
-        messageId: exampleAssistantMessageId,
-      }),
+      feedbackUrl: exampleFeedbackUrl,
     },
   ],
 });

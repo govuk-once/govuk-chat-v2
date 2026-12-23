@@ -1,3 +1,6 @@
+import { buildUrl } from '../api-urls.ts';
+import { DEFAULT_API_VERSION } from '../api-versions.ts';
+
 // Keep these examples fixed values rather than ones generated at runtime, such
 // as randomUUID() or new Date(). The committed OpenAPI documents are generated
 // from the schemas, examples included, and CI fails if regenerating them changes
@@ -23,3 +26,33 @@ export const exampleEarlierMessagesCursor =
   'eyJkaXJlY3Rpb24iOiJiZWZvcmUiLCJjcmVhdGVkQXQiOiIyMDI2LTEyLTE0VDEwOjE1OjMwWiIsInR1cm5JZCI6IjRjOGUyYTZmLTFkM2ItNGE1Yy05ZTdmLTBiMmQ0ZjZhOGMxZSJ9';
 export const exampleLaterMessagesCursor =
   'eyJkaXJlY3Rpb24iOiJhZnRlciIsImNyZWF0ZWRBdCI6IjIwMjYtMTItMTRUMTA6MTU6MzJaIiwidHVybklkIjoiOWE3YzNlMjEtNWI0ZC00ZjZhLThjMWUtMmQzZjRhNWI2YzdkIn0';
+
+// Typed, as buildUrl's types come from the schemas, which use these, so
+// inferring them would be circular.
+export const exampleMessagesUrl: string = buildUrl('listMessages', {
+  path: {
+    apiVersion: DEFAULT_API_VERSION,
+    conversationId: exampleConversationId,
+  },
+});
+export const exampleEarlierMessagesUrl: string = buildUrl('listMessages', {
+  path: {
+    apiVersion: DEFAULT_API_VERSION,
+    conversationId: exampleConversationId,
+  },
+  query: { cursor: exampleEarlierMessagesCursor },
+});
+export const exampleLaterMessagesUrl: string = buildUrl('listMessages', {
+  path: {
+    apiVersion: DEFAULT_API_VERSION,
+    conversationId: exampleConversationId,
+  },
+  query: { cursor: exampleLaterMessagesCursor },
+});
+export const exampleFeedbackUrl: string = buildUrl('createFeedback', {
+  path: {
+    apiVersion: DEFAULT_API_VERSION,
+    conversationId: exampleConversationId,
+    messageId: exampleAssistantMessageId,
+  },
+});

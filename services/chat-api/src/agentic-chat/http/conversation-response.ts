@@ -14,7 +14,9 @@ function toConversation(
   return {
     id: conversationId,
     type: 'conversation',
-    messagesUrl: buildUrl('listMessages', { apiVersion, conversationId }),
+    messagesUrl: buildUrl('listMessages', {
+      path: { apiVersion, conversationId },
+    }),
   };
 }
 

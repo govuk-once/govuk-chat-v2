@@ -1,12 +1,11 @@
 import dedent from 'dedent';
 import { z } from 'zod';
 
-import { buildUrl } from '../api-urls.ts';
-import { DEFAULT_API_VERSION } from '../api-versions.ts';
 import {
   exampleAssistantMessageAddedAt,
   exampleConversationId,
   exampleUserMessageAddedAt,
+  exampleMessagesUrl,
 } from './examples.ts';
 import { BaseRelativeUrl } from './urls.ts';
 
@@ -41,12 +40,7 @@ export const Conversation = z
     messagesUrl: BaseRelativeUrl.meta({
       description:
         "The base relative URL to the conversation's latest messages.",
-      examples: [
-        buildUrl('listMessages', {
-          apiVersion: DEFAULT_API_VERSION,
-          conversationId: exampleConversationId,
-        }),
-      ],
+      examples: [exampleMessagesUrl],
     }),
   })
   .meta({

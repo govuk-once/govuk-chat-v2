@@ -26,3 +26,11 @@ export const CursorQuery = z.base64url().meta({
 export const ConversationPathParameters = z
   .object({ conversationId: ConversationIdPath })
   .meta({ id: 'ConversationPathParameters' });
+
+export const MessagePathParameters = z
+  .object({ messageId: MessageIdPath, conversationId: ConversationIdPath })
+  .meta({ id: 'MessagePathParameters' });
+
+export const ListMessagesQueryParameters = z
+  .object({ cursor: CursorQuery.optional() })
+  .meta({ id: 'ListMessagesQueryParameters' });
