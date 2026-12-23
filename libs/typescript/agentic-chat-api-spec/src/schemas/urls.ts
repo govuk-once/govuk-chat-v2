@@ -4,11 +4,11 @@ import { z } from 'zod';
 // path, with an optional query and fragment: it starts with a single slash,
 // as a browser would read // or /\ as naming a host, and has no whitespace.
 export const BaseRelativeUrl = z
-    .string()
-    .regex(/^\/(?![/\\])\S*$/)
-    .meta({
-      id: 'BaseRelativeUrl',
-      description:
-        "A URL that starts with a slash, to append to the API's base URL.",
-      examples: ['/agentic-chat/v1/conversations'],
-    });
+  .string()
+  .regex(/^\/(?![/\\])\S*$/)
+  .meta({
+    id: 'BaseRelativeUrl',
+    description:
+      "A URL that starts with a slash, to append to the API's base URL.",
+    examples: ['/agentic-chat/v1/conversations'],
+  });

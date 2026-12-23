@@ -31,84 +31,84 @@ const updateEventTitle = (updateType: string) =>
   `${eventType(UPDATE_EVENT)}: ${updateType}`;
 
 export const UserMessageUpdateEvent = UpdateEventBase.extend({
-    updateType: z.literal('userMessage'),
-    messageId: z.uuid(),
-    addedAt: UserMessage.shape.addedAt.optional(),
-  }).meta({
-    id: USER_MESSAGE_UPDATE_EVENT,
-    title: updateEventTitle('userMessage'),
-    description: dedent`
-      What the server knows about the user message, such as its id, so the
-      client can keep its copy in step.
-    `,
-    examples: [
-      {
-        type: 'updateEvent',
-        updateType: 'userMessage',
-        messageId: exampleUserMessageId,
-        addedAt: exampleUserMessageAddedAt,
-      },
-    ],
-  });
+  updateType: z.literal('userMessage'),
+  messageId: z.uuid(),
+  addedAt: UserMessage.shape.addedAt.optional(),
+}).meta({
+  id: USER_MESSAGE_UPDATE_EVENT,
+  title: updateEventTitle('userMessage'),
+  description: dedent`
+    What the server knows about the user message, such as its id, so the
+    client can keep its copy in step.
+  `,
+  examples: [
+    {
+      type: 'updateEvent',
+      updateType: 'userMessage',
+      messageId: exampleUserMessageId,
+      addedAt: exampleUserMessageAddedAt,
+    },
+  ],
+});
 
 export const AssistantMessageUpdateEvent = UpdateEventBase.extend({
-    updateType: z.literal('assistantMessage'),
-    messageId: z.uuid(),
-    addedAt: AssistantMessage.shape.addedAt.optional(),
-    feedbackUrl: BaseRelativeUrl.optional().meta({
-      description: dedent`
-        The base relative URL to give feedback on the message, sent once the
-        message is complete and stored.
-      `,
-    }),
-  }).meta({
-    id: ASSISTANT_MESSAGE_UPDATE_EVENT,
-    title: updateEventTitle('assistantMessage'),
+  updateType: z.literal('assistantMessage'),
+  messageId: z.uuid(),
+  addedAt: AssistantMessage.shape.addedAt.optional(),
+  feedbackUrl: BaseRelativeUrl.optional().meta({
     description: dedent`
-      What the server knows about the assistant message, such as its id, so
-      the client can keep its copy in step.
+      The base relative URL to give feedback on the message, sent once the
+      message is complete and stored.
     `,
-    examples: [
-      {
-        type: 'updateEvent',
-        updateType: 'assistantMessage',
+  }),
+}).meta({
+  id: ASSISTANT_MESSAGE_UPDATE_EVENT,
+  title: updateEventTitle('assistantMessage'),
+  description: dedent`
+    What the server knows about the assistant message, such as its id, so
+    the client can keep its copy in step.
+  `,
+  examples: [
+    {
+      type: 'updateEvent',
+      updateType: 'assistantMessage',
+      messageId: exampleAssistantMessageId,
+      addedAt: exampleAssistantMessageAddedAt,
+      feedbackUrl: buildUrl('createFeedback', {
+        apiVersion: DEFAULT_API_VERSION,
+        conversationId: exampleConversationId,
         messageId: exampleAssistantMessageId,
-        addedAt: exampleAssistantMessageAddedAt,
-        feedbackUrl: buildUrl('createFeedback', {
-          apiVersion: DEFAULT_API_VERSION,
-          conversationId: exampleConversationId,
-          messageId: exampleAssistantMessageId,
-        }),
-      },
-    ],
-  });
+      }),
+    },
+  ],
+});
 
 export const GuardrailTriggeredUpdateEvent = UpdateEventBase.extend({
-    updateType: z.literal('guardrailTriggered'),
-    source: z.enum(['userMessage', 'assistantMessage']).meta({
-      description: 'Whose message triggered the guardrail.',
+  updateType: z.literal('guardrailTriggered'),
+  source: z.enum(['userMessage', 'assistantMessage']).meta({
+    description: 'Whose message triggered the guardrail.',
+  }),
+  clearAssistantMessage: z
+    .boolean()
+    .optional()
+    .meta({
+      description: dedent`
+        Whether to clear the assistant message streamed so far. Clearing it
+        ends any block still streaming, so any later events for one are
+        ignored.
+      `,
     }),
-    clearAssistantMessage: z
-      .boolean()
-      .optional()
-      .meta({
-        description: dedent`
-          Whether to clear the assistant message streamed so far. Clearing it
-          ends any block still streaming, so any later events for one are
-          ignored.
-        `,
-      }),
-  }).meta({
-    id: GUARDRAIL_TRIGGERED_UPDATE_EVENT,
-    title: updateEventTitle('guardrailTriggered'),
-    description:
-      "A guardrail was triggered by the end user's or the assistant's message.",
-    examples: [
-      {
-        type: 'updateEvent',
-        updateType: 'guardrailTriggered',
-        source: 'assistantMessage',
-        clearAssistantMessage: true,
-      },
-    ],
-  });
+}).meta({
+  id: GUARDRAIL_TRIGGERED_UPDATE_EVENT,
+  title: updateEventTitle('guardrailTriggered'),
+  description:
+    "A guardrail was triggered by the end user's or the assistant's message.",
+  examples: [
+    {
+      type: 'updateEvent',
+      updateType: 'guardrailTriggered',
+      source: 'assistantMessage',
+      clearAssistantMessage: true,
+    },
+  ],
+});

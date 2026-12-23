@@ -6,17 +6,17 @@ import { z } from 'zod';
 const JSON_POINTER_SYNTAX = /^(\/([^/~]|~[01])*)*$/;
 
 export const JsonPointer = z
-    .object({
-      type: z.literal('jsonPointer'),
-      pointer: z.stringFormat('json-pointer', JSON_POINTER_SYNTAX).meta({
-        description: dedent`
-          An [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointer.
-          The field that holds it says which document it's read against.
-        `,
-        examples: ['/content'],
-      }),
-    })
-    .meta({
-      id: 'JsonPointer',
-      description: 'A reference to a value elsewhere, to save repeating it.',
-    });
+  .object({
+    type: z.literal('jsonPointer'),
+    pointer: z.stringFormat('json-pointer', JSON_POINTER_SYNTAX).meta({
+      description: dedent`
+        An [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointer.
+        The field that holds it says which document it's read against.
+      `,
+      examples: ['/content'],
+    }),
+  })
+  .meta({
+    id: 'JsonPointer',
+    description: 'A reference to a value elsewhere, to save repeating it.',
+  });

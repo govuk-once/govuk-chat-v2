@@ -22,59 +22,59 @@ const exampleMessagesUrl = buildUrl('listMessages', {
 });
 
 export const UserMessage = z
-    .object({
-      id: z.uuid().meta({ examples: [exampleUserMessageId] }),
-      type: z.literal('message'),
-      messageType: z.literal('user'),
-      addedAt: z.iso.datetime().meta({
-        description: 'When the message reached the API.',
-        examples: [exampleUserMessageAddedAt],
-      }),
-      blocks: z
-        .array(
-          z.discriminatedUnion('type', [TextBlock]).meta({
-            description: dedent`
-              Only text for now. Later versions may add blocks for other kinds
-              of input, such as answers to a component or uploads.
-            `,
-          }),
-        )
-        .min(1),
-    })
-    .meta({
-      id: 'UserMessage',
-      description: 'A message the end user sent.',
-    });
+  .object({
+    id: z.uuid().meta({ examples: [exampleUserMessageId] }),
+    type: z.literal('message'),
+    messageType: z.literal('user'),
+    addedAt: z.iso.datetime().meta({
+      description: 'When the message reached the API.',
+      examples: [exampleUserMessageAddedAt],
+    }),
+    blocks: z
+      .array(
+        z.discriminatedUnion('type', [TextBlock]).meta({
+          description: dedent`
+            Only text for now. Later versions may add blocks for other kinds
+            of input, such as answers to a component or uploads.
+          `,
+        }),
+      )
+      .min(1),
+  })
+  .meta({
+    id: 'UserMessage',
+    description: 'A message the end user sent.',
+  });
 
 export const AssistantMessage = z
-    .object({
-      id: z.uuid().meta({ examples: [exampleAssistantMessageId] }),
-      type: z.literal('message'),
-      messageType: z.literal('assistant'),
-      addedAt: z.iso.datetime().meta({
-        description: 'When the agent started the message.',
-        examples: [exampleAssistantMessageAddedAt],
-      }),
-      blocks: z.array(Block),
-      feedback: Feedback.optional(),
-      feedbackUrl: BaseRelativeUrl.optional().meta({
-        description: dedent`
-          The base relative URL to give feedback on the message, absent once it
-          has feedback.
-        `,
-        examples: [
-          buildUrl('createFeedback', {
-            apiVersion: DEFAULT_API_VERSION,
-            conversationId: exampleConversationId,
-            messageId: exampleAssistantMessageId,
-          }),
-        ],
-      }),
-    })
-    .meta({
-      id: 'AssistantMessage',
-      description: "A message from the assistant, GOV.UK Chat's AI agent.",
-    });
+  .object({
+    id: z.uuid().meta({ examples: [exampleAssistantMessageId] }),
+    type: z.literal('message'),
+    messageType: z.literal('assistant'),
+    addedAt: z.iso.datetime().meta({
+      description: 'When the agent started the message.',
+      examples: [exampleAssistantMessageAddedAt],
+    }),
+    blocks: z.array(Block),
+    feedback: Feedback.optional(),
+    feedbackUrl: BaseRelativeUrl.optional().meta({
+      description: dedent`
+        The base relative URL to give feedback on the message, absent once it
+        has feedback.
+      `,
+      examples: [
+        buildUrl('createFeedback', {
+          apiVersion: DEFAULT_API_VERSION,
+          conversationId: exampleConversationId,
+          messageId: exampleAssistantMessageId,
+        }),
+      ],
+    }),
+  })
+  .meta({
+    id: 'AssistantMessage',
+    description: "A message from the assistant, GOV.UK Chat's AI agent.",
+  });
 
 export const Message = z
   .discriminatedUnion('messageType', [UserMessage, AssistantMessage])
@@ -88,27 +88,27 @@ export const Message = z
   });
 
 export const MessagesPage = z
-    .object({
-      type: z.literal('messagesPage'),
-      messages: z.array(Message).max(100),
-      earlierMessagesUrl: BaseRelativeUrl.optional().meta({
-        description: dedent`
-          The base relative URL to the page before this one, absent at the start
-          of the conversation.
-        `,
-        examples: [
-          `${exampleMessagesUrl}?cursor=${exampleEarlierMessagesCursor}`,
-        ],
-      }),
-      laterMessagesUrl: BaseRelativeUrl.optional().meta({
-        description: dedent`
-          The base relative URL to the page after this one, absent at the latest
-          message.
-        `,
-        examples: [`${exampleMessagesUrl}?cursor=${exampleLaterMessagesCursor}`],
-      }),
-    })
-    .meta({
-      id: 'MessagesPage',
-      description: "Up to 100 of a conversation's messages, oldest first.",
-    });
+  .object({
+    type: z.literal('messagesPage'),
+    messages: z.array(Message).max(100),
+    earlierMessagesUrl: BaseRelativeUrl.optional().meta({
+      description: dedent`
+        The base relative URL to the page before this one, absent at the start
+        of the conversation.
+      `,
+      examples: [
+        `${exampleMessagesUrl}?cursor=${exampleEarlierMessagesCursor}`,
+      ],
+    }),
+    laterMessagesUrl: BaseRelativeUrl.optional().meta({
+      description: dedent`
+        The base relative URL to the page after this one, absent at the latest
+        message.
+      `,
+      examples: [`${exampleMessagesUrl}?cursor=${exampleLaterMessagesCursor}`],
+    }),
+  })
+  .meta({
+    id: 'MessagesPage',
+    description: "Up to 100 of a conversation's messages, oldest first.",
+  });
