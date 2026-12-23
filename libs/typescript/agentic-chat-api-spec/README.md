@@ -95,9 +95,9 @@ import { getAgentEventSchema } from '@govuk-chat-v2/agentic-chat-api-spec';
 const result = getAgentEventSchema(apiVersion).safeParse(data);
 ```
 
-Build a URL to give a client, such as a conversation's `messagesUrl`, by the
-`operationId` its OpenAPI document gives. Build it in the version the client
-asked for:
+Build a URL to give a client, such as a conversation's `messagesUrl`, by its
+route key, the `operationId` its OpenAPI document gives. Build it in the
+version the client asked for:
 
 ```ts
 import { buildUrl } from '@govuk-chat-v2/agentic-chat-api-spec';

@@ -2,7 +2,7 @@ import dedent from 'dedent';
 import { z } from 'zod';
 import { createDocument } from 'zod-openapi';
 
-import { pathTemplate, type OperationId } from '../api-urls.ts';
+import { pathTemplate, type RouteKey } from '../api-urls.ts';
 import { apiVersionStatus, apiVersionSummary } from '../api-version-helpers.ts';
 import { API_VERSION_STATUSES } from '../api-version-statuses.ts';
 import type { ApiVersion } from '../api-versions.ts';
@@ -12,8 +12,7 @@ import { errorResponses } from './errors.ts';
 export function buildOpenApiDocument(apiVersion: ApiVersion) {
   const schema = <Name extends SchemaName>(name: Name) =>
     getSchema(name, apiVersion);
-  const path = (operationId: OperationId) =>
-    pathTemplate(operationId, apiVersion);
+  const path = (routeKey: RouteKey) => pathTemplate(routeKey, apiVersion);
   const errors = errorResponses(apiVersion);
   const status = apiVersionStatus(apiVersion);
   const summary = apiVersionSummary(apiVersion);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { allApiVersions } from './api-version-helpers.ts';
 import type { ApiVersion } from './api-versions.ts';
 import { buildOpenApiDocument } from './openapi/document.ts';
-import { buildUrl, type OperationId } from './api-urls.ts';
+import { buildUrl, type RouteKey } from './api-urls.ts';
 
 const pathParameters = { conversationId: 'conversation-1', messageId: 'm-1' };
 
@@ -15,7 +15,7 @@ function documentedUrls(apiVersion: ApiVersion) {
       Object.values(operations ?? {})
         .filter((operation) => typeof operation?.operationId === 'string')
         .map((operation) => ({
-          operationId: operation.operationId as OperationId,
+          operationId: operation.operationId as RouteKey,
           url: path.replaceAll(
             /\{(\w+)\}/g,
             (_placeholder, name: keyof typeof pathParameters) =>
