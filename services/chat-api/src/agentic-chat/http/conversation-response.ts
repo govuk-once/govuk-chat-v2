@@ -1,17 +1,16 @@
 import {
   buildUrl,
   type ApiVersion,
-  type SchemaOf,
+  type SchemaInfer,
 } from '@govuk-chat-v2/agentic-chat-api-spec';
 import type { APIGatewayProxyResult } from 'aws-lambda';
-import type { z } from 'zod';
 
 // firstMessageAt and lastMessageAt are left out until a conversation can
 // have messages.
 function toConversation(
   conversationId: string,
   apiVersion: ApiVersion,
-): z.input<SchemaOf<'Conversation'>> {
+): SchemaInfer<'Conversation'> {
   return {
     id: conversationId,
     type: 'conversation',

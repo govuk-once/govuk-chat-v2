@@ -1,27 +1,15 @@
-import type {
-  ErrorResponses,
-  FlattenedError,
-  JsonErrorResponse,
-} from '../../http/errors.ts';
+import type { SchemaInfer } from '@govuk-chat-v2/agentic-chat-api-spec';
+import type { ErrorResponses, JsonErrorResponse } from '../../http/errors.ts';
 
-interface ErrorBodyBase {
-  type: 'error';
+// The API always gives an error its status, though the spec allows an error
+// from before a request reaches it to have none.
+type ErrorBody = (
+  SchemaInfer<'HttpError'> | SchemaInfer<'HttpValidationError'>
+) & {
   status: number;
-  message: string;
-}
+};
 
-interface GeneralErrorBody extends ErrorBodyBase {
-  errorType: 'general';
-}
-
-interface ValidationErrorBody extends ErrorBodyBase {
-  errorType: 'validation';
-  details: FlattenedError;
-}
-
-function jsonErrorResponse(
-  body: GeneralErrorBody | ValidationErrorBody,
-): JsonErrorResponse {
+function jsonErrorResponse(body: ErrorBody): JsonErrorResponse {
   return {
     statusCode: body.status,
     headers: { 'Content-Type': 'application/json' },

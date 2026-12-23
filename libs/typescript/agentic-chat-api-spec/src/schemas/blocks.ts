@@ -2,55 +2,48 @@ import { pointerGet, type ReadonlyJson } from '@hyperjump/json-pointer';
 import dedent from 'dedent';
 import { z } from 'zod';
 
-import { registerSchema } from '../schema-register.ts';
 import { JsonPointer } from './json-pointer.ts';
 import { TextContent } from './text.ts';
 
-// Not registered, as it's never used on its own: each block extends it
+// Has no id, as it's never used on its own: each block extends it
 // with its own type.
 const BlockBase = z.object({ id: z.uuid(), type: z.string() });
 
-export type BlockBase = z.infer<typeof BlockBase>;
+export const TextBlock = BlockBase.extend({
+  type: z.literal('textBlock'),
+  content: TextContent,
+}).meta({
+  id: 'TextBlock',
+  description: dedent`
+    Text to render in the format its content gives, such as Markdown. It
+    holds what the end user types and what the assistant writes.
+  `,
+});
 
-export const TextBlock = registerSchema(
-  'TextBlock',
-  BlockBase.extend({
-    type: z.literal('textBlock'),
-    content: TextContent,
-  }).meta({
+export const FallbackBlock = BlockBase.extend({
+  type: z.literal('fallbackBlock'),
+  content: TextContent,
+  reason: z.string().meta({
     description: dedent`
-      Text to render in the format its content gives, such as Markdown. It
-      holds what the end user types and what the assistant writes.
+      Why the block was replaced, for debugging rather than for clients to act
+      on.
     `,
   }),
-);
-
-export const FallbackBlock = registerSchema(
-  'FallbackBlock',
-  BlockBase.extend({
-    type: z.literal('fallbackBlock'),
-    content: TextContent,
-    reason: z.string().meta({
-      description: dedent`
-        Why the block was replaced, for debugging rather than for clients to act
-        on.
-      `,
-    }),
-  }).meta({
-    description: dedent`
-      Text in place of a block from a newer API version than the client's,
-      made from its \`fallbackContent\`. This happens when a conversation is
-      read on an older client than it was written on, such as after switching
-      device. A block without \`fallbackContent\` is left out instead.
-    `,
-  }),
-);
+}).meta({
+  id: 'FallbackBlock',
+  description: dedent`
+    Text in place of a block from a newer API version than the client's,
+    made from its \`fallbackContent\`. This happens when a conversation is
+    read on an older client than it was written on, such as after switching
+    device. A block without \`fallbackContent\` is left out instead.
+  `,
+});
 
 // TODO: remove once each example component has been reviewed for use.
 const EXAMPLE_COMPONENT_NOTE =
   '**Example only:** this component and its data need review before use.';
 
-// Not registered, as there's no generic component: each kind's name tells a
+// Has no id, as there's no generic component: each kind's name tells a
 // client what to render. Each extends this with its own componentBlockType
 // and data.
 const ComponentBlockBase = BlockBase.extend({
@@ -118,93 +111,81 @@ function fixedPointerToComponentContent<const Pointer extends string>(
   });
 }
 
-export const GuardrailNoticeComponentBlock = registerSchema(
-  'GuardrailNoticeComponentBlock',
-  ComponentBlockBase.safeExtend({
-    componentBlockType: z.literal('guardrailNotice'),
-    data: z.object({
-      content: TextContent,
-    }),
-    fallbackContent: fixedPointerToComponentContent('/data/content'),
-  }).meta({
-    description: dedent`
-      ${EXAMPLE_COMPONENT_NOTE}
-
-      A notice that a guardrail blocked the end user's message or the
-      assistant's.
-    `,
+export const GuardrailNoticeComponentBlock = ComponentBlockBase.safeExtend({
+  componentBlockType: z.literal('guardrailNotice'),
+  data: z.object({
+    content: TextContent,
   }),
-);
+  fallbackContent: fixedPointerToComponentContent('/data/content'),
+}).meta({
+  id: 'GuardrailNoticeComponentBlock',
+  description: dedent`
+    ${EXAMPLE_COMPONENT_NOTE}
 
-export const OutOfScopeNoticeComponentBlock = registerSchema(
-  'OutOfScopeNoticeComponentBlock',
-  ComponentBlockBase.safeExtend({
-    componentBlockType: z.literal('outOfScopeNotice'),
-    data: z.object({
-      content: TextContent,
-    }),
-    fallbackContent: fixedPointerToComponentContent('/data/content'),
-  }).meta({
-    description: dedent`
-      ${EXAMPLE_COMPONENT_NOTE}
+    A notice that a guardrail blocked the end user's message or the
+    assistant's.
+  `,
+});
 
-      A notice that the end user's message is outside what GOV.UK Chat can
-      help with. It's only worth a component if it's shown differently to
-      text; otherwise a text block would do.
-    `,
+export const OutOfScopeNoticeComponentBlock = ComponentBlockBase.safeExtend({
+  componentBlockType: z.literal('outOfScopeNotice'),
+  data: z.object({
+    content: TextContent,
   }),
-);
+  fallbackContent: fixedPointerToComponentContent('/data/content'),
+}).meta({
+  id: 'OutOfScopeNoticeComponentBlock',
+  description: dedent`
+    ${EXAMPLE_COMPONENT_NOTE}
 
-export const SourcesSummaryComponentBlock = registerSchema(
-  'SourcesSummaryComponentBlock',
-  ComponentBlockBase.safeExtend({
-    componentBlockType: z.literal('sourcesSummary'),
-    data: z.object({
-      sources: z
-        .array(z.object({ url: z.httpUrl(), title: z.string() }))
-        .min(1),
-    }),
-  }).meta({
-    description: dedent`
-      ${EXAMPLE_COMPONENT_NOTE}
+    A notice that the end user's message is outside what GOV.UK Chat can
+    help with. It's only worth a component if it's shown differently to
+    text; otherwise a text block would do.
+  `,
+});
 
-      The web pages used to produce the assistant message.
-    `,
+export const SourcesSummaryComponentBlock = ComponentBlockBase.safeExtend({
+  componentBlockType: z.literal('sourcesSummary'),
+  data: z.object({
+    sources: z.array(z.object({ url: z.httpUrl(), title: z.string() })).min(1),
   }),
-);
+}).meta({
+  id: 'SourcesSummaryComponentBlock',
+  description: dedent`
+    ${EXAMPLE_COMPONENT_NOTE}
 
-export const ComponentBlock = registerSchema(
-  'ComponentBlock',
-  z
-    .discriminatedUnion('componentBlockType', [
-      GuardrailNoticeComponentBlock,
-      OutOfScopeNoticeComponentBlock,
-      SourcesSummaryComponentBlock,
-    ])
-    .meta({
-      description: dedent`
-        A block to render as a predefined UI component. \`componentBlockType\`
-        says which component it is, and \`data\` gives its attributes.
+    The web pages used to produce the assistant message.
+  `,
+});
 
-        A client is expected to render every component in its API version. One
-        that can't, such as while it's partway through supporting a version,
-        shows the block's \`fallbackContent\` instead, or nothing if it has
-        none. A client is never sent a component from a newer API version: it
-        gets a fallback block in its place.
-      `,
-    }),
-);
+export const ComponentBlock = z
+  .discriminatedUnion('componentBlockType', [
+    GuardrailNoticeComponentBlock,
+    OutOfScopeNoticeComponentBlock,
+    SourcesSummaryComponentBlock,
+  ])
+  .meta({
+    id: 'ComponentBlock',
+    description: dedent`
+      A block to render as a predefined UI component. \`componentBlockType\`
+      says which component it is, and \`data\` gives its attributes.
 
-export const Block = registerSchema(
-  'Block',
-  z
-    .discriminatedUnion('type', [TextBlock, ComponentBlock, FallbackBlock])
-    .meta({
-      description: dedent`
-        A part of a message for a client to render, such as text or a UI
-        component. A client renders a message's blocks in order. A message is
-        stored with the blocks it was streamed as, so it renders the same way
-        when it's fetched later.
-      `,
-    }),
-);
+      A client is expected to render every component in its API version. One
+      that can't, such as while it's partway through supporting a version,
+      shows the block's \`fallbackContent\` instead, or nothing if it has
+      none. A client is never sent a component from a newer API version: it
+      gets a fallback block in its place.
+    `,
+  });
+
+export const Block = z
+  .discriminatedUnion('type', [TextBlock, ComponentBlock, FallbackBlock])
+  .meta({
+    id: 'Block',
+    description: dedent`
+      A part of a message for a client to render, such as text or a UI
+      component. A client renders a message's blocks in order. A message is
+      stored with the blocks it was streamed as, so it renders the same way
+      when it's fetched later.
+    `,
+  });

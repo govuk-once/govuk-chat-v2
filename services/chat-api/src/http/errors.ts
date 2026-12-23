@@ -2,7 +2,9 @@ import type { MiddlewareObj, Request } from '@middy/core';
 import type { z } from 'zod';
 import { logger } from '../logging/logger.ts';
 
-export type FlattenedError = ReturnType<typeof z.flattenError>;
+// What z.flattenError gives, with messages as strings. ReturnType would take
+// its last overload, whose messages are unknown.
+export type FlattenedError = z.core.$ZodFlattenedError<unknown>;
 
 export interface SimpleErrorBody {
   error: string;

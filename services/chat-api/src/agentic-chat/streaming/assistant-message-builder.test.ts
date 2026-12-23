@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentEvent } from './agent-events.ts';
+import type { AgentEvent } from '@govuk-chat-v2/agentic-chat-api-spec';
 import { AssistantMessageBuilder } from './assistant-message-builder.ts';
 
 const TEXT_BLOCK_ID = crypto.randomUUID();
@@ -10,6 +10,7 @@ const componentBlock = {
   type: 'componentBlock',
   componentBlockType: 'guardrailNotice',
   data: { content: { type: 'textContent', text: 'Blocked', format: 'plain' } },
+  fallbackContent: { type: 'jsonPointer', pointer: '/data/content' },
 } as const;
 
 const textBlockEvents: AgentEvent[] = [

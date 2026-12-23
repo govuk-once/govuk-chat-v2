@@ -1,37 +1,68 @@
 import { describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import { API_VERSION_STATUSES } from '../api-version-statuses.ts';
 import type { ApiVersion } from '../api-versions.ts';
-import { registerEventSchema } from '../schema-register.ts';
 import { buildOpenApiDocument } from './document.ts';
 import { versions } from '../test-utils/api-versions.ts';
 
 vi.mock('../api-versions.ts', () => import('../test-utils/api-versions.ts'));
 
-const testEvent = (type: string) => z.object({ type: z.literal(type) });
+// Each stand-in version has v1's schemas and events, as the document links
+// to v1's events, with test events added, and the newer version has an
+// event the others don't.
+vi.mock('../versions/all.ts', async () => {
+  const { z } = await import('zod');
+  const { versions } = await import('../test-utils/api-versions.ts');
+  const v1 = await import('../versions/v1.ts');
 
-registerEventSchema(
-  'ExampledTestEvent',
-  testEvent('exampledTestEvent').meta({
-    examples: [{ type: 'exampledTestEvent' }],
-  }),
-);
-registerEventSchema('ExamplelessTestEvent', testEvent('examplelessTestEvent'));
-registerEventSchema('AgentOnlyTestEvent', testEvent('agentOnlyTestEvent'), {
-  emittedBy: ['agent'],
+  const testEvent = (id: string, type: string, meta = {}) =>
+    z.object({ type: z.literal(type) }).meta({ id, ...meta });
+  const apiEvents: [z.ZodObject, ...z.ZodObject[]] = [
+    testEvent('ExampledTestEvent', 'exampledTestEvent', {
+      examples: [{ type: 'exampledTestEvent' }],
+    }),
+    testEvent('ExamplelessTestEvent', 'examplelessTestEvent'),
+    testEvent('TitledTestEvent', 'titledTestEvent', {
+      title: 'Titled test event',
+    }),
+    z
+      .strictObject({ type: z.literal('strictTestEvent') })
+      .meta({ id: 'StrictTestEvent' }),
+  ];
+  const agentOnlyEvent = testEvent('AgentOnlyTestEvent', 'agentOnlyTestEvent');
+
+  const eventsByVersion = [
+    [versions.older, apiEvents],
+    [
+      versions.newer,
+      [...apiEvents, testEvent('NewerTestEvent', 'newerTestEvent')],
+    ],
+    [versions.newest, apiEvents],
+  ] as const;
+  const byVersion = (
+    eventsFor: (events: readonly z.ZodObject[]) => z.ZodDiscriminatedUnion,
+  ) =>
+    Object.fromEntries(
+      eventsByVersion.map(([version, events]) => [version, eventsFor(events)]),
+    );
+
+  return {
+    schemasByVersion: Object.fromEntries(
+      Object.values(versions).map((version) => [version, v1.schemas]),
+    ),
+    agentEventByVersion: byVersion((events) =>
+      z.discriminatedUnion('type', [
+        ...v1.agentEvent.options,
+        ...events,
+        agentOnlyEvent,
+      ]),
+    ),
+    apiEventByVersion: byVersion((events) =>
+      z.discriminatedUnion('type', [...v1.apiEvent.options, ...events]),
+    ),
+  };
 });
-registerEventSchema(
-  'TitledTestEvent',
-  testEvent('titledTestEvent').meta({ title: 'Titled test event' }),
-);
-registerEventSchema('NewerTestEvent', testEvent('newerTestEvent'), {
-  apiVersions: [versions.newer],
-});
-registerEventSchema(
-  'StrictTestEvent',
-  z.strictObject({ type: z.literal('strictTestEvent') }),
-);
 
 interface StreamEvent {
   title: string;
@@ -105,7 +136,7 @@ describe('buildOpenApiDocument', () => {
     expect(components).not.toContain('AgentOnlyTestEvent');
   });
 
-  it("only includes an event in the versions it's registered for", () => {
+  it('only includes an event in the versions that have it', () => {
     expect(buildStreamEvents(versions.older).events.has('newerTestEvent')).toBe(
       false,
     );

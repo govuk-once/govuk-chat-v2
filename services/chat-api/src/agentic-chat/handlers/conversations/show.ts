@@ -1,6 +1,8 @@
-import { getSchema, type SchemaOf } from '@govuk-chat-v2/agentic-chat-api-spec';
+import {
+  getSchema,
+  type SchemaInfer,
+} from '@govuk-chat-v2/agentic-chat-api-spec';
 import type { APIGatewayProxyResult } from 'aws-lambda';
-import type { z } from 'zod';
 import type { ClientInputHeaders } from '../../../schemas/client-input.ts';
 import type { ValidatedHeadersEvent } from '../../../http/zod-validator.ts';
 import { endUserRequestHandler } from '../../../http/end-user-request-handler.ts';
@@ -19,7 +21,7 @@ import { conversationResponse } from '../../http/conversation-response.ts';
 
 type ShowConversationEvent = ValidatedHeadersEvent<ClientInputHeaders> &
   ApiVersionEvent &
-  ValidatedEvent<'path', z.infer<SchemaOf<'ConversationPathParameters'>>>;
+  ValidatedEvent<'path', SchemaInfer<'ConversationPathParameters'>>;
 
 async function show(
   event: ShowConversationEvent,

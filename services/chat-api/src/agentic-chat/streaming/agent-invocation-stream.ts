@@ -1,4 +1,8 @@
-import type { ApiVersion } from '@govuk-chat-v2/agentic-chat-api-spec';
+import type {
+  AgentEvent,
+  ApiEvent,
+  ApiVersion,
+} from '@govuk-chat-v2/agentic-chat-api-spec';
 import { logger } from '../../logging/logger.ts';
 import {
   finishInvoke,
@@ -6,7 +10,7 @@ import {
   type InvokeKey,
   type StoredMessage,
 } from '../persistence/invokes.ts';
-import { readAgentEvents, type AgentEvent } from './agent-events.ts';
+import { readAgentEvents } from './agent-events.ts';
 import {
   assistantMessageAdded,
   feedbackUrlAdded,
@@ -14,7 +18,6 @@ import {
   invokeStartedEvent,
   serverSentEvent,
   userMessageAdded,
-  type ApiEvent,
 } from './api-events.ts';
 import { AssistantMessageBuilder } from './assistant-message-builder.ts';
 

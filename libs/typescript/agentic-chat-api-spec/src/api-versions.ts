@@ -23,4 +23,6 @@ type SupportedApiVersion = Extract<
   { status: SupportedApiVersionStatus }
 >['version'];
 
-export const DEFAULT_API_VERSION: SupportedApiVersion = V1;
+export const DEFAULT_API_VERSION = V1 satisfies SupportedApiVersion;
+
+export type DefaultApiVersion = typeof DEFAULT_API_VERSION;

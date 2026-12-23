@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_API_VERSION } from '@govuk-chat-v2/agentic-chat-api-spec';
+import {
+  DEFAULT_API_VERSION,
+  type ApiEvent,
+} from '@govuk-chat-v2/agentic-chat-api-spec';
 import { createParser } from 'eventsource-parser';
 import {
   asyncChunks,
@@ -7,7 +10,6 @@ import {
 } from '../../test-utils/agent-stream.ts';
 import { finishInvoke, releaseInvoke } from '../persistence/invokes.ts';
 import { AgentInvocationStream } from './agent-invocation-stream.ts';
-import type { ApiEvent } from './api-events.ts';
 
 vi.mock(import('../persistence/invokes.ts'), () => ({
   finishInvoke: vi.fn(),

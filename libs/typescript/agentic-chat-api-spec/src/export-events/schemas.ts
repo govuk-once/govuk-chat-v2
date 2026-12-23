@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 import { supportedApiVersions } from '../api-version-helpers.ts';
 import type { ApiVersion } from '../api-versions.ts';
-import { registeredSchemas } from '../schema-register.ts';
-import { agentEventSchemas } from '../schemas/index.ts';
+import { agentEventsById } from '../schemas/index.ts';
+import { schemasByVersion } from '../versions/all.ts';
 
 type JsonSchema = z.core.JSONSchema.BaseSchema;
 
@@ -21,15 +21,15 @@ export function buildExportSchema(apiVersion: ApiVersion): JsonSchema {
     return `${file}#/$defs/${name}`;
   };
   const registry = z.registry<{ id: string }>();
-  const versionSchemas = registeredSchemas.get(apiVersion);
+  const versionSchemas = schemasIn(apiVersion);
   if (!versionSchemas) {
-    throw new Error(`No schemas registered for ${apiVersion}`);
+    throw new Error(`No schemas for ${apiVersion}`);
   }
-  for (const [name, schema] of versionSchemas) {
+  for (const [name, schema] of Object.entries(versionSchemas)) {
     registry.add(schema, { id: name });
   }
   const { schemas } = z.toJSONSchema(registry, { uri: schemaReference });
-  const eventNames = agentEventSchemas(apiVersion).keys().toArray();
+  const eventNames = agentEventsById(apiVersion).keys().toArray();
 
   return {
     // Each schema Zod converts says which draft it follows, the same for all.
@@ -43,22 +43,22 @@ export function buildExportSchema(apiVersion: ApiVersion): JsonSchema {
   };
 }
 
-// The earliest version from which the same schema has been registered
+// The earliest version from which the same schema has been in each version
 // without a break, as a version reuses each schema of the one before unless
-// it registers its own. Only supported versions are exported, so a schema
-// an unsupported version introduced is defined by the first supported one.
+// it gives its own. Only supported versions are exported, so a schema an
+// unsupported version introduced is defined by the first supported one.
 function earliestVersionWithSchema(
   name: string,
   apiVersion: ApiVersion,
 ): ApiVersion {
-  const schema = registeredSchemas.get(apiVersion)?.get(name);
+  const schema = schemasIn(apiVersion)?.[name];
   const versions = supportedApiVersions();
   const earlierVersions = versions
     .slice(0, versions.indexOf(apiVersion))
     .toReversed();
   let earliest = apiVersion;
   for (const earlier of earlierVersions) {
-    if (registeredSchemas.get(earlier)?.get(name) !== schema) {
+    if (schemasIn(earlier)?.[name] !== schema) {
       break;
     }
     earliest = earlier;
@@ -67,9 +67,9 @@ function earliestVersionWithSchema(
 }
 
 // The schemas the version introduced that its events reach, following the
-// references within its file. The registry holds every schema the version
-// has, including ones agents never send, such as Conversation, which a
-// generator would otherwise make a class of.
+// references within its file. The version has every schema, including ones
+// agents never send, such as Conversation, which a generator would otherwise
+// make a class of.
 function schemaDefinitionsForVersion(
   eventNames: string[],
   schemas: Record<string, JsonSchema>,
@@ -95,6 +95,12 @@ function schemaDefinitionsForVersion(
     pending.push(...referencedSchemasInFile(definition));
   }
   return Object.fromEntries(definitions);
+}
+
+function schemasIn(
+  apiVersion: ApiVersion,
+): Record<string, z.ZodType> | undefined {
+  return schemasByVersion[apiVersion];
 }
 
 function referencedSchemasInFile(node: unknown): string[] {

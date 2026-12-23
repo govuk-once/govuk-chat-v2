@@ -1,31 +1,11 @@
 import {
-  agentEventSchemas,
+  getAgentEventSchema,
+  type AgentEvent,
   type ApiVersion,
-  type SchemaOf,
 } from '@govuk-chat-v2/agentic-chat-api-spec';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { logger } from '../../logging/logger.ts';
-
-// An event as the agent sends it, once it's been checked against its schema.
-// Keep in step with the events the spec registers as the agent's: an event
-// left out still parses, but is typed as one of these.
-export type AgentEvent = z.infer<
-  SchemaOf<
-    | 'InvokeStartedEvent'
-    | 'InvokeSucceededEvent'
-    | 'InvokeFailedEvent'
-    | 'TextBlockStartedEvent'
-    | 'TextBlockDeltaEvent'
-    | 'TextBlockEndedEvent'
-    | 'TextBlockEvent'
-    | 'ComponentBlockStartedEvent'
-    | 'ComponentBlockSnapshotEvent'
-    | 'ComponentBlockEndedEvent'
-    | 'ComponentBlockEvent'
-    | 'GuardrailTriggeredUpdateEvent'
-  >
->;
 
 // Several updates share the type updateEvent, so an event is identified by
 // its updateType too, where it has one.
@@ -35,29 +15,22 @@ function eventKey(type: unknown, updateType: unknown): string {
     : `${String(type)}:${String(updateType)}`;
 }
 
-function literalValue(schema: unknown): unknown {
-  return schema instanceof z.ZodLiteral ? schema.value : undefined;
-}
-
-const schemasByVersion = new Map<ApiVersion, Map<string, z.ZodObject>>();
-
-function schemasByKey(apiVersion: ApiVersion): Map<string, z.ZodObject> {
-  let schemas = schemasByVersion.get(apiVersion);
-  if (!schemas) {
-    schemas = new Map(
-      agentEventSchemas(apiVersion)
-        .values()
-        .map((schema) => [
-          eventKey(
-            literalValue(schema.shape.type),
-            literalValue(schema.shape.updateType),
-          ),
-          schema,
-        ]),
-    );
-    schemasByVersion.set(apiVersion, schemas);
-  }
-  return schemas;
+// The agent's events are a discriminated union, so an event it doesn't have,
+// by type or updateType, fails as one issue naming the discriminator, at its
+// top-level path, with no option's errors, in Zod 4.6.7. A union nested in a
+// known event, such as a block's, fails the same way at a deeper path, so
+// that event is invalid rather than unknown:
+// https://github.com/colinhacks/zod/blob/v4.6.7/packages/zod/src/v4/core/schemas.ts
+function isUnknownEvent(error: z.ZodError): boolean {
+  const [issue, ...otherIssues] = error.issues;
+  return (
+    otherIssues.length === 0 &&
+    issue?.code === 'invalid_union' &&
+    issue.discriminator !== undefined &&
+    issue.errors.length === 0 &&
+    issue.path.length === 1 &&
+    issue.path[0] === issue.discriminator
+  );
 }
 
 function parseJsonObject(data: string): Record<string, unknown> {
@@ -86,9 +59,13 @@ function parseAgentEvent(
   logContext: Record<string, string>,
 ): AgentEvent | undefined {
   const event = parseJsonObject(data);
+  const result = getAgentEventSchema(apiVersion).safeParse(event);
+  if (result.success) {
+    return result.data;
+  }
+
   const key = eventKey(event.type, event.updateType);
-  const schema = schemasByKey(apiVersion).get(key);
-  if (!schema) {
+  if (isUnknownEvent(result.error)) {
     logger.warn('Dropped an event the agent should not have sent', {
       eventKey: key,
       eventType: event.type,
@@ -98,15 +75,11 @@ function parseAgentEvent(
     return undefined;
   }
 
-  const result = schema.safeParse(event);
-  if (!result.success) {
-    // Only where and how it's invalid, as Zod's messages can quote the input.
-    const problems = result.error.issues.map(
-      (issue) => `${issue.path.join('.')} (${issue.code})`,
-    );
-    throw new Error(`The agent sent an invalid ${key}: ${problems.join(', ')}`);
-  }
-  return result.data as AgentEvent;
+  // Only where and how it's invalid, as Zod's messages can quote the input.
+  const problems = result.error.issues.map(
+    (issue) => `${issue.path.join('.')} (${issue.code})`,
+  );
+  throw new Error(`The agent sent an invalid ${key}: ${problems.join(', ')}`);
 }
 
 /**

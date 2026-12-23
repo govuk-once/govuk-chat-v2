@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   allApiVersions,
-  apiVersionRange,
   apiVersionStatus,
   apiVersionSummary,
   parseApiVersion,
@@ -66,46 +65,5 @@ describe('apiVersionStatus', () => {
 describe('apiVersionSummary', () => {
   it("returns the version's summary", () => {
     expect(apiVersionSummary(versions.newest)).toBe('Newest version');
-  });
-});
-
-describe('apiVersionRange', () => {
-  const { older, newer, newest } = versions;
-  const unsupported = 99 as ApiVersion;
-
-  it('returns every version when neither first nor last is given', () => {
-    expect(apiVersionRange({})).toEqual([older, newer, newest]);
-  });
-
-  it('returns the versions from first onwards', () => {
-    expect(apiVersionRange({ first: newer })).toEqual([newer, newest]);
-  });
-
-  it('returns the versions up to last', () => {
-    expect(apiVersionRange({ last: newer })).toEqual([older, newer]);
-  });
-
-  it('returns the versions from first to last', () => {
-    expect(apiVersionRange({ first: older, last: newer })).toEqual([
-      older,
-      newer,
-    ]);
-  });
-
-  it('returns one version when first and last are the same', () => {
-    expect(apiVersionRange({ first: newer, last: newer })).toEqual([newer]);
-  });
-
-  it.each([{ first: unsupported }, { last: unsupported }])(
-    'throws for a version that is not supported in %j',
-    (range) => {
-      expect(() => apiVersionRange(range)).toThrow(RangeError);
-    },
-  );
-
-  it('throws when first is later than last', () => {
-    expect(() => apiVersionRange({ first: newest, last: older })).toThrow(
-      RangeError,
-    );
   });
 });
