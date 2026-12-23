@@ -22,6 +22,9 @@ Additionally, it differs from the GOV.UK Chat V1 by being:
   GOV.UK Chat V2 is built with TypeScript and Python to reflect the technology
   conventions of the App & AI part of GDS
 
+Clients talk to Chat through the Agentic Chat API, which is described in the
+[API reference](https://govuk-once.github.io/govuk-chat-v2/).
+
 ## Working with this repository
 
 There's an [AGENTS.md](AGENTS.md) that is just as useful for humans as agents.

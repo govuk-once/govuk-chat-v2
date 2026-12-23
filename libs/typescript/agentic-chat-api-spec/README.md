@@ -45,10 +45,19 @@ Each version of the API is described by an OpenAPI document in
 To browse a version as an API reference, run:
 
 ```
-./scripts/open-api-reference.sh [openapi/<version>.yaml]
+./scripts/open-api-reference.sh [<version>]
 ```
 
 It opens the default version if you don't give one.
+
+The API reference for every version is published to GitHub Pages at
+<https://govuk-once.github.io/govuk-chat-v2/>, which opens the default
+version's, from `main` whenever the spec changes. To build the site that's
+published, run:
+
+```
+./scripts/build-api-reference.sh <output-directory>
+```
 
 ## Usage
 
