@@ -325,8 +325,8 @@ importers:
         specifier: 0.15.38
         version: 0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@assistant-ui/react-ag-ui':
-        specifier: 0.1.13
-        version: 0.1.13(@assistant-ui/react@0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@assistant-ui/store@0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1))(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(react@19.3.1)(zod@4.6.7)
+        specifier: 0.1.15
+        version: 0.1.15(@assistant-ui/react@0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1))(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(react@19.3.1)(zod@4.6.7)
       '@assistant-ui/react-streamdown':
         specifier: 0.3.20
         version: 0.3.20(@assistant-ui/react@0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)
@@ -419,12 +419,25 @@ packages:
       react:
         optional: true
 
-  '@assistant-ui/generative-ui@0.0.13':
-    resolution: {integrity: sha512-cViqk+nKf1wG07m/YmoGV972RJgFAZrED8sGkK4PcfrW4kOk4Auqde/DNJ+r5I9B3poTrVTy7/8GoyYRg6VFWA==}
+  '@assistant-ui/core@0.3.41':
+    resolution: {integrity: sha512-LFqtRCdnmfc/+RQdJPMhLcvfanfmVY1Srx9jLsfWEp8kQanBguN1vToZzIdEOdCdRmKyaNz4QPqfFrJ9esAKdA==}
+    peerDependencies:
+      '@assistant-ui/store': ^0.3.26
+      '@assistant-ui/tap': ^0.9.28
+      '@types/react': '*'
+      react: ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      react:
+        optional: true
+
+  '@assistant-ui/generative-ui@0.0.14':
+    resolution: {integrity: sha512-hHeZ6+ac0Vsxas+d2BO2SQ/9DHgyCmfUAmJzosuWJ+RQgfO5hrxc79ytzzH3HSZXtJMHLCOrM2EaA/UlaHlylA==}
     peerDependencies:
       '@assistant-ui/react': ^0.15.0
       '@types/react': '*'
-      generative-frame: ^0.0.12
+      generative-frame: ^0.0.13
       react: ^18 || ^19
       react-native: '*'
       vue: ^3.5.0
@@ -445,11 +458,11 @@ packages:
       zod:
         optional: true
 
-  '@assistant-ui/react-ag-ui@0.1.13':
-    resolution: {integrity: sha512-CG2b0QIIOfaKzwaHTk3inasLoKe2b/JRzqI4OTbIiNMO7T6IK1t629sLiYMsHBqb7ySojYdnbOs2sfaufc5k6Q==}
+  '@assistant-ui/react-ag-ui@0.1.15':
+    resolution: {integrity: sha512-VgKQzT8n70XKXYP9jmFmm5O45Jf3TxX6Yww4Y0MHGj1Od2L/a1SGj1rkGSgMTTLqaCWacI+Wtp09Ac2bTb9Sag==}
     peerDependencies:
-      '@assistant-ui/store': ^0.3.25
-      '@assistant-ui/tap': ^0.9.27
+      '@assistant-ui/store': ^0.3.26
+      '@assistant-ui/tap': ^0.9.28
       '@types/react': '*'
       react: ^18 || ^19
       zod: ^4.0.0
@@ -514,8 +527,31 @@ packages:
       react:
         optional: true
 
+  '@assistant-ui/store@0.3.26':
+    resolution: {integrity: sha512-4wkdkBcHzkdxL8cltYTvqMrxSTRS9ZhU+pdfGdBYxSEfveydW+rzABw+TQLqJdTXphQpBszl7+8qSynPj948Ag==}
+    peerDependencies:
+      '@assistant-ui/tap': ^0.9.28
+      '@types/react': '*'
+      react: ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      react:
+        optional: true
+
   '@assistant-ui/tap@0.9.27':
     resolution: {integrity: sha512-DG0LAGq7UqO11h5BlYavqndHx3/2YYtV16dEXkzIhMUwGpu5I4ost/vt781K/Zqt1YDa9BC0u0Kl0FhZoTOacQ==}
+    peerDependencies:
+      '@types/react': '*'
+      react: ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      react:
+        optional: true
+
+  '@assistant-ui/tap@0.9.28':
+    resolution: {integrity: sha512-DiVTUk6EeipM2ZzhUzB7uBBo6rjG1nYFlOl6B1GO4fnH2KZmAZR6U0ZsARwa1Abh7uc3GUxeTx3QYZyMGCv/0w==}
     peerDependencies:
       '@types/react': '*'
       react: ^18 || ^19
@@ -3224,8 +3260,39 @@ packages:
       ai:
         optional: true
 
+  assistant-cloud@0.3.2:
+    resolution: {integrity: sha512-sBPBTLIwPFRKVDdsEJJwb+zZ2+tZmYdS8C/aWm/Z2vn+YraSY5KefnNrwGLYXrVftvAxtSbwK3GY0VBAnqWMyg==}
+    peerDependencies:
+      '@opentelemetry/api': ^1.9.0
+      '@opentelemetry/exporter-trace-otlp-http': '>=0.200.0'
+      '@opentelemetry/sdk-trace-base': ^2.1.0
+      ai: ^6.0.0 || ^7.0.0
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+      '@opentelemetry/exporter-trace-otlp-http':
+        optional: true
+      '@opentelemetry/sdk-trace-base':
+        optional: true
+      ai:
+        optional: true
+
   assistant-stream@0.3.59:
     resolution: {integrity: sha512-VSfGhMRFH8+NPOqtzAHLXL53USRMpJe/VGOdzW9khOY1TK/CyBwb1/iQRLvPzsBTptt4NV2MGCD1Soc7K5O/kg==}
+    peerDependencies:
+      ai: ^6.0.0 || ^7.0.0
+      ioredis: ^5.10.1 || ^6.0.0
+      redis: ^5.12.1
+    peerDependenciesMeta:
+      ai:
+        optional: true
+      ioredis:
+        optional: true
+      redis:
+        optional: true
+
+  assistant-stream@0.3.60:
+    resolution: {integrity: sha512-2VH7GGAtUsfmYmnn6RZV8odWvmSf0pisl1RGYpaVfsg9MAVzMS3ymAnRMw+OWzA7d0Kp93YBEV5ZAur05vmtDQ==}
     peerDependencies:
       ai: ^6.0.0 || ^7.0.0
       ioredis: ^5.10.1 || ^6.0.0
@@ -3699,6 +3766,9 @@ packages:
 
   fast-json-patch@3.1.1:
     resolution: {integrity: sha512-vf6IHUX2SBcA+5/+4883dsIjpBTqmfBjmYiWK1savxQmFk4JfBMLa7ynTYOs1Rolp/T1betJxHiGD3g1Mn8lUQ==}
+
+  fast-json-patch@3.1.4:
+    resolution: {integrity: sha512-aWC8uFmMVTw2hZTboSexWlTRAPtKDqOv+d4kGawLKdAhcyb6f8hom05bDTsURPRXBSyNfLb1EuIg2fEVqZGyvA==}
 
   fast-json-stable-stringify@2.1.0:
     resolution: {integrity: sha512-lhd/wF+Lk98HZoTCtlVraHtfh5XYijIjalXck7saUtuanSDyLMxnHhSXEDJqHxD7msR8D0uCmqlkwjCV8xvwHw==}
@@ -5380,10 +5450,28 @@ snapshots:
       - ioredis
       - redis
 
-  '@assistant-ui/generative-ui@0.0.13(@assistant-ui/react@0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)(zod@4.6.7)':
+  '@assistant-ui/core@0.3.41(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1))(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(react@19.3.1)':
+    dependencies:
+      '@assistant-ui/store': 0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
+      '@assistant-ui/tap': 0.9.28(@types/react@19.3.0)(react@19.3.1)
+      assistant-cloud: 0.3.2(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))
+      assistant-stream: 0.3.60
+      nanoid: 6.0.2
+    optionalDependencies:
+      '@types/react': 19.3.0
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+      - '@opentelemetry/exporter-trace-otlp-http'
+      - '@opentelemetry/sdk-trace-base'
+      - ai
+      - ioredis
+      - redis
+
+  '@assistant-ui/generative-ui@0.0.14(@assistant-ui/react@0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)(zod@4.6.7)':
     dependencies:
       '@types/json-schema': 7.0.15
-      assistant-stream: 0.3.59
+      assistant-stream: 0.3.60
     optionalDependencies:
       '@assistant-ui/react': 0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/react': 19.3.0
@@ -5394,15 +5482,15 @@ snapshots:
       - ioredis
       - redis
 
-  '@assistant-ui/react-ag-ui@0.1.13(@assistant-ui/react@0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@assistant-ui/store@0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1))(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(react@19.3.1)(zod@4.6.7)':
+  '@assistant-ui/react-ag-ui@0.1.15(@assistant-ui/react@0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1))(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(react@19.3.1)(zod@4.6.7)':
     dependencies:
       '@ag-ui/client': 1.0.5(zod@4.6.7)
-      '@assistant-ui/core': 0.3.38(@assistant-ui/store@0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1))(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(react@19.3.1)
-      '@assistant-ui/generative-ui': 0.0.13(@assistant-ui/react@0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)(zod@4.6.7)
-      '@assistant-ui/store': 0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
-      '@assistant-ui/tap': 0.9.27(@types/react@19.3.0)(react@19.3.1)
-      assistant-stream: 0.3.59
-      fast-json-patch: 3.1.1
+      '@assistant-ui/core': 0.3.41(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1))(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(react@19.3.1)
+      '@assistant-ui/generative-ui': 0.0.14(@assistant-ui/react@0.15.38(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)(zod@4.6.7)
+      '@assistant-ui/store': 0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
+      '@assistant-ui/tap': 0.9.28(@types/react@19.3.0)(react@19.3.1)
+      assistant-stream: 0.3.60
+      fast-json-patch: 3.1.4
       react: 19.3.1
       zod: 4.6.7
     optionalDependencies:
@@ -5490,7 +5578,19 @@ snapshots:
       '@types/react': 19.3.0
       react: 19.3.1
 
+  '@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)':
+    dependencies:
+      '@assistant-ui/tap': 0.9.28(@types/react@19.3.0)(react@19.3.1)
+    optionalDependencies:
+      '@types/react': 19.3.0
+      react: 19.3.1
+
   '@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1)':
+    optionalDependencies:
+      '@types/react': 19.3.0
+      react: 19.3.1
+
+  '@assistant-ui/tap@0.9.28(@types/react@19.3.0)(react@19.3.1)':
     optionalDependencies:
       '@types/react': 19.3.0
       react: 19.3.1
@@ -8786,7 +8886,24 @@ snapshots:
       - ioredis
       - redis
 
+  assistant-cloud@0.3.2(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1)):
+    dependencies:
+      assistant-stream: 0.3.60
+    optionalDependencies:
+      '@opentelemetry/api': 1.9.1
+      '@opentelemetry/sdk-trace-base': 2.6.1(@opentelemetry/api@1.9.1)
+    transitivePeerDependencies:
+      - ioredis
+      - redis
+
   assistant-stream@0.3.59:
+    dependencies:
+      '@standard-schema/spec': 1.1.0
+      '@types/json-schema': 7.0.15
+      nanoid: 6.0.2
+      secure-json-parse: 4.1.1
+
+  assistant-stream@0.3.60:
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@types/json-schema': 7.0.15
@@ -9236,6 +9353,8 @@ snapshots:
       micromatch: 4.0.8
 
   fast-json-patch@3.1.1: {}
+
+  fast-json-patch@3.1.4: {}
 
   fast-json-stable-stringify@2.1.0: {}
 
