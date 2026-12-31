@@ -76,7 +76,7 @@ requires-dist = [{ name = "click", specifier = ">=8.5.1" }]
 dev = [
     { name = "pyright", specifier = ">=1.1.414" },
     { name = "pytest", specifier = ">=9.2.0" },
-    { name = "ruff", specifier = ">=0.17.6" },
+    { name = "ruff", specifier = ">=0.17.7" },
 ]
 
 [[package]]
@@ -111,11 +111,11 @@ requires-dist = [
     { name = "ag-ui-strands", specifier = ">=1.2.0" },
     { name = "aws-opentelemetry-distro", specifier = ">=0.24.0" },
     { name = "bedrock-agentcore", specifier = ">=1.30.0" },
-    { name = "boto3", specifier = ">=1.44.22" },
-    { name = "botocore", specifier = ">=1.44.22" },
+    { name = "boto3", specifier = ">=1.45.2" },
+    { name = "botocore", specifier = ">=1.45.2" },
     { name = "govuk-chat-v2-private", git = "https://github.com/govuk-once/govuk-chat-v2-private.git" },
     { name = "opensearch-py", specifier = ">=3.2.0" },
-    { name = "strands-agents", specifier = ">=1.69.0" },
+    { name = "strands-agents", specifier = ">=1.70.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -125,7 +125,7 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
     { name = "pytest-mock", specifier = ">=3.17.0" },
-    { name = "ruff", specifier = ">=0.17.6" },
+    { name = "ruff", specifier = ">=0.17.7" },
 ]
 
 [[package]]
@@ -153,10 +153,10 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "datamodel-code-generator", specifier = ">=0.112.0" },
+    { name = "datamodel-code-generator", specifier = ">=0.113.0" },
     { name = "pyright", specifier = ">=1.1.414" },
     { name = "pytest", specifier = ">=9.2.0" },
-    { name = "ruff", specifier = ">=0.17.6" },
+    { name = "ruff", specifier = ">=0.17.7" },
 ]
 
 [[package]]
@@ -191,7 +191,7 @@ requires-dist = [
     { name = "aws-opentelemetry-distro", specifier = ">=0.24.0" },
     { name = "bedrock-agentcore", specifier = ">=1.30.0" },
     { name = "govuk-chat-v2-private", git = "https://github.com/govuk-once/govuk-chat-v2-private.git" },
-    { name = "strands-agents", specifier = ">=1.69.0" },
+    { name = "strands-agents", specifier = ">=1.70.0" },
     { name = "strands-agents-tools", specifier = ">=0.9.0" },
 ]
 
@@ -203,7 +203,7 @@ dev = [
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
     { name = "pytest-mock", specifier = ">=3.17.0" },
     { name = "pyyaml", specifier = ">=6.0.3" },
-    { name = "ruff", specifier = ">=0.17.6" },
+    { name = "ruff", specifier = ">=0.17.7" },
 ]
 
 [[package]]
