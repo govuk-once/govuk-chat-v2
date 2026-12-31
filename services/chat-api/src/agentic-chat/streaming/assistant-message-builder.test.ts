@@ -10,6 +10,7 @@ const componentBlock = {
   type: 'componentBlock',
   componentBlockType: 'guardrailNotice',
   data: { content: { type: 'textContent', text: 'Blocked', format: 'plain' } },
+  fallbackContent: { type: 'jsonPointer', pointer: '/data/content' },
 } as const;
 
 const textBlockEvents: AgentEvent[] = [
