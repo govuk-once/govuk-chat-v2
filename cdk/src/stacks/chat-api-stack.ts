@@ -308,18 +308,7 @@ export class ChatApiStack extends cdk.Stack {
     );
 
     table.grantReadWriteData(agentStreamFunction);
-
-    agentStreamFunction.addToRolePolicy(
-      new iam.PolicyStatement({
-        actions: ['bedrock-agentcore:InvokeAgentRuntime'],
-        resources: [
-          // AgentCore requires both the base runtime ARN and a wildcard for sub-paths
-          // (e.g. /runtime-endpoint/DEFAULT).
-          props.agentRuntimeArn,
-          `${props.agentRuntimeArn}/*`,
-        ],
-      }),
-    );
+    this.grantAgentInvoke(agentStreamFunction, props.agentRuntimeArn);
 
     const agentStreamLambda = new apigateway.LambdaIntegration(
       agentStreamFunction,
@@ -540,6 +529,20 @@ export class ChatApiStack extends cdk.Stack {
       `agentic-chat/handlers/${handlerPath}`,
       environment,
       BUFFERED_LAMBDA_TIMEOUT,
+    );
+  }
+
+  grantAgentInvoke(lambdaFunction: NodejsFunction, agentRuntimeArn: string) {
+    lambdaFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['bedrock-agentcore:InvokeAgentRuntime'],
+        resources: [
+          // AgentCore requires both the base runtime ARN and a wildcard for sub-paths
+          // (e.g. /runtime-endpoint/DEFAULT).
+          agentRuntimeArn,
+          `${agentRuntimeArn}/*`,
+        ],
+      }),
     );
   }
 
