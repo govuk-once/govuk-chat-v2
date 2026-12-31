@@ -308,18 +308,7 @@ export class ChatApiStack extends cdk.Stack {
     );
 
     table.grantReadWriteData(agentStreamFunction);
-
-    agentStreamFunction.addToRolePolicy(
-      new iam.PolicyStatement({
-        actions: ['bedrock-agentcore:InvokeAgentRuntime'],
-        resources: [
-          // AgentCore requires both the base runtime ARN and a wildcard for sub-paths
-          // (e.g. /runtime-endpoint/DEFAULT).
-          props.agentRuntimeArn,
-          `${props.agentRuntimeArn}/*`,
-        ],
-      }),
-    );
+    this.grantAgentInvoke(agentStreamFunction, props.agentRuntimeArn);
 
     const agentStreamLambda = new apigateway.LambdaIntegration(
       agentStreamFunction,
@@ -380,12 +369,34 @@ export class ChatApiStack extends cdk.Stack {
 
     table.grantReadData(showConversationFunction);
 
+    const createMessageFunction = this.agenticChatLambdaHandler(
+      'create-message',
+      'messages/create.ts',
+      {
+        AGENT_RUNTIME_ARN: props.agentRuntimeArn,
+        CHAT_API_TABLE_NAME: table.tableName,
+        INVOKE_LOCK_LEASE_SECONDS:
+          STREAMING_LAMBDA_TIMEOUT.toSeconds().toString(),
+      },
+      STREAMING_LAMBDA_TIMEOUT,
+    );
+
+    table.grantReadWriteData(createMessageFunction);
+    this.grantAgentInvoke(createMessageFunction, props.agentRuntimeArn);
+
     const agenticChat = api.root.addResource('agentic-chat');
     const createConversationIntegration = new apigateway.LambdaIntegration(
       createConversationFunction,
     );
     const showConversationIntegration = new apigateway.LambdaIntegration(
       showConversationFunction,
+    );
+    const createMessageIntegration = new apigateway.LambdaIntegration(
+      createMessageFunction,
+      {
+        responseTransferMode: apigateway.ResponseTransferMode.STREAM,
+        timeout: STREAMING_LAMBDA_TIMEOUT,
+      },
     );
 
     // A route for each supported version, so API Gateway rejects any other.
@@ -398,9 +409,13 @@ export class ChatApiStack extends cdk.Stack {
       conversations.addMethod('POST', createConversationIntegration);
 
       // GET /agentic-chat/v{version}/conversations/{conversationId}
-      conversations
-        .addResource('{conversationId}')
-        .addMethod('GET', showConversationIntegration);
+      const conversation = conversations.addResource('{conversationId}');
+      conversation.addMethod('GET', showConversationIntegration);
+
+      // POST /agentic-chat/v{version}/conversations/{conversationId}/messages
+      conversation
+        .addResource('messages')
+        .addMethod('POST', createMessageIntegration);
     }
 
     return api;
@@ -534,12 +549,27 @@ export class ChatApiStack extends cdk.Stack {
     operationName: string,
     handlerPath: string,
     environment?: { [key: string]: string },
+    timeout: cdk.Duration = BUFFERED_LAMBDA_TIMEOUT,
   ): NodejsFunction {
     return this.chatApiFunction(
       `agentic-${operationName}`,
       `agentic-chat/handlers/${handlerPath}`,
       environment,
-      BUFFERED_LAMBDA_TIMEOUT,
+      timeout,
+    );
+  }
+
+  grantAgentInvoke(lambdaFunction: NodejsFunction, agentRuntimeArn: string) {
+    lambdaFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['bedrock-agentcore:InvokeAgentRuntime'],
+        resources: [
+          // AgentCore requires both the base runtime ARN and a wildcard for sub-paths
+          // (e.g. /runtime-endpoint/DEFAULT).
+          agentRuntimeArn,
+          `${agentRuntimeArn}/*`,
+        ],
+      }),
     );
   }
 

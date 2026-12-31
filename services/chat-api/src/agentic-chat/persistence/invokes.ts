@@ -20,7 +20,8 @@ export interface InvokeKey {
 export type InvokeClaim =
   | { status: 'claimed' }
   | { status: 'conversation-not-found' }
-  | { status: 'conversation-busy' };
+  | { status: 'conversation-busy' }
+  | { status: 'message-already-added' };
 
 export interface StoredMessage {
   messageId: string;
@@ -47,10 +48,12 @@ function lockedBy(userMessageId: string) {
     `(${operation.notExists(attribute.userMessageId)} OR ${operation.eq(attribute.userMessageId, userMessageId)})`;
 }
 
-// Claims the conversation for an invocation, if it's the end user's and
-// not already invoking the agent. Another end user's conversation is
-// reported as not found, so a client can't tell it from one that doesn't
-// exist.
+// Claims the conversation for an invocation, if it's the end user's, not
+// already invoking the agent, and doesn't already have the user message.
+// Another end user's conversation is reported as not found, so a client
+// can't tell it from one that doesn't exist. The user message is only
+// stored when an invocation succeeds, so a retried request is refused once
+// its message is stored, but can invoke again if the first attempt failed.
 export async function beginInvoke(
   endUserId: string,
   { conversationId, userMessageId }: InvokeKey,
@@ -58,7 +61,7 @@ export async function beginInvoke(
   const nowSeconds = epochSeconds(new Date());
 
   const result = await agenticChatStore.transaction
-    .write(({ conversation, invokeLock }) => [
+    .write(({ conversation, invokeLock, userMessage }) => [
       // The comparison fails when the conversation is absent, so it needs no
       // exists check alongside it.
       conversation
@@ -79,6 +82,12 @@ export async function beginInvoke(
             `(${operation.notExists(attribute.userMessageId)} OR ${operation.lte(attribute.expiresAt, nowSeconds)})`,
         )
         .commit(),
+      userMessage
+        .check({ conversationId, messageId: userMessageId })
+        .where((attribute, operation) =>
+          operation.notExists(attribute.messageId),
+        )
+        .commit(),
     ])
     .go();
 
@@ -87,10 +96,13 @@ export async function beginInvoke(
   }
 
   const codes = cancellationCodes(result.data);
-  const [conversationCode, lockCode] = codes;
+  const [conversationCode, lockCode, userMessageCode] = codes;
 
   if (conversationCode === 'ConditionalCheckFailed') {
     return { status: 'conversation-not-found' };
+  }
+  if (userMessageCode === 'ConditionalCheckFailed') {
+    return { status: 'message-already-added' };
   }
   if (
     lockCode === 'ConditionalCheckFailed' ||
