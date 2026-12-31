@@ -101,14 +101,14 @@ describe('configuration', () => {
 });
 
 describe('beginInvoke', () => {
-  it("checks the conversation is the end user's and claims its lock in one transaction", async () => {
+  it("checks the conversation is the end user's, claims its lock and checks the user message is new in one transaction", async () => {
     send.mockResolvedValueOnce({});
 
     await expect(testEnv.beginInvoke(END_USER_ID, KEY)).resolves.toEqual({
       status: 'claimed',
     });
 
-    const [conversationCheck, lock] = transactItems();
+    const [conversationCheck, lock, userMessageCheck] = transactItems();
     expect(conversationCheck.ConditionCheck?.Key).toEqual({
       pk: CONVERSATION_PK,
       sk: '$conversation_1',
@@ -125,16 +125,28 @@ describe('beginInvoke', () => {
     expect(lock.Put?.ConditionExpression).toMatch(
       /attribute_not_exists\(.+\) OR .+ <= /,
     );
+    expect(userMessageCheck.ConditionCheck?.Key).toEqual({
+      pk: CONVERSATION_PK,
+      sk: `$usermessage_1#messageid_${KEY.userMessageId}`,
+    });
+    expect(userMessageCheck.ConditionCheck?.ConditionExpression).toMatch(
+      /attribute_not_exists/,
+    );
   });
 
   it.each([
-    ['conversation-not-found', ['ConditionalCheckFailed', 'None']],
+    ['conversation-not-found', ['ConditionalCheckFailed', 'None', 'None']],
     [
       'conversation-not-found',
-      ['ConditionalCheckFailed', 'ConditionalCheckFailed'],
+      ['ConditionalCheckFailed', 'ConditionalCheckFailed', 'None'],
     ],
-    ['conversation-busy', ['None', 'ConditionalCheckFailed']],
-    ['conversation-busy', ['None', 'TransactionConflict']],
+    ['conversation-busy', ['None', 'ConditionalCheckFailed', 'None']],
+    ['conversation-busy', ['None', 'TransactionConflict', 'None']],
+    ['message-already-added', ['None', 'None', 'ConditionalCheckFailed']],
+    [
+      'message-already-added',
+      ['None', 'ConditionalCheckFailed', 'ConditionalCheckFailed'],
+    ],
   ])(
     'reports %s when the claim is cancelled with %j',
     async (status, codes) => {
@@ -148,11 +160,11 @@ describe('beginInvoke', () => {
 
   it('throws when the claim is cancelled for another reason', async () => {
     send.mockRejectedValueOnce(
-      transactionCancelled(['None', 'ThrottlingError']),
+      transactionCancelled(['None', 'ThrottlingError', 'None']),
     );
 
     await expect(testEnv.beginInvoke(END_USER_ID, KEY)).rejects.toThrow(
-      'Invoke claim was cancelled: None, ThrottlingError',
+      'Invoke claim was cancelled: None, ThrottlingError, None',
     );
   });
 });
